@@ -605,7 +605,7 @@ fn show_ask_error_window<R: tauri::Runtime>(handle: &tauri::AppHandle<R>, messag
 }
 
 /// Holding a voice key longer than this in auto mode is treated as a mistaken push-to-talk
-/// attempt rather than a tap (Typeless `LONG_PRESS_MS`).
+/// attempt rather than a tap.
 pub const AUTO_MODE_LONG_PRESS: Duration = Duration::from_millis(600);
 
 #[cfg(test)]
@@ -733,8 +733,6 @@ async fn stop_ask_shortcut(handle: tauri::AppHandle, session_id: u64) {
     }
 }
 
-/// Typeless shows a narrow waveform-only bar for push-to-talk and adds the cancel / finish
-/// buttons only for hands-free takes, where the user needs a way to end the recording.
 fn emit_recording_style(handle: &tauri::AppHandle, mode: crate::input_session::InputMode) {
     let style = if mode == crate::input_session::InputMode::Hold {
         "pushToTalk"
@@ -2312,7 +2310,7 @@ mod tests {
     }
 
     #[test]
-    fn native_typeless_mode_shortcuts_use_native_adapter_plan() {
+    fn native_mode_shortcuts_use_native_adapter_plan() {
         let dictation = storage::ShortcutBinding::from_hotkey("Fn").unwrap();
         let ask = storage::ShortcutBinding::from_hotkey("Fn+Space");
         let translate = storage::ShortcutBinding::from_hotkey("Fn+LeftShift");

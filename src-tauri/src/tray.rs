@@ -32,7 +32,6 @@ struct TrayLabels {
     update_ready: &'static str,
 }
 
-/// Updater phase mirrored from the main window so the tray can show Typeless's status item.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayUpdateStatus {
     Idle,
@@ -67,7 +66,6 @@ fn update_status() -> TrayUpdateStatus {
     *UPDATE_STATUS.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-// Typeless keeps the item clickable only when it can act: start a check or restart.
 fn update_item(labels: &TrayLabels, status: TrayUpdateStatus) -> (&'static str, bool) {
     match status {
         TrayUpdateStatus::Idle => (labels.update_check, true),
@@ -389,7 +387,6 @@ fn item(id: &str, label: impl Into<String>) -> TrayEntry {
     }
 }
 
-// Typeless checks the system-default entry when the saved device is unset or disconnected.
 fn microphone_entries(
     labels: &TrayLabels,
     devices: &[InputDeviceInfo],
@@ -423,8 +420,6 @@ struct TrayState<'a> {
     version: &'a str,
 }
 
-// Typeless order (home, history, dictionary | settings, microphone | version, update, quit),
-// with OpenTypeless's recording, capsule, account and about items kept in their own groups.
 fn tray_layout(labels: &TrayLabels, state: &TrayState<'_>) -> Vec<TrayEntry> {
     let (update_label, update_enabled) = update_item(labels, state.update_status);
     vec![
@@ -688,7 +683,7 @@ mod tests {
     }
 
     #[test]
-    fn tray_follows_typeless_order_and_keeps_opentypeless_items() {
+    fn tray_follows_expected_order_and_keeps_product_items() {
         let layout = tray_layout(&get_tray_labels("en"), &state("", &[]));
         assert_eq!(
             ids(&layout),
@@ -713,7 +708,7 @@ mod tests {
     }
 
     #[test]
-    fn tray_uses_typeless_accelerators_and_disabled_version() {
+    fn tray_uses_expected_accelerators_and_disabled_version() {
         let layout = tray_layout(&get_tray_labels("zh"), &state("", &[]));
         let find = |wanted: &str| {
             layout
@@ -793,7 +788,7 @@ mod tests {
     }
 
     #[test]
-    fn every_tray_language_has_typeless_menu_labels() {
+    fn every_tray_language_has_menu_labels() {
         for lang in ["en", "zh", "ja", "ko", "fr", "de", "es", "pt", "ru", "it"] {
             let labels = get_tray_labels(lang);
             for label in [

@@ -1,15 +1,11 @@
 //! Pure rules for learning dictionary words from the user's edits after a dictation.
 //!
-//! Tracking and the large-modify thresholds mirror Typeless's edit tracker. Typeless sends small
-//! edits to its server, which picks the word; OpenTypeless picks it locally with conservative rules.
 
 use std::time::{Duration, Instant};
 
-/// Typeless `maxTrackTime`: stop watching 15 s after the last edit.
 pub const TRACK_IDLE_TIMEOUT: Duration = Duration::from_secs(15);
 /// Upper bound so a field that keeps changing cannot be watched forever.
 pub const TRACK_MAX_DURATION: Duration = Duration::from_secs(120);
-/// Typeless only diffs the first 1000 characters of the field.
 const DIFF_WINDOW_CHARS: usize = 1000;
 const MAX_TERM_CHARS: usize = 40;
 const MAX_TERM_WORDS: usize = 4;
@@ -27,7 +23,6 @@ pub struct FieldSnapshot {
     pub secure: bool,
 }
 
-/// Typeless `normalizeText`: line breaks and zero-width marks don't count as edits.
 pub fn normalize_text(text: &str) -> String {
     text.chars()
         .filter(|c| {
@@ -56,8 +51,6 @@ pub struct Modification {
     pub is_large: bool,
 }
 
-/// Typeless `analysisModification`: a rewrite, a mostly-deleted field or a wholesale replacement
-/// is not a correction worth learning from.
 pub fn analyse_modification(original: &str, current: &str) -> Modification {
     let a: Vec<char> = normalize_text(&take_chars(original, DIFF_WINDOW_CHARS))
         .chars()
@@ -82,7 +75,6 @@ pub fn analyse_modification(original: &str, current: &str) -> Modification {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PollOutcome {
     Continue,
-    /// Tracking ended; evaluate this field content (Typeless reports the last stable state).
     Finish(Option<String>),
     /// Tracking ended without anything worth evaluating.
     Abort,
@@ -100,7 +92,6 @@ pub struct EditSession {
 }
 
 impl EditSession {
-    /// Typeless `startTrack`: only editable fields that visibly contain the inserted text.
     pub fn begin(snapshot: &FieldSnapshot, refined: &str, now: Instant) -> Option<Self> {
         if !snapshot.editable
             || snapshot.secure
@@ -156,7 +147,6 @@ impl EditSession {
     }
 }
 
-/// Typeless `checkEditedText` skip rules, then the local word pick.
 pub fn evaluate_edit(original: &str, edited: &str, refined: &str) -> Option<String> {
     if edited.trim().is_empty() || includes_refined_text(edited, refined) {
         return None;
@@ -457,9 +447,9 @@ mod tests {
     }
 
     #[test]
-    fn large_modify_follows_typeless_thresholds() {
+    fn large_modify_respects_replacement_thresholds() {
         let original = "We shipped the new onboarding flow today";
-        assert!(!analyse_modification(original, "We shipped the new Typeless flow today").is_large);
+        assert!(!analyse_modification(original, "We shipped the new Example flow today").is_large);
         // Field shrank below 20% of its original length.
         assert!(analyse_modification(original, "We").is_large);
         // More than half of the original removed.
@@ -503,8 +493,8 @@ mod tests {
     fn learns_cjk_replacements_with_latin_or_multi_ideograph_terms() {
         let refined = "我们今天用泰普勒斯写周报";
         assert_eq!(
-            learned(refined, "我们今天用Typeless写周报", refined).as_deref(),
-            Some("Typeless")
+            learned(refined, "我们今天用Example写周报", refined).as_deref(),
+            Some("Example")
         );
         let refined = "请联系张伟经理";
         assert_eq!(

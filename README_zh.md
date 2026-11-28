@@ -170,7 +170,7 @@ Ask 可对主动选中的文字提问；开启历史记录后，问题和答案�
 
 ### 默认快捷键
 
-默认热键对齐 Typeless 风格：
+默认热键：
 
 | 平台 | 听写 | Ask Anything | 翻译选中文本 |
 |---|---|---|---|
@@ -207,7 +207,7 @@ Linux 暂时保持 `Ctrl+/` 和 `Ctrl+.` 作为默认热键，因为不同桌面
 
 </details>
 
-- 🎙️ 默认对齐 Typeless 风格热键：macOS `Fn`，Windows `Right Alt`，Linux `Ctrl+/`
+- 🎙️ 默认热键：macOS `Fn`，Windows `Right Alt`，Linux `Ctrl+/`
 - ❓ 独立 Ask Anything 热键：macOS `Fn+Space`，Windows `Right Alt+Space`，Linux `Ctrl+.`
 - 💊 浮动胶囊显示准备、录音、转写、润色、Ask thinking 等状态，空闲时可自动隐藏
 - 🗣️ 接入 6+ 语音识别服务商，并支持 macOS Apple Speech 与自托管 Whisper 兼容端点

@@ -1003,8 +1003,6 @@ fn supports_archived_audio_recognition(provider: &str) -> bool {
         || stt::config::get_whisper_config(provider).is_some()
 }
 
-/// Typeless offers Undo on a cancelled take and Retry on a failed one; both re-run the stored
-/// recording, so they need a file-based provider and are not offered for Ask.
 fn take_recovery_event(
     status: Option<&str>,
     voice_mode: crate::voice_intent::VoiceMode,
@@ -1788,9 +1786,6 @@ impl PipelineHandle {
         result
     }
 
-    /// Typeless "Transcript cancelled → Undo" and "Something went wrong → Retry": re-recognize the
-    /// stored take, polish and write it into the app that is focused now, and record the result
-    /// on the same History row.
     pub async fn recover_unfinished_take(&self, id: i64) -> Result<()> {
         let _guard = self.try_voice_start_guard().map_err(anyhow::Error::msg)?;
         self.ensure_voice_idle()?;
@@ -1995,7 +1990,7 @@ impl PipelineHandle {
         }
     }
 
-    /// The user cancelled the take (capsule cancel, or discarding a pending one). Like Typeless,
+    /// The user cancelled the take (capsule cancel, or discarding a pending one).
     /// the recording stays in History as a dismissed item that can be retried later. A take that
     /// is still recording is saved here; one already past recording is saved by its stop() run.
     pub fn dismiss(&self) {
@@ -3258,7 +3253,6 @@ impl PipelineHandle {
             selected_text.as_deref().map(|s| s.len()).unwrap_or(0)
         );
         if selected_text_has_content(selected_text.as_deref()) {
-            // The capsule may use this to teach the Ask shortcut once (Typeless selected-text tip).
             let _ = self.app_handle.emit("capsule:selected_text", ());
         }
         *self
@@ -4395,7 +4389,7 @@ impl PipelineHandle {
     }
 
     /// Save the transcription to history.
-    /// Typeless keeps dismissed, silent and interrupted takes as recoverable History rows; without
+    /// Keeps dismissed, silent and interrupted takes as recoverable History rows; without
     /// saved audio there is nothing to retry, so no row is written.
     async fn save_recording_only_history(
         &self,
@@ -5104,7 +5098,7 @@ mod tests {
         for (signature, boundary, update) in [
             (
                 "    pub async fn retry_history_transcription(",
-                "    /// Typeless \"Transcript cancelled",
+                "    pub async fn recover_unfinished_take(",
                 ".complete_recovered(id, text.trim())",
             ),
             (
@@ -6085,7 +6079,7 @@ mod tests {
     }
 
     #[test]
-    fn unfinished_takes_map_to_typeless_history_item_states() {
+    fn unfinished_takes_map_to_history_item_states() {
         let status = |outcome: SttWaitOutcome, dismissed: bool, keep: bool| {
             unfinished_take_status(&outcome, dismissed, keep).and_then(|output| output.status)
         };

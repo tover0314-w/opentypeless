@@ -1,4 +1,4 @@
-//! Mutes system output while the user dictates (Typeless `audio:mute` / `audio:unmute`), so
+//! Mutes system output while the user dictates, so
 //! music or video playback doesn't bleed into the microphone. Only state we changed is
 //! restored, and a marker file lets the next launch undo a mute left behind by a crash.
 
@@ -7,7 +7,6 @@ use std::sync::Mutex;
 use std::time::Duration;
 use tauri::Manager;
 
-/// Typeless waits ~500 ms after the start cue so the cue itself isn't silenced.
 const MUTE_DELAY: Duration = Duration::from_millis(500);
 const MARKER_FILE: &str = "background-mute.marker";
 

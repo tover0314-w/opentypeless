@@ -1089,7 +1089,7 @@ DEALINGS IN THE SOFTWARE.
 
 Unmodified Prompt Regular, Medium, SemiBold and Bold fonts are sourced from
 Google Fonts at commit `7af0d90b4d532ffa4b041937b560c6df4e7b1e95`, directory
-`ofl/prompt`, not from Typeless application assets.
+`ofl/prompt`.
 Copyright (c) 2015, Cadson Demak (info@cadsondemak.com).
 Licensed under SIL Open Font License 1.1. The complete license accompanies
 the fonts in `src/assets/fonts/prompt/OFL.txt` and is bundled as

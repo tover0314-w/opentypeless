@@ -1,4 +1,4 @@
-//! Typeless "Paste last transcript": re-inserts the newest history text at the cursor.
+//! Re-inserts the newest history text at the cursor.
 
 use crate::{output, pipeline, storage};
 use tauri::{Emitter, Manager};

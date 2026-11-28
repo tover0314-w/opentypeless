@@ -134,7 +134,7 @@ pub const DEFAULT_HISTORY_MAX_ENTRIES: u32 = 5000;
 pub const MAX_BACKUP_DICTIONARY_ENTRIES: usize = 10_000;
 pub const MAX_BACKUP_CORRECTION_RULES: usize = 10_000;
 pub const MAX_HISTORY_RETENTION_DAYS: u32 = 3650;
-/// History rows that kept a recording but never produced inserted text (Typeless `dismissed`,
+/// History rows that kept a recording but never produced inserted text (`dismissed`,
 /// empty and `error` items). They are excluded from stats and Paste last transcript.
 pub const HISTORY_STATUS_DISMISSED: &str = "dismissed";
 pub const HISTORY_STATUS_SILENT: &str = "silent";
@@ -337,7 +337,6 @@ pub struct HotkeyConfig {
     pub edit_selection: Option<ShortcutBinding>,
     pub switch_scene: Option<ShortcutBinding>,
     pub open_app: Option<ShortcutBinding>,
-    /// Re-inserts the most recent transcript (Typeless "Paste last transcript").
     pub paste_last: Option<ShortcutBinding>,
     pub dictation_mode: String,
 }
@@ -593,10 +592,8 @@ pub struct AppConfig {
     pub interaction_sounds: bool,
     /// Mute the system output while recording so playback doesn't bleed into the mic.
     pub mute_background_audio: bool,
-    /// macOS: keep the app icon in the Dock (Typeless `enableShowAppInDock`, default on).
     pub show_in_dock: bool,
     pub save_recording_audio: bool,
-    /// macOS: learn names the user corrects right after dictating (Typeless auto-added words).
     pub auto_learn_dictionary: bool,
 }
 
@@ -985,7 +982,6 @@ fn default_ask_hotkey() -> &'static str {
     }
 }
 
-/// Typeless default: Ctrl+Cmd+V on macOS, LeftCtrl+RightShift+V elsewhere.
 fn default_paste_last_hotkey() -> &'static str {
     #[cfg(target_os = "macos")]
     {
@@ -3998,7 +3994,7 @@ impl HistoryStore {
         Ok(())
     }
 
-    /// Typeless replaces a recovered row's text after a successful retry, so it becomes an ordinary
+    /// Replaces a recovered row's text after a successful retry, so it becomes an ordinary
     /// transcript. Only recording-only rows are updated; finished transcripts are never rewritten.
     pub async fn complete_recovered(&self, id: i64, text: &str) -> Result<bool> {
         let conn = self.conn.lock().unwrap_or_else(|e| e.into_inner());
@@ -14352,7 +14348,7 @@ mod tests {
     }
 
     #[test]
-    fn recording_only_statuses_match_typeless_item_states() {
+    fn recording_only_statuses_match_history_item_states() {
         assert!(is_recording_only_status(Some("dismissed")));
         assert!(is_recording_only_status(Some("silent")));
         assert!(is_recording_only_status(Some("recognition_failed")));

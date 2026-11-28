@@ -1,4 +1,4 @@
-//! Usage statistics derived from local history (Typeless home "Insights").
+//! Usage statistics derived from local history.
 
 use chrono::{Duration, NaiveDate};
 use serde::Serialize;
@@ -154,7 +154,7 @@ mod tests {
         assert_eq!(count_words("Hello, world!"), 2);
         assert_eq!(count_words("  spaced   out  "), 2);
         assert_eq!(count_words("说话不要打字"), 6);
-        assert_eq!(count_words("用 Typeless 说话"), 4);
+        assert_eq!(count_words("用 Example 说话"), 4);
         assert_eq!(count_words("こんにちは"), 5);
         assert_eq!(count_words(""), 0);
     }
