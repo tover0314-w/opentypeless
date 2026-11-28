@@ -513,7 +513,7 @@ mod tests {
                     cmd: command.to_string(),
                     callback: tauri::ipc::CallbackFn(0),
                     error: tauri::ipc::CallbackFn(1),
-                    url: webview.url().unwrap(),
+                    url: crate::test_ipc_origin().parse().unwrap(),
                     body: tauri::ipc::InvokeBody::Json(serde_json::json!({
                         "apiKey": api_key,
                         "provider": provider,
