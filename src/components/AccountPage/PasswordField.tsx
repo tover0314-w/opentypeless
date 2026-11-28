@@ -8,6 +8,7 @@ interface PasswordFieldProps {
   onChange: (value: string) => void
   autoComplete: 'current-password' | 'new-password'
   showLabel?: boolean
+  minLength?: number
   inputRef?: Ref<HTMLInputElement>
 }
 
@@ -17,6 +18,7 @@ export function PasswordField({
   onChange,
   autoComplete,
   showLabel = false,
+  minLength,
   inputRef,
 }: PasswordFieldProps) {
   const id = useId()
@@ -43,10 +45,10 @@ export function PasswordField({
           placeholder={label}
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          minLength={autoComplete === 'new-password' ? 8 : undefined}
+          minLength={minLength ?? (autoComplete === 'new-password' ? 8 : undefined)}
           maxLength={128}
           required
-          className="w-full px-3 py-2 pr-9 rounded-[8px] border border-border bg-bg-secondary text-text-primary text-[13px] outline-none focus:border-accent transition-colors"
+          className="field-control field-control-with-action"
         />
         <button
           type="button"

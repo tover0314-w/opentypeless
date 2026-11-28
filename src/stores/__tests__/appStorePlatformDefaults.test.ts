@@ -22,6 +22,14 @@ afterEach(() => {
 })
 
 describe('appStore platform default shortcuts', () => {
+  it('defaults to copy-only output on every platform', async () => {
+    for (const platform of ['MacIntel', 'Win32', 'Linux x86_64']) {
+      const config = await loadConfigForPlatform(platform)
+      expect(config.output_mode).toBe('clipboard')
+      expect(config.insertion_strategy).toBe('clipboardCopyOnly')
+    }
+  })
+
   it('uses the Fn shortcut family on macOS', async () => {
     const config = await loadConfigForPlatform('MacIntel')
 
@@ -33,15 +41,15 @@ describe('appStore platform default shortcuts', () => {
     expect(config.hotkeys.translate).toEqual({ primary: 'LeftShift', modifiers: ['Fn'] })
   })
 
-  it('uses conservative Ctrl shortcuts on Windows', async () => {
+  it('uses the approved right-side voice shortcuts on Windows', async () => {
     const config = await loadConfigForPlatform('Win32')
 
-    expect(config.hotkey).toBe('Ctrl+/')
-    expect(config.ask_hotkey).toBe('Ctrl+.')
+    expect(config.hotkey).toBe('RightAlt')
+    expect(config.ask_hotkey).toBe('RightAlt+Space')
     expect(config.hotkey_mode).toBe('hold')
-    expect(config.hotkeys.dictation).toEqual({ primary: '/', modifiers: ['Ctrl'] })
-    expect(config.hotkeys.ask).toEqual({ primary: '.', modifiers: ['Ctrl'] })
-    expect(config.hotkeys.translate).toEqual({ primary: '/', modifiers: ['Ctrl', 'Shift'] })
+    expect(config.hotkeys.dictation).toEqual({ primary: 'RightAlt', modifiers: [] })
+    expect(config.hotkeys.ask).toEqual({ primary: 'Space', modifiers: ['RightAlt'] })
+    expect(config.hotkeys.translate).toEqual({ primary: 'RightShift', modifiers: ['RightAlt'] })
   })
 
   it('keeps conservative Ctrl shortcuts on Linux', async () => {

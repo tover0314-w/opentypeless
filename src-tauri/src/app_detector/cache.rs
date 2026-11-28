@@ -18,6 +18,96 @@ use super::user_mappings::{
 const DEFAULT_STALE_AFTER: Duration = Duration::from_secs(2);
 const DEFAULT_REFRESH_INTERVAL: Duration = Duration::from_secs(1);
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TargetObservation {
+    Matched,
+    Changed,
+    Unavailable,
+}
+
+fn can_restore_after_capsule_click(expected: &TargetAppGuard, current: &TargetAppGuard) -> bool {
+    expected
+        .process_id
+        .is_some_and(|process| process != std::process::id())
+        && expected.focused_field.is_some()
+        && current.process_id == Some(std::process::id())
+        && expected.interaction_generation.is_some()
+        && expected.interaction_generation == current.interaction_generation
+        && expected.system_epoch.is_some()
+        && expected.system_epoch == current.system_epoch
+}
+
+#[cfg(test)]
+mod capsule_restore_tests {
+    use super::*;
+
+    #[test]
+    fn capsule_restore_requires_own_application_and_unchanged_target_epoch() {
+        let expected = TargetAppGuard {
+            process_id: Some(100),
+            focused_field: Some(22),
+            interaction_generation: Some(4),
+            system_epoch: Some(8),
+            ..Default::default()
+        };
+        let own = TargetAppGuard {
+            process_id: Some(std::process::id()),
+            focused_field: None,
+            ..expected.clone()
+        };
+        assert!(can_restore_after_capsule_click(&expected, &own));
+        let foreign = TargetAppGuard {
+            process_id: Some(200),
+            ..own.clone()
+        };
+        assert!(!can_restore_after_capsule_click(&expected, &foreign));
+        let clicked_elsewhere = TargetAppGuard {
+            interaction_generation: Some(5),
+            ..own.clone()
+        };
+        assert!(!can_restore_after_capsule_click(
+            &expected,
+            &clicked_elsewhere
+        ));
+        let woke = TargetAppGuard {
+            system_epoch: Some(9),
+            ..own.clone()
+        };
+        assert!(!can_restore_after_capsule_click(&expected, &woke));
+        let unknown = TargetAppGuard {
+            interaction_generation: None,
+            ..own
+        };
+        assert!(!can_restore_after_capsule_click(&expected, &unknown));
+        assert!(!can_restore_after_capsule_click(
+            &TargetAppGuard {
+                focused_field: None,
+                ..expected
+            },
+            &foreign,
+        ));
+    }
+
+    #[test]
+    fn capsule_finish_checks_session_before_restoring_and_stops_the_same_operation() {
+        let source = include_str!("../pipeline.rs");
+        let finish = source
+            .split("    pub(crate) async fn stop_from_capsule(")
+            .nth(1)
+            .unwrap()
+            .split("    pub(crate) async fn stop_operation(")
+            .next()
+            .unwrap();
+        assert!(
+            finish.find("!= session_id").unwrap()
+                < finish.find("restore_after_capsule_click").unwrap()
+        );
+        assert!(finish.contains("!sender.is_closed()"));
+        assert!(finish.contains("!current_operation.is_cancelled()"));
+        assert!(finish.contains("stop_recording_operation(Some(session_id), operation)"));
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 enum RefreshSignal {
     Normal,
@@ -81,9 +171,15 @@ pub struct ContextDetectorHandle {
 }
 
 impl ContextDetectorHandle {
-    pub fn start_default(mapping_store: UserAppMappingStore) -> Self {
+    pub fn start_default(
+        mapping_store: UserAppMappingStore,
+        enabled: impl Fn() -> bool + Send + Sync + 'static,
+    ) -> Self {
         Self::start_with_mapping_store(
-            default_source(),
+            Arc::new(super::platform::PrivacyGuardedSource::new(
+                default_source(),
+                enabled,
+            )),
             mapping_store,
             DEFAULT_REFRESH_INTERVAL,
             DEFAULT_STALE_AFTER,
@@ -177,13 +273,13 @@ impl ContextDetectorHandle {
         } else {
             fallback_for_profile(&cached.snapshot.profile)
         };
-        let target_guard = cached.target_guard.clone();
+        let target_guard = capture_output_target(&cached.target_guard, self.source.as_ref());
         let mapped_scene_id = if enabled && !stale {
             cached.mapped_scene_id.clone()
         } else {
             None
         };
-        let candidate_template = if stale {
+        let candidate_template = if !enabled || stale {
             None
         } else {
             cached.candidate_template.clone()
@@ -277,20 +373,59 @@ impl ContextDetectorHandle {
     }
 
     pub fn target_still_matches_now(&self, expected: &TargetAppGuard) -> bool {
-        if expected.is_empty() {
-            return true;
+        self.observe_target_now(expected) == TargetObservation::Matched
+    }
+
+    pub fn observe_output_target_now(&self, expected: &TargetAppGuard) -> TargetObservation {
+        #[cfg(target_os = "macos")]
+        if expected.focused_field.is_none() {
+            return TargetObservation::Unavailable;
         }
-        self.source
-            .collect()
-            .map(|signals| expected.matches(&TargetAppGuard::from(&signals)))
-            .unwrap_or(false)
+        self.observe_target_now(expected)
+    }
+
+    pub fn observe_target_now(&self, expected: &TargetAppGuard) -> TargetObservation {
+        if expected.is_empty() {
+            return TargetObservation::Unavailable;
+        }
+        let Some(current) = self.source.target_identity() else {
+            return TargetObservation::Unavailable;
+        };
+        if expected.has_known_mismatch(&current) {
+            return TargetObservation::Changed;
+        }
+        if expected.focused_field.is_some() && current.focused_field.is_none() {
+            return TargetObservation::Unavailable;
+        }
+        if expected.interaction_generation.is_some() && current.interaction_generation.is_none() {
+            return TargetObservation::Unavailable;
+        }
+        if expected.system_epoch.is_some() && current.system_epoch.is_none() {
+            return TargetObservation::Unavailable;
+        }
+        if expected.process_id.is_some() && current.process_id.is_none()
+            || expected.native_identity.is_some() && current.native_identity.is_none()
+        {
+            return TargetObservation::Unavailable;
+        }
+        if expected.matches(&current) {
+            TargetObservation::Matched
+        } else {
+            TargetObservation::Changed
+        }
     }
 
     pub fn restore_target_application(&self, expected: &TargetAppGuard) -> bool {
         if expected.is_empty() {
             return false;
         }
-        if self.target_still_matches_now(expected) {
+        let application = TargetAppGuard {
+            focused_field: None,
+            interaction_generation: None,
+            system_epoch: None,
+            ..expected.clone()
+        };
+        if self.target_still_matches_now(&application) {
             return true;
         }
         if !super::platform::restore_target_application(expected) {
@@ -298,12 +433,28 @@ impl ContextDetectorHandle {
         }
         for _ in 0..5 {
             std::thread::sleep(Duration::from_millis(40));
-            if self.target_still_matches_now(expected) {
+            if self.target_still_matches_now(&application) {
                 self.notify_focus_changed();
                 return true;
             }
         }
         false
+    }
+
+    pub(crate) fn restore_after_capsule_click(&self, expected: &TargetAppGuard) -> bool {
+        if self.observe_output_target_now(expected) == TargetObservation::Matched {
+            return true;
+        }
+        let Some(current) = self.source.target_identity() else {
+            return false;
+        };
+        if !can_restore_after_capsule_click(expected, &current) {
+            return false;
+        }
+        if !self.restore_target_application(expected) {
+            return false;
+        }
+        self.observe_output_target_now(expected) == TargetObservation::Matched
     }
 
     pub fn notify_focus_changed(&self) {
@@ -350,6 +501,22 @@ fn fallback_for_profile(profile: &ContextProfile) -> ContextProfile {
         ContextProfile::general_browser()
     } else {
         ContextProfile::general_native()
+    }
+}
+
+fn capture_output_target(
+    cached: &TargetAppGuard,
+    source: &dyn ContextSignalSource,
+) -> TargetAppGuard {
+    #[cfg(target_os = "macos")]
+    {
+        let _ = cached;
+        source.target_identity().unwrap_or_default()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = source;
+        cached.clone()
     }
 }
 
@@ -439,6 +606,33 @@ fn refresh_context(
 
 #[cfg(test)]
 mod tests {
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn recording_target_uses_live_identity_when_context_collection_is_missing_or_stale() {
+        let source = FakeSource::new(Some(ContextSignals {
+            process_id: Some(77),
+            native_identity: Some("synthetic.current".into()),
+            ..Default::default()
+        }));
+        for cached in [
+            TargetAppGuard::default(),
+            TargetAppGuard {
+                process_id: Some(42),
+                native_identity: Some("synthetic.previous".into()),
+                focused_field: Some(10),
+                interaction_generation: None,
+                system_epoch: None,
+            },
+        ] {
+            let captured = capture_output_target(&cached, &source);
+            assert_eq!(captured.process_id, Some(77));
+            assert_eq!(
+                captured.native_identity.as_deref(),
+                Some("synthetic.current")
+            );
+        }
+    }
+
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     use super::*;
@@ -520,6 +714,87 @@ mod tests {
     }
 
     #[test]
+    fn immediate_target_observation_distinguishes_unavailable_from_changed() {
+        let source = Arc::new(FakeSource::new(Some(gmail_signals())));
+        let handle = detector(source.clone());
+        let expected = TargetAppGuard {
+            process_id: Some(42),
+            native_identity: Some("com.google.Chrome".into()),
+            focused_field: None,
+            interaction_generation: None,
+            system_epoch: None,
+        };
+        assert_eq!(
+            handle.observe_target_now(&expected),
+            TargetObservation::Matched
+        );
+        source.set(None);
+        assert_eq!(
+            handle.observe_target_now(&expected),
+            TargetObservation::Unavailable
+        );
+        source.set(Some(ContextSignals {
+            process_id: Some(77),
+            native_identity: Some("synthetic-other-app".into()),
+            ..Default::default()
+        }));
+        assert_eq!(
+            handle.observe_target_now(&expected),
+            TargetObservation::Changed
+        );
+    }
+
+    #[test]
+    fn unknown_output_target_never_matches() {
+        let source = Arc::new(FakeSource::new(Some(gmail_signals())));
+        let handle = detector(source);
+        assert_eq!(
+            handle.observe_output_target_now(&TargetAppGuard::default()),
+            TargetObservation::Unavailable
+        );
+    }
+
+    #[test]
+    fn incomplete_target_identity_is_unavailable_not_changed() {
+        let source = Arc::new(FakeSource::new(Some(ContextSignals {
+            process_id: Some(42),
+            ..Default::default()
+        })));
+        let handle = detector(source);
+        let expected = TargetAppGuard {
+            process_id: Some(42),
+            native_identity: Some("synthetic-app".into()),
+            focused_field: None,
+            interaction_generation: None,
+            system_epoch: None,
+        };
+        assert_eq!(
+            handle.observe_target_now(&expected),
+            TargetObservation::Unavailable
+        );
+    }
+
+    #[test]
+    fn known_process_change_is_not_hidden_by_missing_application_identity() {
+        let source = Arc::new(FakeSource::new(Some(ContextSignals {
+            process_id: Some(77),
+            ..Default::default()
+        })));
+        let handle = detector(source);
+        let expected = TargetAppGuard {
+            process_id: Some(42),
+            native_identity: Some("synthetic-app".into()),
+            focused_field: None,
+            interaction_generation: None,
+            system_epoch: None,
+        };
+        assert_eq!(
+            handle.observe_target_now(&expected),
+            TargetObservation::Changed
+        );
+    }
+
+    #[test]
     fn context_snapshot_cache_publishes_focus_refresh_without_blocking_readers() {
         let source = Arc::new(FakeSource::new(Some(gmail_signals())));
         let handle = detector(source.clone());
@@ -551,6 +826,9 @@ mod tests {
             TargetAppGuard {
                 process_id: Some(42),
                 native_identity: Some("com.google.Chrome".to_string()),
+                focused_field: None,
+                interaction_generation: None,
+                system_epoch: None,
             },
         );
 
@@ -638,6 +916,23 @@ mod tests {
 
         handle.shutdown_for_test();
         assert!(handle.latest_mapping_candidate().is_none());
+    }
+
+    #[test]
+    fn disabled_context_does_not_publish_mapping_candidate() {
+        let source = Arc::new(FakeSource::new(Some(gmail_signals())));
+        let handle = detector(source);
+        wait_for_profile(&handle, "email.gmail");
+        handle.snapshot_for_recording();
+        assert!(handle.latest_mapping_candidate().is_some());
+        let disabled = handle.snapshot_for_recording_enabled(false);
+        assert!(handle.latest_mapping_candidate().is_none());
+        assert!(disabled.mapped_scene_id.is_none());
+        assert!(disabled.browser_target.is_none());
+        assert_eq!(
+            disabled.browser_access_status,
+            BrowserAccessStatus::NotApplicable
+        );
     }
 
     #[test]

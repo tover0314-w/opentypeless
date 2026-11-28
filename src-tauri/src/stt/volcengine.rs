@@ -31,11 +31,15 @@ const JSON_SERIALIZATION: u8 = 0x1;
 const NO_SERIALIZATION: u8 = 0x0;
 const GZIP_COMPRESSION: u8 = 0x1;
 const INITIAL_RESPONSE_TIMEOUT_SECS: u64 = 5;
+const MAX_RESPONSE_BYTES: usize = 1_048_576;
+const AUDIO_PACKET_BYTES: usize = 6_400;
 
 pub struct VolcengineDoubaoProvider {
     ws: Option<WsStream>,
     sequence: i32,
     sent_audio: bool,
+    pending_audio: Vec<u8>,
+    latest_partial: Option<String>,
     url: String,
 }
 
@@ -51,6 +55,8 @@ impl VolcengineDoubaoProvider {
             ws: None,
             sequence: 1,
             sent_audio: false,
+            pending_audio: Vec::new(),
+            latest_partial: None,
             url: VOLCENGINE_ASR_URL.to_string(),
         }
     }
@@ -74,11 +80,17 @@ fn gzip_payload(payload: &[u8]) -> Result<Vec<u8>, AppError> {
 }
 
 fn ungzip_payload(payload: &[u8]) -> Result<Vec<u8>, AppError> {
-    let mut decoder = GzDecoder::new(payload);
+    let decoder = GzDecoder::new(payload);
     let mut out = Vec::new();
     decoder
+        .take((MAX_RESPONSE_BYTES + 1) as u64)
         .read_to_end(&mut out)
         .map_err(|e| AppError::Config(e.to_string()))?;
+    if out.len() > MAX_RESPONSE_BYTES {
+        return Err(AppError::Config(
+            "Volcengine ASR response limit exceeded".to_string(),
+        ));
+    }
     Ok(out)
 }
 
@@ -202,6 +214,11 @@ fn parse_response_frame(frame: &[u8]) -> Result<Option<TranscriptEvent>, AppErro
         ));
     }
 
+    if frame[0] >> 4 != 1 || frame[0] & 0x0f == 0 {
+        return Err(AppError::Config(
+            "Unsupported Volcengine ASR protocol header".to_string(),
+        ));
+    }
     let header_size = ((frame[0] & 0x0f) as usize) * 4;
     if frame.len() < header_size + 4 {
         return Err(AppError::Config(
@@ -213,6 +230,11 @@ fn parse_response_frame(frame: &[u8]) -> Result<Option<TranscriptEvent>, AppErro
     let flags = frame[1] & 0x0f;
     let serialization = frame[2] >> 4;
     let compression = frame[2] & 0x0f;
+    if !matches!(compression, 0 | GZIP_COMPRESSION) {
+        return Err(AppError::Config(
+            "Unsupported Volcengine ASR response compression".to_string(),
+        ));
+    }
 
     let mut offset = header_size;
     let sequence = if flags & POS_SEQUENCE != 0 {
@@ -258,6 +280,12 @@ fn parse_response_frame(frame: &[u8]) -> Result<Option<TranscriptEvent>, AppErro
     }
     let payload_size = u32::from_be_bytes(frame[offset..offset + 4].try_into().unwrap()) as usize;
     offset += 4;
+
+    if payload_size > MAX_RESPONSE_BYTES {
+        return Err(AppError::Config(
+            "Volcengine ASR response limit exceeded".to_string(),
+        ));
+    }
 
     if payload_size == 0 && message_type == ERROR_RESPONSE {
         let message = error_code
@@ -375,11 +403,7 @@ fn map_connect_error(error: WsError) -> AppError {
         }
         WsError::Http(response) => AppError::Api {
             status: response.status().as_u16(),
-            body: response
-                .body()
-                .as_ref()
-                .and_then(|body| String::from_utf8(body.clone()).ok())
-                .unwrap_or_else(|| response.status().to_string()),
+            body: String::new(),
         },
         other => AppError::Network(other.to_string()),
     }
@@ -425,6 +449,8 @@ impl SttProvider for VolcengineDoubaoProvider {
                 Ok((mut ws, _)) => {
                     self.sequence = 1;
                     self.sent_audio = false;
+                    self.pending_audio.clear();
+                    self.latest_partial = None;
                     let frame = build_full_client_request_frame(config, self.sequence)?;
                     ws.send(Message::Binary(frame))
                         .await
@@ -459,12 +485,23 @@ impl SttProvider for VolcengineDoubaoProvider {
     }
 
     async fn send_audio(&mut self, chunk: &[u8]) -> Result<(), AppError> {
-        if let Some(ws) = &mut self.ws {
+        if self.ws.is_none() {
+            return Err(AppError::Network("Speech connection is unavailable".into()));
+        }
+        self.pending_audio.extend_from_slice(chunk);
+        while self.pending_audio.len() >= AUDIO_PACKET_BYTES {
+            let Some(ws) = &mut self.ws else {
+                return Err(AppError::Network("Speech connection is unavailable".into()));
+            };
             self.sequence += 1;
-            let frame = build_audio_request_frame(chunk, self.sequence)?;
+            let frame = build_audio_request_frame(
+                &self.pending_audio[..AUDIO_PACKET_BYTES],
+                self.sequence,
+            )?;
             ws.send(Message::Binary(frame))
                 .await
                 .map_err(|e| AppError::Network(e.to_string()))?;
+            self.pending_audio.drain(..AUDIO_PACKET_BYTES);
             self.sent_audio = true;
         }
         Ok(())
@@ -477,7 +514,17 @@ impl SttProvider for VolcengineDoubaoProvider {
         };
 
         match ws.next().await {
-            Some(Ok(Message::Binary(data))) => parse_response_frame(&data),
+            Some(Ok(Message::Binary(data))) => {
+                let event = parse_response_frame(&data)?;
+                match &event {
+                    Some(TranscriptEvent::Partial { text }) => {
+                        self.latest_partial = Some(text.clone())
+                    }
+                    Some(TranscriptEvent::Final { .. }) => self.latest_partial = None,
+                    _ => {}
+                }
+                Ok(event)
+            }
             Some(Ok(Message::Text(text))) => Ok(Some(TranscriptEvent::Error { message: text })),
             Some(Ok(Message::Close(_))) => {
                 tracing::info!("Volcengine Doubao ASR WebSocket closed");
@@ -498,37 +545,43 @@ impl SttProvider for VolcengineDoubaoProvider {
             return Ok(None);
         };
 
-        if !self.sent_audio {
+        if !self.sent_audio && self.pending_audio.is_empty() {
             let _ = ws.close(None).await;
             return Ok(None);
         }
 
         self.sequence += 1;
-        let final_frame = build_audio_request_frame(&[], -self.sequence.abs())?;
+        let final_frame = build_audio_request_frame(&self.pending_audio, -self.sequence.abs())?;
         ws.send(Message::Binary(final_frame))
             .await
             .map_err(|e| AppError::Network(e.to_string()))?;
+        self.pending_audio.clear();
 
-        let mut final_text: Option<String> = None;
+        let mut final_text = self.latest_partial.take();
         let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(8);
 
         while tokio::time::Instant::now() < deadline {
             let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
             let next = tokio::time::timeout(remaining, ws.next()).await;
             match next {
-                Ok(Some(Ok(Message::Binary(data)))) => match parse_response_frame(&data)? {
-                    Some(TranscriptEvent::Final { text, .. }) => {
-                        final_text = Some(text);
+                Ok(Some(Ok(Message::Binary(data)))) => {
+                    match parse_response_frame(&data)? {
+                        Some(TranscriptEvent::Final { text, .. }) => {
+                            final_text = Some(text);
+                            break;
+                        }
+                        Some(TranscriptEvent::Partial { text }) => {
+                            final_text = Some(text);
+                        }
+                        Some(TranscriptEvent::Error { message }) => {
+                            return Err(AppError::Config(message));
+                        }
+                        _ => {}
+                    }
+                    if data.get(1).is_some_and(|flags| flags & NEG_SEQUENCE != 0) {
                         break;
                     }
-                    Some(TranscriptEvent::Partial { text }) => {
-                        final_text = Some(text);
-                    }
-                    Some(TranscriptEvent::Error { message }) => {
-                        return Err(AppError::Config(message));
-                    }
-                    _ => {}
-                },
+                }
                 Ok(Some(Ok(Message::Close(_)))) | Ok(None) => break,
                 Ok(Some(Ok(_))) => {}
                 Ok(Some(Err(e))) => return Err(AppError::Network(e.to_string())),
@@ -569,6 +622,68 @@ mod tests {
     use tokio_tungstenite::accept_async;
 
     use super::*;
+
+    #[test]
+    fn unrelated_message_types_do_not_publish_transcripts() {
+        let payload = gzip_payload(br#"{"result":{"text":"synthetic unrelated text"}}"#).unwrap();
+        for message_type in 0u8..=15 {
+            if matches!(message_type, FULL_SERVER_RESPONSE | ERROR_RESPONSE) {
+                continue;
+            }
+            let mut frame = build_test_server_response_frame(-1, &payload);
+            frame[1] = (message_type << 4) | NEG_WITH_SEQUENCE;
+            assert!(
+                parse_response_frame(&frame).unwrap().is_none(),
+                "unexpected transcript from message type {message_type}"
+            );
+        }
+    }
+
+    #[test]
+    fn unsupported_compression_cannot_be_parsed_as_plain_json() {
+        let payload = br#"{"result":{"text":"synthetic transcript"}}"#;
+        let mut frame = vec![
+            0x11,
+            FULL_SERVER_RESPONSE << 4,
+            (JSON_SERIALIZATION << 4) | 0x02,
+            0,
+        ];
+        frame.extend_from_slice(&(payload.len() as u32).to_be_bytes());
+        frame.extend_from_slice(payload);
+        assert!(parse_response_frame(&frame).is_err());
+    }
+
+    #[test]
+    fn unsupported_protocol_version_is_rejected_before_transcript_parsing() {
+        let payload = gzip_payload(br#"{"result":{"text":"synthetic transcript"}}"#).unwrap();
+        let mut frame = build_test_server_response_frame(-1, &payload);
+        frame[0] = 0x21;
+        assert!(parse_response_frame(&frame).is_err());
+    }
+
+    #[test]
+    fn compressed_response_cannot_expand_past_response_budget() {
+        let compressed = gzip_payload(&vec![b' '; 1_048_577]).unwrap();
+        assert!(compressed.len() < 4096);
+        assert!(ungzip_payload(&compressed).is_err());
+    }
+
+    #[test]
+    fn response_at_budget_remains_readable() {
+        let original = vec![b' '; 1_048_576];
+        let compressed = gzip_payload(&original).unwrap();
+        assert_eq!(ungzip_payload(&compressed).unwrap(), original);
+    }
+
+    #[test]
+    fn uncompressed_response_is_rejected_before_copying_oversized_payload() {
+        let payload = vec![b' '; 1_048_577];
+        let mut frame = vec![0x11, FULL_SERVER_RESPONSE << 4, JSON_SERIALIZATION << 4, 0];
+        frame.extend_from_slice(&(payload.len() as u32).to_be_bytes());
+        frame.extend_from_slice(&payload);
+        let error = parse_response_frame(&frame).unwrap_err();
+        assert!(error.to_string().contains("response limit"));
+    }
 
     fn test_config(language: Option<&str>) -> SttConfig {
         SttConfig {
@@ -728,6 +843,150 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn short_recording_with_empty_terminal_completes_without_waiting_for_close() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.unwrap();
+            let mut socket = accept_async(stream).await.unwrap();
+            let _ = socket.next().await.unwrap().unwrap();
+            let initial = gzip_payload(br#"{"result":{"text":""}}"#).unwrap();
+            socket
+                .send(Message::Binary(build_test_server_response_frame(
+                    1, &initial,
+                )))
+                .await
+                .unwrap();
+            let Message::Binary(frame) = socket.next().await.unwrap().unwrap() else {
+                panic!("expected final audio");
+            };
+            assert_ne!(frame[1] & NEG_SEQUENCE, 0);
+            let length = u32::from_be_bytes(frame[8..12].try_into().unwrap()) as usize;
+            assert_eq!(
+                ungzip_payload(&frame[12..12 + length]).unwrap(),
+                vec![1; 640]
+            );
+            socket
+                .send(Message::Binary(build_test_server_response_frame(
+                    -2, &initial,
+                )))
+                .await
+                .unwrap();
+            let _ = socket.next().await;
+        });
+        let mut provider = VolcengineDoubaoProvider::with_url(format!("ws://{address}"));
+        provider.connect(&test_config(None)).await.unwrap();
+        provider.send_audio(&vec![1; 640]).await.unwrap();
+        let result = tokio::time::timeout(std::time::Duration::from_secs(2), provider.disconnect())
+            .await
+            .expect("empty terminal must finish without waiting for server close")
+            .unwrap();
+        assert!(result.is_none());
+        server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn audio_is_batched_and_short_tail_is_sent_in_the_final_packet() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let expected_audio = vec![7u8; 7_040];
+        let server_audio = expected_audio.clone();
+        let server = tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.unwrap();
+            let mut socket = accept_async(stream).await.unwrap();
+            socket.next().await.unwrap().unwrap();
+            let initial = gzip_payload(br#"{"result":{"text":""}}"#).unwrap();
+            socket
+                .send(Message::Binary(build_test_server_response_frame(
+                    1, &initial,
+                )))
+                .await
+                .unwrap();
+            let mut received = Vec::new();
+            let mut lengths = Vec::new();
+            loop {
+                let Message::Binary(frame) = socket.next().await.unwrap().unwrap() else {
+                    panic!("expected audio frame");
+                };
+                let length = u32::from_be_bytes(frame[8..12].try_into().unwrap()) as usize;
+                let audio = ungzip_payload(&frame[12..12 + length]).unwrap();
+                lengths.push(audio.len());
+                received.extend_from_slice(&audio);
+                if frame[1] & NEG_SEQUENCE != 0 {
+                    break;
+                }
+            }
+            let result = gzip_payload(br#"{"result":{"text":"synthetic final"}}"#).unwrap();
+            socket
+                .send(Message::Binary(build_test_server_response_frame(
+                    -3, &result,
+                )))
+                .await
+                .unwrap();
+            assert_eq!(received, server_audio);
+            assert_eq!(lengths, vec![6_400, 640]);
+        });
+        let mut provider = VolcengineDoubaoProvider::with_url(format!("ws://{address}"));
+        provider.connect(&test_config(None)).await.unwrap();
+        for chunk in expected_audio.chunks(640) {
+            provider.send_audio(chunk).await.unwrap();
+        }
+        assert_eq!(
+            provider.disconnect().await.unwrap().as_deref(),
+            Some("synthetic final")
+        );
+        server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn disconnect_preserves_partial_consumed_before_empty_final_response() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.unwrap();
+            let mut socket = accept_async(stream).await.unwrap();
+            socket.next().await.unwrap().unwrap();
+            let initial = gzip_payload(br#"{"result":{"text":""}}"#).unwrap();
+            socket
+                .send(Message::Binary(build_test_server_response_frame(
+                    1, &initial,
+                )))
+                .await
+                .unwrap();
+            socket.next().await.unwrap().unwrap();
+            let partial =
+                gzip_payload(br#"{"result":{"text":"synthetic spoken sentence"}}"#).unwrap();
+            socket
+                .send(Message::Binary(build_test_server_response_frame(
+                    2, &partial,
+                )))
+                .await
+                .unwrap();
+            socket.next().await.unwrap().unwrap();
+            socket
+                .send(Message::Binary(build_test_server_response_frame(
+                    -3, &initial,
+                )))
+                .await
+                .unwrap();
+            socket.close(None).await.unwrap();
+        });
+        let mut provider = VolcengineDoubaoProvider::with_url(format!("ws://{address}"));
+        provider.connect(&test_config(None)).await.unwrap();
+        provider
+            .send_audio(&vec![0; AUDIO_PACKET_BYTES])
+            .await
+            .unwrap();
+        assert!(matches!(
+            provider.recv_transcript().await.unwrap(),
+            Some(TranscriptEvent::Partial { text }) if text == "synthetic spoken sentence"
+        ));
+        let result = provider.disconnect().await.unwrap();
+        server.await.unwrap();
+        assert_eq!(result.as_deref(), Some("synthetic spoken sentence"));
+    }
+
+    #[tokio::test]
     async fn connect_fails_when_initial_server_response_is_error() {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
@@ -768,6 +1027,91 @@ mod tests {
                 assert!(message.contains("Ark LLM keys"));
             }
             other => panic!("expected auth error, got {other}"),
+        }
+    }
+
+    #[test]
+    fn handshake_errors_preserve_status_without_echoing_private_response_body() {
+        for status in [400, 429, 500, 503] {
+            let response = http::Response::builder()
+                .status(status)
+                .body(Some(b"synthetic-api-key private spoken words".to_vec()))
+                .unwrap();
+            let error = map_connect_error(WsError::Http(response));
+            assert!(!error.to_string().contains("synthetic-api-key"));
+            assert!(!error.to_string().contains("private spoken words"));
+            assert_eq!(error.is_retryable(), status >= 500);
+            match error {
+                AppError::Api {
+                    status: actual,
+                    body,
+                } => {
+                    assert_eq!(actual, status);
+                    assert!(body.is_empty());
+                }
+                other => panic!("expected API status, got {other}"),
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn retry_logs_exclude_http_handshake_response_body() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        use tracing::instrument::WithSubscriber;
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let private_body = "synthetic-api-key private spoken words";
+        let server = tokio::spawn(async move {
+            for _attempt in 0..3 {
+                let (mut socket, _) = listener.accept().await.unwrap();
+                let mut request = Vec::new();
+                while !request.ends_with(b"\r\n\r\n") {
+                    let mut byte = [0u8; 1];
+                    socket.read_exact(&mut byte).await.unwrap();
+                    request.push(byte[0]);
+                }
+                let response = format!(
+                    "HTTP/1.1 503 Service Unavailable\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    private_body.len(),
+                    private_body
+                );
+                socket.write_all(response.as_bytes()).await.unwrap();
+            }
+        });
+        let logs = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let writer = logs.clone();
+        let subscriber = tracing_subscriber::fmt()
+            .without_time()
+            .with_ansi(false)
+            .with_max_level(tracing::Level::WARN)
+            .with_writer(move || TestLogWriter(writer.clone()))
+            .finish();
+        let mut provider = VolcengineDoubaoProvider::with_url(format!("ws://{address}"));
+        let error = provider
+            .connect(&test_config(None))
+            .with_subscriber(subscriber)
+            .await
+            .unwrap_err();
+        server.await.unwrap();
+        let text = String::from_utf8(logs.lock().unwrap().clone()).unwrap();
+        assert_eq!(text.matches("connect failed").count(), 2);
+        assert!(text.contains("503"));
+        assert!(!text.contains(private_body));
+        assert!(!text.contains("synthetic-api-key"));
+        assert!(!error.to_string().contains(private_body));
+    }
+
+    struct TestLogWriter(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+
+    impl Write for TestLogWriter {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().unwrap().extend_from_slice(bytes);
+            Ok(bytes.len())
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
         }
     }
 }

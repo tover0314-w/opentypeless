@@ -1,16 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, Copy, Loader2, Mic, Square, X } from 'lucide-react'
+import { Check, Copy, Loader2, Mic, Square } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { getCurrentWindow } from '@tauri-apps/api/window'
+import { openUrl } from '@tauri-apps/plugin-opener'
 import {
   abortAskDictation,
+  dismissAskWindow,
+  resizeAskWindow,
   startAskDictation,
   stopAskDictation,
   takePendingAskMessage,
 } from '../../lib/tauri'
 import type { AskDictationResult, AskDictationStartResult } from '../../lib/tauri'
+import { AskAnswerCard } from './AskAnswerCard'
+import { AskSources } from './AskSources'
+import { AskWebSearchStart } from './AskWebSearchStart'
+import type { AskWebSearchQuote } from '../../lib/askWebSearchCapability'
+import { capsuleErrorKeyFromPayload } from '../../lib/capsuleError'
+import { toast } from '../toast-service'
+import { CitedAnswer } from './CitedAnswer'
 
 interface AskPanelProps {
+  onBusyChange?: (busy: boolean) => void
   embedded?: boolean
   showHeader?: boolean
   title?: string
@@ -28,15 +39,21 @@ function currentNativeWindow() {
 
 function safeUnlisten(unlisten: () => void) {
   try {
-    unlisten()
+    Promise.resolve(unlisten()).catch(() => {})
   } catch {
     // Tauri can reject stale listener cleanup during dev reloads.
   }
 }
 
-export function AskPanel({ embedded = false, showHeader = true, title = 'Ask' }: AskPanelProps) {
+export function AskPanel({
+  embedded = false,
+  showHeader = true,
+  title = 'Ask',
+  onBusyChange,
+}: AskPanelProps) {
   const { t } = useTranslation()
   const [result, setResult] = useState<AskResultPayload | null>(null)
+  const [dismissed, setDismissed] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -47,11 +64,32 @@ export function AskPanel({ embedded = false, showHeader = true, title = 'Ask' }:
   const ownsDictationRef = useRef(false)
   const ignoreNextLocalResultRef = useRef(false)
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const copyRevision = useRef(0)
+  const messageRevision = useRef(0)
+  const pendingDismissal = useRef<Promise<void> | null>(null)
+  const startupOwner = useRef<object | null>(null)
+  const startupRequest = useRef<Promise<AskDictationStartResult> | null>(null)
+  const linkOwner = useRef({ active: true, result })
+  linkOwner.current.result = result
+  const linkAttempt = useRef(0)
+
+  useEffect(() => {
+    const owner = linkOwner.current
+    owner.active = true
+    return () => {
+      owner.active = false
+      linkAttempt.current += 1
+    }
+  }, [])
 
   useEffect(() => {
     loadingRef.current = loading
     dictationStateRef.current = dictationState
   }, [dictationState, loading])
+
+  useEffect(() => {
+    onBusyChange?.(loading || dictationState !== 'idle')
+  }, [dictationState, loading, onBusyChange])
 
   const setBusy = useCallback((next: boolean) => {
     loadingRef.current = next
@@ -65,6 +103,7 @@ export function AskPanel({ embedded = false, showHeader = true, title = 'Ask' }:
 
   const applyResult = useCallback(
     (payload: AskResultPayload) => {
+      setDismissed(false)
       ignoreNextLocalResultRef.current = false
       setResult(payload)
       setError('')
@@ -78,6 +117,7 @@ export function AskPanel({ embedded = false, showHeader = true, title = 'Ask' }:
 
   const applyError = useCallback(
     (message: string) => {
+      setDismissed(false)
       ignoreNextLocalResultRef.current = false
       setError(message)
       setResult(null)
@@ -91,6 +131,7 @@ export function AskPanel({ embedded = false, showHeader = true, title = 'Ask' }:
 
   const applyRecordingStarted = useCallback(
     (payload: AskDictationStartResult) => {
+      setDismissed(false)
       ignoreNextLocalResultRef.current = false
       setResult(null)
       setError('')
@@ -103,36 +144,64 @@ export function AskPanel({ embedded = false, showHeader = true, title = 'Ask' }:
     [setAskDictationState, setBusy],
   )
 
-  const beginDictation = useCallback(async () => {
-    if (loadingRef.current || dictationStateRef.current !== 'idle') return
+  const beginDictation = useCallback(
+    async (webSearch = false, quote?: AskWebSearchQuote) => {
+      if (loadingRef.current || dictationStateRef.current !== 'idle') return
+      const owner = {}
+      startupOwner.current = owner
 
-    ignoreNextLocalResultRef.current = false
-    setResult(null)
-    setError('')
-    setCopied(false)
-    setRecordingContext(null)
-    setAskDictationState('recording')
-    ownsDictationRef.current = true
-    try {
-      applyRecordingStarted(await startAskDictation())
-    } catch (e) {
-      ownsDictationRef.current = false
-      setError(e instanceof Error ? e.message : String(e))
+      ignoreNextLocalResultRef.current = false
+      setResult(null)
+      setError('')
+      setCopied(false)
       setRecordingContext(null)
-      setAskDictationState('idle')
-    }
-  }, [applyRecordingStarted, setAskDictationState])
+      setAskDictationState('recording')
+      ownsDictationRef.current = true
+      try {
+        const request = webSearch ? startAskDictation(true, quote) : startAskDictation()
+        startupRequest.current = request
+        const started = await request
+        if (startupOwner.current !== owner) return
+        if (loadingRef.current) return
+        startupOwner.current = null
+        startupRequest.current = null
+        applyRecordingStarted(started)
+      } catch (e) {
+        if (startupOwner.current !== owner) return
+        startupOwner.current = null
+        startupRequest.current = null
+        ownsDictationRef.current = false
+        setBusy(false)
+        const message = e instanceof Error ? e.message : String(e)
+        setError(message === 'Ask cancelled' ? '' : message)
+        setRecordingContext(null)
+        setAskDictationState('idle')
+      }
+    },
+    [applyRecordingStarted, setAskDictationState, setBusy],
+  )
 
   const finishDictation = useCallback(async () => {
     if (loadingRef.current || dictationStateRef.current !== 'recording') return
-
+    const owner = startupOwner.current
+    const pendingStartup = startupRequest.current
     setAskDictationState('processing')
     setBusy(true)
     setError('')
     setRecordingContext(null)
+    if (owner && pendingStartup) {
+      try {
+        await pendingStartup
+      } catch {
+        return
+      }
+      if (startupOwner.current !== owner) return
+    }
+    startupOwner.current = null
+    startupRequest.current = null
     ownsDictationRef.current = false
     try {
-      const result = await stopAskDictation()
+      const result = embedded ? await stopAskDictation(true) : await stopAskDictation()
       if (ignoreNextLocalResultRef.current) {
         ignoreNextLocalResultRef.current = false
       } else {
@@ -142,29 +211,40 @@ export function AskPanel({ embedded = false, showHeader = true, title = 'Ask' }:
       if (ignoreNextLocalResultRef.current) {
         ignoreNextLocalResultRef.current = false
       } else {
-        applyError(e instanceof Error ? e.message : String(e))
+        const message = e instanceof Error ? e.message : String(e)
+        if (message !== 'Ask cancelled') applyError(message)
       }
     } finally {
       ownsDictationRef.current = false
       setBusy(false)
       setAskDictationState('idle')
     }
-  }, [applyError, applyResult, setAskDictationState, setBusy])
+  }, [applyError, applyResult, embedded, setAskDictationState, setBusy])
 
   const hideStandaloneWindow = useCallback(async () => {
     if (embedded) return
     const window = currentNativeWindow()
-    if (!window) return
+    if (!window) return false
     try {
-      await window.hide()
+      await dismissAskWindow()
+      return true
     } catch {
-      // Tests and browser preview do not always provide a native Tauri window.
+      try {
+        await window.hide()
+        return true
+      } catch {
+        return false
+      }
     }
   }, [embedded])
 
   const dismissStandalone = useCallback(
-    (ignorePendingResult = true) => {
+    (ignorePendingResult = true, alreadyHidden = false) => {
       if (embedded) return
+      if (pendingDismissal.current) return
+      startupOwner.current = null
+      messageRevision.current += 1
+      const revision = messageRevision.current
       if (
         ignorePendingResult &&
         (loadingRef.current || dictationStateRef.current === 'processing')
@@ -175,13 +255,22 @@ export function AskPanel({ embedded = false, showHeader = true, title = 'Ask' }:
         ownsDictationRef.current = false
         void abortAskDictation().catch(() => {})
       }
-      setResult(null)
-      setError('')
-      setCopied(false)
-      setRecordingContext(null)
       setBusy(false)
       setAskDictationState('idle')
-      void hideStandaloneWindow()
+      const dismissal = (alreadyHidden ? Promise.resolve(true) : hideStandaloneWindow()).then(
+        (hidden) => {
+          if (!hidden || messageRevision.current !== revision) return
+          setDismissed(true)
+          setResult(null)
+          setError('')
+          setCopied(false)
+          setRecordingContext(null)
+        },
+      )
+      pendingDismissal.current = dismissal
+      void dismissal.finally(() => {
+        if (pendingDismissal.current === dismissal) pendingDismissal.current = null
+      })
     },
     [embedded, hideStandaloneWindow, setAskDictationState, setBusy],
   )
@@ -190,10 +279,20 @@ export function AskPanel({ embedded = false, showHeader = true, title = 'Ask' }:
     if (embedded) return
 
     let cancelled = false
+    const startupRevision = messageRevision.current
     const unlisteners: Array<() => void> = []
+    const releaseListeners = () => {
+      unlisteners.splice(0).forEach(safeUnlisten)
+    }
+    const trackListener = (registration: Promise<() => void>) =>
+      registration.then((unlisten) => {
+        if (cancelled) safeUnlisten(unlisten)
+        else unlisteners.push(unlisten)
+      })
     const applyPendingMessage = async () => {
+      const revision = messageRevision.current
       const pending = await takePendingAskMessage()
-      if (cancelled || !pending) return
+      if (cancelled || revision !== messageRevision.current || !pending) return
       if (pending.kind === 'result') {
         applyResult(pending.payload)
       } else if (pending.kind === 'error') {
@@ -202,43 +301,54 @@ export function AskPanel({ embedded = false, showHeader = true, title = 'Ask' }:
     }
 
     import('@tauri-apps/api/event')
-      .then(({ listen }) =>
-        Promise.all([
-          listen<AskResultPayload>('ask:result', (event) => {
-            if (!cancelled) {
-              applyResult(event.payload)
-              void takePendingAskMessage().catch(() => {})
-            }
+      .then(({ listen }) => {
+        const requiredListeners = Promise.all([
+          trackListener(
+            listen<AskResultPayload>('ask:result', (event) => {
+              if (!cancelled) {
+                messageRevision.current += 1
+                applyResult(event.payload)
+                void takePendingAskMessage().catch(() => {})
+              }
+            }),
+          ),
+          trackListener(
+            listen<string>('ask:error', (event) => {
+              if (!cancelled) {
+                messageRevision.current += 1
+                applyError(event.payload)
+                void takePendingAskMessage().catch(() => {})
+              }
+            }),
+          ),
+        ])
+        void trackListener(
+          listen('ask:close-requested', () => {
+            if (!cancelled) dismissStandalone(true, true)
           }),
-          listen<string>('ask:error', (event) => {
-            if (!cancelled) {
-              applyError(event.payload)
-              void takePendingAskMessage().catch(() => {})
-            }
-          }),
-        ]),
-      )
-      .then((listeners) => {
-        if (cancelled) {
-          listeners.forEach(safeUnlisten)
-        } else {
-          unlisteners.push(...listeners)
+        ).catch(() => {})
+        return requiredListeners
+      })
+      .then(() => {
+        if (!cancelled && startupRevision === messageRevision.current) {
           void applyPendingMessage().catch(() => {})
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        cancelled = true
+        releaseListeners()
+      })
 
     return () => {
       cancelled = true
-      unlisteners.forEach(safeUnlisten)
+      releaseListeners()
     }
-  }, [applyError, applyResult, embedded])
+  }, [applyError, applyResult, dismissStandalone, embedded])
 
   useEffect(() => {
     if (embedded) return
 
-    let cancelled = false
-    let unlistenFocus: (() => void) | null = null
+    // Typeless only closes the answer card from × or Esc; losing focus keeps it on screen.
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       event.preventDefault()
@@ -246,32 +356,16 @@ export function AskPanel({ embedded = false, showHeader = true, title = 'Ask' }:
     }
 
     window.addEventListener('keydown', onKeyDown)
-    const nativeWindow = currentNativeWindow()
-    nativeWindow
-      ?.onFocusChanged((event) => {
-        if (cancelled || event.payload) return
-        dismissStandalone(true)
-      })
-      .then((unlisten) => {
-        if (cancelled) {
-          unlisten()
-        } else {
-          unlistenFocus = unlisten
-        }
-      })
-      .catch(() => {})
-
-    return () => {
-      cancelled = true
-      window.removeEventListener('keydown', onKeyDown)
-      if (unlistenFocus) safeUnlisten(unlistenFocus)
-    }
+    return () => window.removeEventListener('keydown', onKeyDown)
   }, [dismissStandalone, embedded])
 
   useEffect(() => {
     return () => {
+      const starting = startupOwner.current !== null
+      startupOwner.current = null
+      startupRequest.current = null
       if (!ownsDictationRef.current) return
-      if (dictationStateRef.current !== 'recording') return
+      if (!starting && dictationStateRef.current !== 'recording') return
       ownsDictationRef.current = false
       Promise.resolve(abortAskDictation()).catch(() => {})
     }
@@ -290,21 +384,37 @@ export function AskPanel({ embedded = false, showHeader = true, title = 'Ask' }:
 
   const copyAnswer = useCallback(() => {
     if (!answer) return
-    navigator.clipboard
-      .writeText(answer)
+    const revision = ++copyRevision.current
+    const failed = () => {
+      if (revision !== copyRevision.current) return
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current)
+      setCopied(false)
+      toast.error(t('history.failedToCopy'))
+    }
+    let operation: Promise<void>
+    try {
+      operation = navigator.clipboard.writeText(answer)
+    } catch {
+      failed()
+      return
+    }
+    operation
       .then(() => {
+        if (revision !== copyRevision.current) return
         setCopied(true)
         if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current)
         copiedTimerRef.current = setTimeout(() => setCopied(false), 1500)
       })
-      .catch(() => {})
-  }, [answer])
+      .catch(failed)
+  }, [answer, t])
 
   useEffect(() => {
+    copyRevision.current += 1
     return () => {
+      copyRevision.current += 1
       if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current)
     }
-  }, [])
+  }, [result, error])
 
   const capsuleLabel =
     dictationState === 'recording'
@@ -314,28 +424,42 @@ export function AskPanel({ embedded = false, showHeader = true, title = 'Ask' }:
         : t('ask.ready')
   const capsuleActive = dictationState === 'recording' || dictationState === 'processing'
   const displayTitle = title === 'Ask' ? t('ask.title') : title
-  const resultText = error || answer
+  const errorKey = capsuleErrorKeyFromPayload(error)
+  const localizedError = !error
+    ? ''
+    : error === 'Ask is already busy' || error.toLowerCase().includes('voice operation is busy')
+      ? t('history.retryBusy')
+      : errorKey !== 'unknown'
+        ? t(`capsule.errors.${errorKey}`)
+        : error
+  const resultText = localizedError || answer
   const canCopyAnswer = Boolean(answer && !error && result?.output !== 'openedSearch')
   const recordingContextLabel = recordingContext?.usedSelectedText
     ? recordingContext.selectedTextTruncated
       ? t('ask.usingSelectedTextTruncated')
       : t('ask.usingSelectedText')
     : null
-  const contextLabel =
-    result?.fallbackReason === 'feature_disabled'
-      ? t('ask.routeDisabled')
-      : result?.output === 'copiedFallback'
-        ? result.fallbackReason === 'target_changed' ||
-          result.fallbackReason === 'focus_restore_failed'
-          ? t('ask.targetChanged')
-          : t('ask.copiedInstead')
-        : result?.usedSelectedText
-          ? result.selectedTextTruncated
-            ? t('ask.usingSelectedTextTruncated')
-            : t('ask.usingSelectedText')
-          : result?.output === 'openedSearch' && result.searchProvider
-            ? t('ask.searchOpened', { provider: result.searchProvider })
-            : t('ask.questionLabel')
+  const contextLabel = result?.recovery
+    ? t('ask.selectionRecovery')
+    : result?.output === 'deliveryFailed' ||
+        (result?.output === 'popupAnswer' && result.intent === 'draft_insert')
+      ? t('ask.deliveryFailed')
+      : result?.output === 'deliveryPrevented'
+        ? t('ask.deliveryPrevented')
+        : result?.fallbackReason === 'feature_disabled'
+          ? t('ask.routeDisabled')
+          : result?.output === 'copiedFallback'
+            ? result.fallbackReason === 'target_changed' ||
+              result.fallbackReason === 'focus_restore_failed'
+              ? t('ask.targetChanged')
+              : t('ask.copiedInstead')
+            : result?.usedSelectedText
+              ? result.selectedTextTruncated
+                ? t('ask.usingSelectedTextTruncated')
+                : t('ask.usingSelectedText')
+              : result?.output === 'openedSearch' && result.searchProvider
+                ? t('ask.searchOpened', { provider: result.searchProvider })
+                : t('ask.questionLabel')
   const copyAction = canCopyAnswer ? (
     <div className="flex shrink-0 items-center gap-2">
       {copied && <span className="text-[11px] text-success">{t('ask.copied')}</span>}
@@ -383,91 +507,50 @@ export function AskPanel({ embedded = false, showHeader = true, title = 'Ask' }:
       {dictationState === 'recording' && <Square size={13} />}
     </button>
   )
-  const standaloneCloseButton = (
-    <button
-      type="button"
-      aria-label={t('onboarding.layout.close')}
-      title={t('onboarding.layout.close')}
-      onClick={() => dismissStandalone(true)}
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border/70 bg-bg-primary/80 text-text-tertiary transition-colors hover:border-border-focus hover:text-text-primary"
-    >
-      <X size={14} />
-    </button>
+
+  const openExternalLink = useCallback(
+    (url: string) => {
+      const owner = linkOwner.current.result
+      const revision = messageRevision.current
+      const attempt = ++linkAttempt.current
+      void openUrl(url).catch(() => {
+        console.error('Failed to open link')
+        if (
+          linkOwner.current.active &&
+          linkOwner.current.result === owner &&
+          messageRevision.current === revision &&
+          linkAttempt.current === attempt
+        ) {
+          toast.error(t('ask.failedToOpenLink'))
+        }
+      })
+    },
+    [t],
   )
 
-  const startStandaloneDrag = useCallback((event: React.MouseEvent<HTMLElement>) => {
-    if ((event.target as HTMLElement).closest('button')) return
-    const window = currentNativeWindow()
-    void window?.startDragging().catch(() => {})
+  const reportCardHeight = useCallback((height: number) => {
+    if (pendingDismissal.current) return
+    // Card height plus the 24px top / 16px bottom padding around it in the transparent window.
+    void resizeAskWindow(height + 40).catch(() => {})
   }, [])
 
   if (!embedded) {
+    if (dismissed) return null
     return (
-      <div
-        data-testid="ask-floating-note-backdrop"
-        onMouseDown={(event) => {
-          if (event.target === event.currentTarget) dismissStandalone(true)
-        }}
-        className="min-h-screen w-screen bg-transparent p-3 text-text-primary"
-      >
-        <section
-          data-testid="ask-floating-note"
-          onMouseDown={startStandaloneDrag}
-          className="flex max-h-[calc(100vh-24px)] w-full flex-col overflow-hidden rounded-[18px] border border-border/80 bg-bg-primary/95 shadow-[0_4px_14px_rgba(15,23,42,0.08)] backdrop-blur"
-        >
-          <div className="flex min-h-0 flex-col gap-2.5 p-3">
-            {!resultText && (
-              <div className="flex items-center justify-between gap-2 px-1">
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-text-tertiary/50" />
-                  <span className="truncate text-[12px] font-medium text-text-primary">
-                    {displayTitle}
-                  </span>
-                </div>
-                {standaloneCloseButton}
-              </div>
-            )}
-            {resultText && (
-              <>
-                <div className="flex items-center justify-between gap-2 px-1">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span
-                      className={`h-2 w-2 rounded-full ${
-                        error ? 'bg-error' : 'bg-text-tertiary/50'
-                      }`}
-                    />
-                    <span className="truncate text-[12px] font-medium text-text-primary">
-                      {displayTitle}
-                    </span>
-                    {result && (
-                      <span className="truncate text-[11px] text-text-tertiary">
-                        {contextLabel}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    {copyAction}
-                    {standaloneCloseButton}
-                  </div>
-                </div>
-                <div className="min-h-0 overflow-y-auto rounded-[12px] border border-border bg-bg-secondary/65 px-3 py-2">
-                  {result && !error && result.output !== 'openedSearch' && (
-                    <p className="mb-2 text-[12px] leading-5 text-text-secondary">
-                      {result.question}
-                    </p>
-                  )}
-                  <p
-                    className={`whitespace-pre-wrap text-[13px] leading-5 ${
-                      error ? 'text-error' : 'text-text-primary'
-                    }`}
-                  >
-                    {resultText}
-                  </p>
-                </div>
-              </>
-            )}
-          </div>
-        </section>
+      <div className="flex min-h-screen w-screen flex-col items-center justify-end bg-transparent px-2 pb-4 pt-6 text-text-primary">
+        <AskAnswerCard
+          prompt={result && result.output !== 'openedSearch' ? result.question : null}
+          selectedText={result?.selectedText}
+          answer={resultText ? answer || null : null}
+          error={localizedError || null}
+          context={result && contextLabel !== t('ask.questionLabel') ? contextLabel : null}
+          canCopyAnswer={canCopyAnswer}
+          citations={result?.citations}
+          citationSupports={result?.citationSupports}
+          onClose={() => dismissStandalone(true)}
+          onOpenLink={openExternalLink}
+          onHeightChange={reportCardHeight}
+        />
       </div>
     )
   }
@@ -484,6 +567,10 @@ export function AskPanel({ embedded = false, showHeader = true, title = 'Ask' }:
 
       <div className={`${embedded ? 'p-3' : 'flex-1 min-h-0 p-3'} flex flex-col gap-3`}>
         {voiceButton}
+        <AskWebSearchStart
+          busy={capsuleActive || loading}
+          onStart={(quote) => void beginDictation(true, quote)}
+        />
 
         <p className="text-[11px] text-text-tertiary -mt-1">
           {recordingContextLabel ?? t('ask.voiceQuestionDesc')}
@@ -502,13 +589,31 @@ export function AskPanel({ embedded = false, showHeader = true, title = 'Ask' }:
             {result && !error && result.output !== 'openedSearch' && (
               <p className="mb-2 text-[12px] leading-5 text-text-secondary">{result.question}</p>
             )}
-            <p
-              className={`text-[13px] leading-5 whitespace-pre-wrap ${
-                error ? 'text-error' : 'text-text-primary'
-              }`}
-            >
-              {resultText}
-            </p>
+            {result?.recovery && result.selectedText && !error && (
+              <p className="mb-2 whitespace-pre-wrap break-words border-l border-border pl-2 text-[12px] leading-5 text-text-secondary">
+                {result.selectedText}
+              </p>
+            )}
+            {!error && result?.output !== 'openedSearch' ? (
+              <CitedAnswer
+                answer={resultText}
+                citations={result?.citations}
+                supports={result?.citationSupports}
+                onOpenLink={openExternalLink}
+                className="answer-markdown text-[13px] leading-5"
+              />
+            ) : (
+              <p
+                className={`text-[13px] leading-5 whitespace-pre-wrap ${
+                  error ? 'text-error' : 'text-text-primary'
+                }`}
+              >
+                {resultText}
+              </p>
+            )}
+            {!error && result?.output !== 'openedSearch' && (
+              <AskSources citations={result?.citations} onOpenLink={openExternalLink} />
+            )}
           </div>
         )}
       </div>

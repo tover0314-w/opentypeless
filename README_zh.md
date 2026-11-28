@@ -8,6 +8,8 @@
 
 <h1 align="center">OpenTypeless</h1>
 
+> **版本说明：** 下方截图包含当前开发界面。正式版本、支持平台和安装包说明请查看 [Releases](https://github.com/tover0314-w/opentypeless/releases)；内部测试包不等于稳定发行版。
+
 <p align="center">
   开源版 Wispr Flow / Superwhisper：面向 macOS、Windows 和 Linux 的 AI 语音输入、改写和语音问答工具。
 </p>
@@ -15,7 +17,7 @@
 <p align="center">
   无论你在写邮件、写代码、聊天还是做笔记 — 只需按下热键，<br/>
   说出你的想法，OpenTypeless 会用 AI 转录并润色你的语音，<br/>
-  然后直接输入到你正在使用的任何应用中。
+  整理好的文字可复制使用，也可开启自动输入。
 </p>
 
 <p align="center">
@@ -35,23 +37,26 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/v1.1.49-app-context-showcase.jpg" width="820" alt="OpenTypeless 在 Gmail、Slack、Google Docs、Cursor、Zendesk 和 LinkedIn 中的应用感知语音输入" />
+  <img src="docs/images/voice-flow-demo.gif" width="760" alt="OpenTypeless 语音工作流演示" />
 </p>
 
 <p align="center">
-  <img src="docs/images/voice-flow-demo.gif" width="720" alt="OpenTypeless 演示" />
+  <img src="docs/images/v1.1.90-home-window-zh.png" width="860" alt="OpenTypeless 首页工作区" />
 </p>
 
-## v1.1.55 新功能
+## 1.1.90 开发版亮点
 
-- **新用户购买已切换到 Stripe**，已有 Creem 订阅继续有效，不影响存量用户权益。
-- **云端登录和付费流程更可靠**，会话改为安全存储，并完善了服务故障提示与账号状态恢复。
-- **语音识别和 AI 服务更稳定**，加入连接复用与预热，修复 Deepgram、AssemblyAI 结尾内容丢失以及 Custom Whisper 查询参数丢失。
-- **支持更新的大模型接口**，包括 GPT-5/o 系列和 Anthropic Claude 原生 Messages API，同时继续支持通过 OpenRouter 使用 Claude。
-- **更多语音识别选择和更清晰的录音时长**，新增分区域 Qwen3 ASR Realtime，并根据服务商能力显示录音限制。
-- **平台兼容性继续提升**，新增 Linux ARM64 安装包、Wayland 直接输入适配，以及更安全的 Windows 组合键输出。
+以下改进属于当前开发版，尚不是已发布的稳定版本。
 
-完整改动和经过验证的安装包请查看[最新正式版](https://github.com/tover0314-w/opentypeless/releases/latest)。
+- **独立个性化页面**：调整整理程度、语气和结构，编辑各应用场景要求，查看参考示例并用已配置模型试写。
+- **更清楚的语音工作区**：首页、模型、历史记录、个性化和词典入口，配合可编辑快捷键与快速输出设置。
+- **更一致的账户体验**：设置中的居中登录、直接展示邮箱密码、更简洁的首次引导，以及明确标注的浏览器注册直达入口。
+- **快捷键与取消流程修复**：改进按键切换、语音模式衔接、Esc 关闭 Ask 和胶囊取消。
+- **默认仅复制**：新配置先把结果放入剪贴板；需要时可选择自动输入。
+- **云端个性化修复**：修正场景试写的请求元数据，补齐表达偏好的手动云备份与恢复。
+- **更新安全加固**：有界下载、归档预检和版本绑定签名检查，并回移 Linux GLib 上游安全修复。
+
+提供十种界面语言。跨平台安装与真实服务验收仍需分别确认，已发布安装包请查看 [Releases](https://github.com/tover0314-w/opentypeless/releases)。
 
 ## 产品亮点
 
@@ -61,15 +66,93 @@
 - **可切换翻译目标语言**，无需始终固定为同一种输出语言。
 - **更完整的本地词典**支持纠错规则以及词典导入导出。
 - **按应用设置写作风格**，可覆盖内置应用分类，为特定应用指定其他写作场景。
+- **自己掌控个性化表达**，调整整理程度、语气和结构，编辑各场景的表达要求，无需更换模型服务商。
 
-应用识别、映射、词典和纠错规则都保存在本地。应用感知润色只会向配置的 LLM 发送内部应用分类和经过审核的风格元数据；原始窗口标题和文档内容不会作为应用上下文发送，也不会写入历史记录。
+应用识别、映射、词典和纠错规则保存在本地。自动应用识别只提供经过审核的分类和风格元数据，不读取整篇文档作为模型上下文。你的转写、指令和主动选中的文字可能发送到所配置的模型；开启历史记录后，相应结果会保存在本机。
+
+### 语音工作流：口述、翻译、改写与提问
+
+| 功能 | 用途 |
+| --- | --- |
+| 口述与整理 | 将语音转成文字，按需用所选模型整理，复制结果或使用受支持的自动输入。 |
+| 翻译 | 把口述内容或主动选中的文字翻译成设置的目标语言。 |
+| 选中文字编辑 | 开启选中文字上下文后，用语音提出改写、总结、纠错或翻译要求。 |
+| Ask Anything | 说出一次性问题，在小浮窗中查看答案，不需要另开聊天工作区。 |
+
+Ask 可对主动选中的文字提问；开启历史记录后，问题和答案保存在本机。下面是实际答案卡片组件，使用明确标注的示例文字，不是实时模型结果。
+
+<p align="center"><img src="docs/images/v1.1.90-ask-window-zh.png" width="744" alt="Ask Anything 浮动答案卡片，内容标注为演示示例" /></p>
+
+### 个性化与应用场景
+
+设置全局整理程度、语气和结构，分别编辑邮件、工作沟通、日常聊天、文档、项目管理、开发协作、提示词/代码、客服和社交场景。可看参考对比、使用已配置模型试写、恢复默认，以及使用自定义场景和应用映射。参考示例不等于模型测试结果；自动学习本期不包含。
+
+<p align="center">
+  <img src="docs/images/v1.1.90-personalization-window-zh.png" width="820" alt="个性化窗口：表达偏好与应用场景" />
+</p>
+
+<p align="center">
+  <sub>当前个性化界面 · 浏览器预览，不是实时转写或模型生成结果。</sub>
+</p>
+
+<details>
+<summary>编辑场景表达要求</summary>
+
+<p align="center"><img src="docs/images/v1.1.90-scene-editor-detail-zh.png" width="820" alt="工作沟通场景的参考示例与可编辑表达要求" /></p>
+
+</details>
+
+### 模型选择：Cloud、BYOK 与本地端点
+
+分别配置语音识别与文字整理，选择托管 Cloud、自备密钥或兼容的本地/自托管端点。连接测试和诊断区分“配置已保存”与“服务实际可用”；预览选中 Cloud 不代表已登录或拥有云端额度。
+
+<p align="center"><img src="docs/images/v1.1.90-models-window-zh.png" width="820" alt="模型配置窗口，Cloud 已选中但未登录" /></p>
+
+### 历史记录、词典与纠错规则
+
+搜索本地口述与 Ask 历史、重看答案、设置保留时间并重试受支持的转写。维护自定义术语和纠错规则，编辑、删除或导入导出词典。云备份不包含录音文件；截图使用空历史和空词典，不展示私人记录。
+
+| 本地历史记录 | 词典与纠错规则 |
+| --- | --- |
+| <img src="docs/images/v1.1.90-history-window-zh.png" width="420" alt="当前历史记录空状态" /> | <img src="docs/images/v1.1.90-dictionary-window-zh.png" width="420" alt="当前词典页面与纠错规则入口" /> |
+
+<details>
+<summary>纠错规则示例</summary>
+
+<p align="center"><img src="docs/images/v1.1.90-corrections-example-zh.png" width="820" alt="OpenTypeless 和 GitHub 的示例纠错规则" /></p>
+
+条目为示例数据，不是私人词典记录。
+
+</details>
+
+### 账户、首次引导与桌面设置
+
+居中的账户入口支持邮箱密码登录、浏览器注册和 Google/GitHub 授权。可选云计划按账户权限提供额度和手动备份/恢复。设置集中管理快捷键、麦克风、语言、输出方式、外观与桌面行为；预览不执行真实账户操作。
+
+<p align="center">
+  <img src="docs/images/v1.1.90-onboarding-steps-zh.gif" width="800" alt="首次引导从欢迎页切换到使用方式和语音模型设置" />
+</p>
+
+<details>
+<summary>查看桌面设置</summary>
+
+<p align="center">
+  <a href="docs/images/v1.1.90-settings-window-zh.png"><img src="docs/images/v1.1.90-settings-window-zh.png" width="820" alt="桌面设置窗口" /></a>
+</p>
+
+</details>
+
+<details>
+<summary>早期版本展示、演示与截图</summary>
+
+<p align="center"><img src="docs/images/v1.1.49-app-context-showcase.jpg" width="820" alt="早期版本应用场景展示" /></p>
 
 | 应用感知 AI 润色 | 本地词典与纠错规则 |
 | --- | --- |
 | <img src="docs/images/v1.1.49-app-aware-polish.jpg" width="420" alt="OpenTypeless v1.1.49 应用感知 AI 润色" /> | <img src="docs/images/v1.1.49-dictionary.jpg" width="420" alt="OpenTypeless v1.1.49 本地词典与纠错规则" /> |
 
 <details>
-<summary>更多截图</summary>
+<summary>早期版本截图：主窗口、设置与历史记录</summary>
 
 <p align="center">
   <img src="docs/images/app-main-light.png" width="720" alt="OpenTypeless 主窗口" />
@@ -81,13 +164,11 @@
 
 </details>
 
+</details>
+
 ---
 
-## Ask Anything
-
-Ask Anything 不是聊天页，也不是另一个输入框。它是一个快捷键优先的语音问答流程：按下 Ask 热键，说出问题，停止录音后，OpenTypeless 会先转写问题，再调用 LLM，最后只把答案显示在一个小便签里。
-
-它适合临时问一句、快速查一句、让 AI 根据当前选中文本解释/总结/改写一句。默认没有聊天历史、没有输入框、没有额外发送按钮，结果可以直接复制。
+### 默认快捷键
 
 默认热键对齐 Typeless 风格：
 
@@ -106,15 +187,25 @@ Linux 暂时保持 `Ctrl+/` 和 `Ctrl+.` 作为默认热键，因为不同桌面
 | AI 文本润色 | ✅ 多种 LLM | ❌ | ❌ | ❌ |
 | Ask Anything 语音问答 | ✅ | ❌ | ❌ | ❌ |
 | STT 服务商选择 | ✅ Cloud、Deepgram、AssemblyAI、Whisper 兼容、Doubao 等 | ❌ 仅 Apple | ❌ 仅 Microsoft | ❌ 仅 Whisper |
-| 适用于任意应用 | ✅ | ✅ | ✅ | ❌ 需复制粘贴 |
+| 在其他应用使用结果 | ✅ 复制、粘贴或受支持的直接输入 | ✅ | ✅ | ✅ 复制粘贴 |
 | 翻译模式 | ✅ | ❌ | ❌ | ❌ |
 | 选中文本改写 | ✅ | ❌ | ❌ | ❌ |
 | 开源 | ✅ MIT | ❌ | ❌ | ✅ |
 | 跨平台 | ✅ Win/Mac/Linux | ❌ 仅 Mac | ❌ 仅 Windows | ✅ |
 | 自定义词典 | ✅ | ❌ | ❌ | ❌ |
-| 可自托管 | ✅ BYOK | ❌ | ❌ | ✅ |
+| 本地/自托管模型 | ✅ 兼容的 STT 和 LLM 端点 | ❌ | ❌ | ✅ |
 
 ## 功能特性
+
+<details>
+<summary>支持范围与开发说明</summary>
+
+- 个性化目前由你设置，尚不支持自动学习表达习惯。
+- 云备份是手动备份与恢复，不是多设备持续同步。
+- Ask Anything 是一次性模型问答，不是带已验证引用的联网研究流程。
+- 全局快捷键和文字输入受系统、权限与目标应用影响，具体支持情况请查看各版本说明。
+
+</details>
 
 - 🎙️ 默认对齐 Typeless 风格热键：macOS `Fn`，Windows `Right Alt`，Linux `Ctrl+/`
 - ❓ 独立 Ask Anything 热键：macOS `Fn+Space`，Windows `Right Alt+Space`，Linux `Ctrl+.`
@@ -122,7 +213,7 @@ Linux 暂时保持 `Ctrl+/` 和 `Ctrl+.` 作为默认热键，因为不同桌面
 - 🗣️ 接入 6+ 语音识别服务商，并支持 macOS Apple Speech 与自托管 Whisper 兼容端点
 - 🤖 多种大模型润色文本：OpenAI、DeepSeek、Claude、Gemini、Ollama 等
 - ✨ 润色风格：轻改、清爽、结构化、专业
-- ⚡ 流式输出，边生成边打字
+- ⚡ 流式响应预览；目标应用的增量插入能力需按实际输出策略分别验收
 - ⌨️ 支持键盘模拟、剪贴板粘贴/仅复制、Windows SendInput 和输出失败诊断
 - 📝 Ask/润色可读取选中文本，用来提问、总结、改写或翻译
 - 🌐 翻译模式：说中文，输出英文（或其他 20+ 语言）
@@ -134,7 +225,7 @@ Linux 暂时保持 `Ctrl+/` 和 `Ctrl+.` 作为默认热键，因为不同桌面
 - 🌗 深色 / 浅色 / 跟随系统主题
 - 🚀 开机自启
 
-> 界面本地化目前以英文和中文最完整；其他语言包已覆盖 key，但部分新功能和高级设置仍可能回退显示英文。
+> 应用提供十种界面语言：英文、中文、日文、韩文、法文、德文、西班牙文、葡萄牙文、俄文和意大利文。语音识别支持的语言取决于所选服务商。
 
 > [!TIP]
 > **推荐配置（开箱即用最佳体验）**
@@ -144,7 +235,7 @@ Linux 暂时保持 `Ctrl+/` 和 `Ctrl+.` 作为默认热键，因为不同桌面
 > | 🗣️ 语音识别 | Groq | `whisper-large-v3-turbo` |
 > | 🤖 AI 润色 | Google | `gemini-2.5-flash` |
 >
-> 这套组合转录速度快、准确率高，文本润色质量出色，而且两者都提供慷慨的免费额度。
+> 这是一套 BYOK 入门配置。可用性、价格、免费额度和效果取决于服务商，使用前请查看其最新说明。
 
 ## 下载安装
 
@@ -155,7 +246,7 @@ Linux 暂时保持 `Ctrl+/` 和 `Ctrl+.` 作为默认热键，因为不同桌面
 | 平台 | 文件 |
 |------|------|
 | Windows | `.msi` 安装包或 `.exe` 安装程序 |
-| macOS | Apple Silicon 和 Intel 通用 `.dmg` |
+| macOS | `.dmg`；请核对具体产物的 CPU 架构 |
 | Linux | `.AppImage` / `.deb` / `.rpm` |
 
 ## 安装说明
@@ -164,26 +255,17 @@ Linux 暂时保持 `Ctrl+/` 和 `Ctrl+.` 作为默认热键，因为不同桌面
 
 ### Windows
 
-如果 Windows SmartScreen 提示“Windows 已保护你的电脑”：
-
-1. 点击 **更多信息**
-2. 点击 **仍要运行**
-
-如果安装包出现发布者验证提示：
-
-1. 右键 `.msi` 文件，选择 **属性**
-2. 勾选底部的 **解除锁定**，点击 **应用**
-3. 重新运行安装包
+如果 Windows SmartScreen 或发布者验证阻止安装，请先停止，核对产物来源、
+公开校验值和签名状态，并向维护者反馈具体提示及版本。内部未签名测试安装包
+不属于稳定发行版本，不应关闭系统防护来将其视为已验证的正式产物。
 
 ### macOS
 
-macOS 构建使用 Developer ID 签名。如果首次启动仍被 Gatekeeper 拦截，可以执行：
+Apple Silicon 选择 `arm64`，Intel 选择 `x86_64`；通用版本应明确包含两种架构，具体以该次发行提供的安装包为准。
 
-```bash
-xattr -cr /Applications/OpenTypeless.app
-```
-
-然后正常打开应用。
+请核对具体产物的架构、最低 macOS 版本、Developer ID 签名和公证状态。
+签名有效不等于已公证或通过 Gatekeeper 检查。如果首次启动被阻止，请保留
+系统防护并反馈具体提示、版本和产物校验值，不通过移除隔离属性绕过检查。
 
 ### Linux
 
@@ -206,13 +288,15 @@ chmod +x OpenTypeless_x.x.x_amd64.AppImage
 WEBKIT_DISABLE_DMABUF_RENDERER=1 ./OpenTypeless
 ```
 
-**Wayland 用户：**安装 `wtype` 后，OpenTypeless 可以把结果直接输入当前应用。Ubuntu/Debian 使用 `sudo apt install wtype`，Arch/Manjaro 使用 `sudo pacman -S wtype`。全局热键仍可能受桌面环境限制；如果未安装 `wtype`，OpenTypeless 会退回为复制结果到剪贴板。
+**Wayland 用户：**输入辅助工具取决于桌面环境。KDE Plasma/KWin 使用 [`kwtype`](https://github.com/Sporif/KWtype)，按其上游说明构建安装；其他受支持的环境使用 `wtype`（Ubuntu/Debian：`sudo apt install wtype`；Arch/Manjaro：`sudo pacman -S wtype`）。全局热键仍受桌面环境影响；所需工具缺失或失败时，结果保留在剪贴板。
 
 ## 前置要求
 
-- [Node.js](https://nodejs.org/) 20+
+- [Node.js](https://nodejs.org/) 推荐 24（CI 使用版本）；当前前端工具要求 20.19+ 或 22.12+
 - [Rust](https://rustup.rs/)（stable 工具链）
 - Tauri 平台依赖：参见 [Tauri 前置要求](https://v2.tauri.app/start/prerequisites/)
+
+项目声明使用 Rust 1.90 或更新版本，以满足修补后的桌面运行时与更新插件依赖。本地验证使用 Rust 1.96；仍需独立构建验证 Rust 1.90 是否为完整支持的最低版本。
 
 ## 快速开始
 
@@ -231,16 +315,66 @@ npm run tauri build
 
 ## 配置
 
-所有设置均可在应用内的设置面板中访问：
+语音识别和 AI 润色配置位于侧边栏首页下方的**模型**页；表达偏好位于**个性化**，通用偏好仍在设置中。
 
 - **语音识别** — 选择 STT 服务商并输入 API 密钥
 - **AI 润色** — 选择 LLM 服务商、模型、API 密钥、润色风格、自定义提示词、翻译和选中文本上下文
-- **通用** — 听写热键、Ask 热键、输出模式、开机自启和胶囊空闲隐藏
+- **通用** — 口述、随便问和翻译的多快捷键配置、输出模式、开机自启和胶囊空闲隐藏；主要快捷键也可以直接在首页修改
 - **词典** — 添加自定义术语和本地纠错规则
 - **场景** — 内置/本地提示词模板，支持导入导出
+- **个性化** — 整理程度、语气、结构，以及各应用场景的表达要求
 - **账户 / Upgrade** — 登录、查看 cloud words、管理 Pro 或 Lifetime Starter 权益
 
 API 密钥会优先存入系统密钥库，不支持时使用本地 fallback。BYOK 密钥不会发送到 OpenTypeless 服务器 — 所有 STT/LLM 请求直接发送到你配置的服务商。
+
+### 支持的服务商与自定义端点
+
+语音识别和文字模型可以分别配置：
+
+<table>
+  <tr>
+    <td align="center"><img src="src/assets/provider-icons/openai.svg" width="32" height="32" alt="" /><br />OpenAI</td>
+    <td align="center"><img src="src/assets/app-icons/reference/claude.webp" width="32" height="32" alt="" /><br />Claude</td>
+    <td align="center"><img src="src/assets/app-icons/reference/gemini.webp" width="32" height="32" alt="" /><br />Gemini</td>
+    <td align="center"><img src="src/assets/provider-icons/deepseek.svg" width="32" height="32" alt="" /><br />DeepSeek</td>
+    <td align="center"><img src="src/assets/provider-icons/qwen.svg" width="32" height="32" alt="" /><br />通义千问</td>
+    <td align="center"><img src="src/assets/provider-icons/openrouter.svg" width="32" height="32" alt="" /><br />OpenRouter</td>
+    <td align="center"><img src="src/assets/provider-icons/ollama.svg" width="32" height="32" alt="" /><br />Ollama</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="src/assets/provider-icons/deepgram.svg" width="32" height="32" alt="" /><br />Deepgram</td>
+    <td align="center"><img src="src/assets/provider-icons/assemblyai.svg" width="32" height="32" alt="" /><br />AssemblyAI</td>
+    <td align="center"><img src="src/assets/provider-icons/groq.svg" width="32" height="32" alt="" /><br />Groq</td>
+    <td align="center"><img src="src/assets/provider-icons/doubao.svg" width="32" height="32" alt="" /><br />豆包</td>
+    <td align="center"><img src="src/assets/provider-icons/zhipu.svg" width="32" height="32" alt="" /><br />智谱</td>
+    <td align="center"><img src="src/assets/provider-icons/siliconflow.svg" width="32" height="32" alt="" /><br />硅基流动</td>
+    <td align="center"><img src="src-tauri/icons/128x128@2x.png" width="32" height="32" alt="" /><br />OpenTypeless Cloud</td>
+  </tr>
+</table>
+
+| 用途 | 已接入的方式 |
+| --- | --- |
+| 语音识别 | Deepgram、AssemblyAI、阿里云 Qwen3 ASR、火山引擎豆包、GLM-ASR、OpenAI Whisper、Groq Whisper、SiliconFlow |
+| 本地 / 自托管语音 | Whisper 兼容转写端点，提供 Speaches 预设或自定义配置 |
+| 系统语音 | macOS Apple Speech |
+| 文字模型 | OpenAI、DeepSeek、Gemini、Claude、Qwen、Moonshot、豆包、Groq、智谱、SiliconFlow、OpenRouter |
+| 本地文字模型 | Ollama，以及兼容 OpenAI 接口的本地端点 |
+| 托管处理 | OpenTypeless Cloud，按账户权限和额度使用 |
+
+这是接入列表，不代表每个服务商提供的所有型号都已验证。
+
+配置自定义**语音端点**时，选择“本地 / 自定义 Whisper”，填写 Base URL、服务端实际提供的模型 ID，以及服务端需要时使用的 API 密钥。应用向 `/audio/transcriptions` 发送 multipart 转写请求，不支持任意语音 API 协议。
+
+配置自定义**文字端点**时，选择对应的服务商配置，再修改 Base URL 和模型 ID。OpenAI 兼容配置使用 `/chat/completions`；直连 `api.anthropic.com` 的 Claude 配置使用 Anthropic Messages，通过 OpenRouter 调用 Claude 则使用 OpenRouter 的 OpenAI 兼容接口。自定义网关需要支持应用选中的协议。
+
+| 示例 | 配置 |
+| --- | --- |
+| Speaches 语音服务 | Base URL：`http://localhost:8000/v1`；模型：`Systran/faster-whisper-large-v3` |
+| Ollama 文字服务 | Base URL：`http://localhost:11434/v1`；模型：已安装模型的准确名称，例如 `llama3.2` |
+
+测试前先启动服务并安装对应模型。`localhost` 指运行 OpenTypeless 的电脑；模型填写服务端接受的 ID，不是展示名称。上述示例不会自动安装模型。
+
+服务商支持时可以获取模型列表，也可以手动填写模型 ID。有些网关支持生成请求，却不提供 `/models`。用“测试连接”检查实际配置；连接成功不代表所有录音模式和模型能力都已验证。
 
 ### Cloud 选项
 
@@ -254,18 +388,18 @@ OpenTypeless 还提供可选的托管云端能力，这样你不需要自己配�
 |---|---|---|
 | STT | 自己的 API 密钥或本地端点 | 托管 cloud words |
 | LLM | 自己的 API 密钥或本地端点 | 托管 cloud words |
-| 云依赖 | 无 — 所有请求直接发送到你的服务商 | 需要连接 www.opentypeless.com |
+| 语音识别/AI 处理 | 直接发送到服务商或本地端点 | 通过 www.opentypeless.com |
 | 费用 | 直接向服务商付费 | 可选 Pro 或 Lifetime Starter |
 
-所有核心功能 — 录音、转录、AI 润色、键盘/剪贴板输出、词典、历史记录 — 在 BYOK 模式下完全不依赖 OpenTypeless 服务器。
+BYOK 语音处理无需 OpenTypeless 账户或托管云代理，但远程服务商仍需要联网。可选的账户、备份和更新功能有独立的网络连接。
 
 ### 自托管 / 无云依赖
 
-无需任何云依赖即可运行 OpenTypeless：
+不使用 OpenTypeless 托管云进行语音处理：
 
-1. 在设置中选择任意非 Cloud 的 STT 和 LLM 服务商
+1. 在**模型**页选择任意非 Cloud 的 STT 和 LLM 服务商
 2. 输入你自己的 API 密钥
-3. 完成 — 无需账户或连接 www.opentypeless.com
+3. 此处理路径无需 OpenTypeless 账户；若要离线处理，请使用本机运行的模型和端点。
 
 如果你想将可选的云功能指向自己的后端，在构建前设置以下环境变量：
 
@@ -317,7 +451,9 @@ src-tauri/src/        # Rust 后端
 
 ## 路线图
 
-- [ ] 用量统计 UI：汇总音频时长和字数消耗
+- [ ] 自动学习表达习惯（已规划，本期不包含）
+- [ ] 可选的跨设备偏好持续同步
+- [ ] 更完整的跨平台安装与升级验收
 - [ ] 更细的服务商配置诊断
 - [ ] 更清晰的 Linux 桌面环境兼容说明
 - [ ] 更多工作流预设：写作、代码、客服回复等
@@ -329,28 +465,46 @@ src-tauri/src/        # Rust 后端
 在 BYOK 模式下，音频直接发送到你选择的 STT 服务商或本地端点，不经过 OpenTypeless 服务器。在 Cloud 模式下，音频会发送到托管代理，用于转录和额度统计。
 
 **可以离线使用吗？**
-使用本地 STT 服务商（通过 Ollama 运行 Whisper）和本地 LLM（Ollama），应用可以完全离线工作，无需网络连接。
+使用本地运行的 Whisper 兼容 STT 端点和本地 LLM（例如 Ollama），语音处理可以离线进行；远程 BYOK 服务商仍需要联网。
 
 **支持哪些语言？**
 STT 根据服务商不同支持 99+ 种语言。AI 润色和翻译支持 20+ 种目标语言。
 
 **应用免费吗？**
-是的。使用自己的 API 密钥（BYOK）即可完整使用所有功能。Cloud 计划是可选的。
+开源桌面应用可使用自己的 API 密钥（BYOK）或兼容本地端点。服务商调用可能收费；托管 Cloud 计划和云备份功能是可选的。
+
+**可以使用自己的 API 网关吗？**
+可以，前提是网关实现应用选中的协议。在模型页填写 Base URL、模型 ID 和所需密钥。OpenAI 兼容文字网关需要支持 Chat Completions，自定义语音服务需要支持 Whisper 兼容转写端点。不要把凭据放进 URL。
+
+**为什么获取模型列表失败，手动填写却可能可用？**
+网关可能没有实现模型列表接口，或者密钥没有该接口的权限。模型发现和实际生成是不同请求；手动配置后仍应测试模型是否可用。
+
+**为什么本地模型还需要安装和启动？**
+OpenTypeless 是客户端，不内置模型服务器。先在语音服务器或 Ollama 中安装模型并启动服务，再在应用里填写能访问到的地址。
 
 ## 社区
 
 - 💬 [Discord](https://discord.gg/V6rRpJ4RGD) — 交流、获取帮助、分享反馈
 - 🗣️ [GitHub Discussions](https://github.com/tover0314-w/opentypeless/discussions) — 功能提案、问答
 - 🐛 [Issue Tracker](https://github.com/tover0314-w/opentypeless/issues) — Bug 报告和功能请求
-- 📖 [贡献指南](CONTRIBUTING.md) — 开发环境搭建和贡献规范
 - 🔒 [安全策略](SECURITY.md) — 负责任地报告漏洞
 - 🧭 [愿景](VISION.md) — 项目原则和路线图方向
 
 ## 贡献
 
-欢迎贡献！请参阅 [CONTRIBUTING.md](CONTRIBUTING.md) 了解开发设置和指南。
+开发环境、测试和贡献规范见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 寻找入手点？查看标记为 [`good first issue`](https://github.com/tover0314-w/opentypeless/labels/good%20first%20issue) 的 issue。
+
+## 排查问题与反馈
+
+| 问题 | 先检查 |
+| --- | --- |
+| 快捷键没有响应 | 确认设置的按键、系统权限，以及是否与其他应用冲突。 |
+| 模型请求失败 | 核对服务商、Base URL、准确的模型 ID、密钥和额度；在模型页测试连接。 |
+| 文字没有自动输入 | 检查输出方式和目标应用权限。“仅复制”不会自动输入，可在排查输入问题时先使用。 |
+
+问题仍存在时，请[提交 Issue](https://github.com/tover0314-w/opentypeless/issues/new/choose)，提供系统、应用版本、复现步骤和错误提示。不要附带 API 密钥、登录链接、私人录音或聊天内容。安全问题请按 [SECURITY.md](SECURITY.md) 私下报告。
 
 ## Star History
 
@@ -362,10 +516,15 @@ STT 根据服务商不同支持 99+ 种语言。AI 润色和翻译支持 20+ 种
   </picture>
 </a>
 
-## 借助 Claude Code 一天完成开发
+## 技术栈
 
-整个项目在一天之内借助 [Claude Code](https://claude.com/claude-code) 完成开发 — 从架构设计到完整实现，包括 Tauri 后端、React 前端、CI/CD 流水线以及本 README。
+- [Tauri](https://tauri.app/)：桌面应用框架
+- [React](https://react.dev/) 和 [TypeScript](https://www.typescriptlang.org/)：界面
+- [Rust](https://www.rust-lang.org/)：音频采集、服务商、快捷键、输出与本地存储
+- [i18next](https://www.i18next.com/)：多语言界面
 
 ## 许可证
 
 [MIT](LICENSE)
+
+第三方库、字体和图标说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，服务商图标来源见[素材来源清单](docs/provider-icon-sources.md)。服务商和应用标识用于说明接入选项与使用场景，不表示合作关系或官方背书。

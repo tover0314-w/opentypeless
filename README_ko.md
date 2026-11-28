@@ -1,269 +1,137 @@
-<p align="center">
-  <a href="README.md">English</a> | <a href="README_zh.md">中文</a> | <a href="README_ja.md">日本語</a> | <strong>한국어</strong> | <a href="README_es.md">Español</a> | <a href="README_fr.md">Français</a> | <a href="README_de.md">Deutsch</a> | <a href="README_pt.md">Português</a> | <a href="README_ru.md">Русский</a> | <a href="README_ar.md">العربية</a> | <a href="README_hi.md">हिन्दी</a> | <a href="README_it.md">Italiano</a> | <a href="README_tr.md">Türkçe</a> | <a href="README_vi.md">Tiếng Việt</a> | <a href="README_th.md">ภาษาไทย</a> | <a href="README_id.md">Bahasa Indonesia</a> | <a href="README_pl.md">Polski</a> | <a href="README_nl.md">Nederlands</a>
-</p>
-
-<p align="center">
-  <img src="src-tauri/icons/128x128@2x.png" width="128" height="128" alt="OpenTypeless 로고" />
-</p>
-
+<p align="center"><a href="README.md">English</a> · <a href="README_zh.md">中文</a> · <a href="README_ja.md">日本語</a> · <strong>한국어</strong> · <a href="README_fr.md">Français</a> · <a href="README_de.md">Deutsch</a> · <a href="README_es.md">Español</a> · <a href="README_pt.md">Português</a> · <a href="README_ru.md">Русский</a> · <a href="README_it.md">Italiano</a> · <a href="README_ar.md">العربية</a> · <a href="README_hi.md">हिन्दी</a> · <a href="README_tr.md">Türkçe</a> · <a href="README_vi.md">Tiếng Việt</a> · <a href="README_th.md">ภาษาไทย</a> · <a href="README_id.md">Bahasa Indonesia</a> · <a href="README_pl.md">Polski</a> · <a href="README_nl.md">Nederlands</a></p>
+<p align="center"><img src="src-tauri/icons/128x128@2x.png" width="128" alt="OpenTypeless 로고" /></p>
 <h1 align="center">OpenTypeless</h1>
+<p align="center">macOS, Windows, Linux용 오픈 소스 음성 입력. 말로 글을 작성하고 정리하며, 선택한 글을 편집·번역하거나 질문할 수 있습니다.</p>
+<p align="center"><a href="https://github.com/tover0314-w/opentypeless/releases">다운로드</a> · <a href="#설정">설정</a> · <a href="CONTRIBUTING.md">기여 안내</a></p>
+<p align="center"><img src="docs/images/voice-flow-demo.gif" width="760" alt="음성 작업 데모" /></p>
+<p align="center"><img src="docs/images/v1.1.90-home-window-ko.png" width="860" alt="홈 화면" /></p>
 
-<p align="center">
-  데스크톱을 위한 오픈소스 AI 음성 입력. 자연스럽게 말하면, 모든 앱에서 다듬어진 텍스트를 얻으세요.
-</p>
+## 1.1.90 개발 버전
 
-<p align="center">
-  이메일 작성, 코딩, 채팅, 메모 등 — 단축키를 누르고<br/>
-  생각을 말하면 OpenTypeless가 AI로 음성을 전사하고 텍스트를 다듬어<br/>
-  사용 중인 앱에 직접 입력합니다.
-</p>
+안정 버전이 아닌 현재 개발 내용입니다. 설치 파일과 지원 환경은 [Releases](https://github.com/tover0314-w/opentypeless/releases)를 확인하세요. 화면은 계정과 기기에 연결하지 않는 브라우저 미리 보기이며 원래 데모에는 이전 UI가 포함됩니다.
 
-<p align="center">
-  <a href="https://github.com/tover0314-w/opentypeless/actions/workflows/ci.yml"><img src="https://github.com/tover0314-w/opentypeless/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/tover0314-w/opentypeless/releases"><img src="https://img.shields.io/github/v/release/tover0314-w/opentypeless?color=2ABBA7" alt="릴리스" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/tover0314-w/opentypeless" alt="라이선스" /></a>
-  <a href="https://github.com/tover0314-w/opentypeless/stargazers"><img src="https://img.shields.io/github/stars/tover0314-w/opentypeless?style=social" alt="Stars" /></a>
-  <a href="https://discord.gg/V6rRpJ4RGD"><img src="https://img.shields.io/badge/Discord-Join%20us-5865F2?logo=discord&logoColor=white" alt="Discord" /></a>
-</p>
+- 개인화 페이지에서 정리 정도, 말투, 구조, 앱별 지시를 설정합니다.
+- 홈, 모델, 기록, 개인화, 사전을 구분하고 단축키와 출력 설정을 제공합니다.
+- 가운데 정렬된 로그인과 펼쳐진 이메일·비밀번호 입력, 브라우저 회원가입 바로가기를 제공합니다.
+- 단축키 변경, Ask의 Esc 닫기, 녹음 취소를 수정했습니다.
+- 새 설정은 복사만 사용합니다(`clipboardCopyOnly`). 직접 입력은 선택 사항입니다.
+- 개인화 수동 클라우드 백업, 제한된 업데이트 다운로드와 버전 서명 검사, Linux GLib 안전 수정이 포함됩니다.
 
-<p align="center">
-  <img src="docs/images/v1.1.49-app-context-showcase.jpg" width="820" alt="Gmail, Slack, Google Docs, Cursor, Zendesk, LinkedIn에서 동작하는 OpenTypeless 앱 인식 음성 입력" />
-</p>
+## 제품 기능
 
-<p align="center">
-  <img src="docs/images/voice-flow-demo.gif" width="720" alt="OpenTypeless 데모" />
-</p>
-
-## 주요 기능
-
-- **앱 인식 글쓰기**는 현재 앱을 로컬에서 감지하고 이메일, 채팅, 문서, 이슈 트래커, 개발 도구 등에 맞게 구조와 어조를 조정합니다.
-- **음성 의도 라우팅**은 일반 받아쓰기, 선택 텍스트 편집, 번역, Ask Anything, 지원되는 음성 작업을 영어, 중국어 간체 및 번체에서 구분합니다.
-- **워크플로별 여러 단축키**를 사용해 받아쓰기, Ask Anything, 번역에 둘 이상의 키 조합을 추가하고 순서를 바꿀 수 있습니다.
-- **전환 가능한 번역 대상**으로 출력 언어를 하나로 고정하지 않고 자주 쓰는 언어 사이를 빠르게 바꿀 수 있습니다.
-- **강화된 로컬 사전**은 수정 규칙과 사전 가져오기/내보내기를 지원합니다.
-- **앱별 스타일 매핑**으로 기본 앱 분류를 재정의하고 특정 앱에 다른 글쓰기 스타일을 지정할 수 있습니다.
-
-앱 감지, 매핑, 사전 항목 및 수정 규칙은 모두 로컬에 저장됩니다. 앱 인식 다듬기는 내부 앱 분류와 승인된 스타일 메타데이터만 설정한 LLM 경로로 전송합니다. 원본 창 제목과 문서 내용은 앱 컨텍스트로 전송되거나 기록에 저장되지 않습니다.
-
-| 앱 인식 AI 다듬기 | 로컬 사전 및 수정 규칙 |
+| 기능 | 설명 |
 | --- | --- |
-| <img src="docs/images/v1.1.49-app-aware-polish.jpg" width="420" alt="OpenTypeless v1.1.49 앱 인식 AI 다듬기" /> | <img src="docs/images/v1.1.49-dictionary.jpg" width="420" alt="OpenTypeless v1.1.49 로컬 사전 및 수정 규칙" /> |
+| 음성 입력 | 음성을 글로 바꾸고 선택적으로 모델로 정리한 뒤 복사하거나 지원되는 입력 방식을 사용합니다. |
+| 번역·선택 영역 편집 | 목표 언어를 바꾸고 선택한 글의 수정, 요약, 교정, 번역을 말로 요청합니다. 설정과 권한이 필요합니다. |
+| Ask Anything | 한 번의 음성 질문에 작은 창으로 답합니다. 기록이 켜져 있으면 질문과 답을 로컬에 저장합니다. |
+| 개인화·장면 | 이메일, 대화, 문서, 개발 등의 지시를 편집하고 예제를 보거나 모델로 시험 작성할 수 있습니다. |
+| 기록·사전 | 로컬 검색과 보관 기간, 지원되는 재전사, 용어·교정 규칙, 사전 편집과 가져오기·내보내기. |
 
-<details>
-<summary>더 많은 스크린샷</summary>
+<img src="docs/images/v1.1.90-ask-window-ko.png" width="744" alt="Ask 카드. 본문은 영어 예시이며 실제 응답이 아닙니다" />
+Ask 본문은 영어 예시입니다. 인터페이스 언어와 생성 언어는 별개입니다.
+<img src="docs/images/v1.1.90-personalization-window-ko.png" width="820" alt="개인화" />
+<img src="docs/images/v1.1.90-models-window-ko.png" width="820" alt="모델" />
 
-<p align="center">
-  <img src="docs/images/app-main-light.png" width="720" alt="OpenTypeless 메인 윈도우" />
-</p>
+| 기록 | 사전 |
+| --- | --- |
+| <img src="docs/images/v1.1.90-history-window-ko.png" width="420" alt="빈 기록" /> | <img src="docs/images/v1.1.90-dictionary-window-ko.png" width="420" alt="사전" /> |
 
-| 설정 | 기록 |
-|---|---|
-| <img src="docs/images/app-settings.png" width="360" /> | <img src="docs/images/app-history.png" width="360" /> |
+### 계정·초기 안내·설정
+
+이메일 로그인은 앱에서, 회원가입과 사람 확인은 브라우저에서 완료하고 돌아옵니다. Google/GitHub도 브라우저 인증을 사용합니다. BYOK 음성 처리는 OpenTypeless 계정 없이 사용할 수 있습니다. 마이크, 단축키, 언어, 출력, 테마, 시작 동작을 설정합니다.
+<img src="docs/images/v1.1.90-onboarding-steps-ko.gif" width="800" alt="초기 안내 예시. 가입과 녹음을 실행하지 않습니다" />
+<details><summary>설정 화면</summary>
+
+<img src="docs/images/v1.1.90-settings-window-ko.png" width="820" alt="설정" />
 
 </details>
 
----
+## 다운로드와 사용
 
-## 왜 OpenTypeless인가?
+1. Windows `.exe`/`.msi`, macOS `.dmg`, Linux `.AppImage`/`.deb`/`.rpm`은 각 릴리스의 제공 파일을 확인합니다.
+2. Apple Silicon은 `arm64`, Intel은 `x86_64`. 서명·공증·최소 OS를 확인하고 Gatekeeper/SmartScreen을 끄지 마세요.
+3. 모델 페이지에서 Cloud, BYOK 또는 로컬 서비스를 설정하고 권한을 허용합니다.
+4. 말한 결과를 확인합니다. 복사 전용은 자동 입력하지 않습니다.
 
-| | OpenTypeless | macOS Dictation | Windows Voice Typing | Whisper Desktop |
-|---|---|---|---|---|
-| AI 텍스트 다듬기 | ✅ 다중 LLM | ❌ | ❌ | ❌ |
-| STT 제공자 선택 | ✅ 6개 이상 제공자 | ❌ Apple만 | ❌ Microsoft만 | ❌ Whisper만 |
-| 모든 앱에서 작동 | ✅ | ✅ | ✅ | ❌ 복사-붙여넣기 |
-| 번역 모드 | ✅ | ❌ | ❌ | ❌ |
-| 오픈 소스 | ✅ MIT | ❌ | ❌ | ✅ |
-| 크로스 플랫폼 | ✅ Win/Mac/Linux | ❌ Mac만 | ❌ Windows만 | ✅ |
-| 사용자 사전 | ✅ | ❌ | ❌ | ❌ |
-| 셀프 호스팅 가능 | ✅ BYOK | ❌ | ❌ | ✅ |
+| OS | 받아쓰기 | Ask | 선택 영역 번역 |
+| --- | --- | --- | --- |
+| macOS | `Fn` | `Fn+Space` | `Fn+LeftShift` |
+| Windows | `Right Alt` | `Right Alt+Space` | `Right Alt+LeftShift` |
+| Linux | `Ctrl+/` | `Ctrl+.` | 설정 가능 |
 
-## 기능
-
-- 🎙️ 글로벌 단축키 녹음 — 길게 눌러 녹음 또는 토글 모드
-- 💊 항상 위에 표시되는 플로팅 캡슐 위젯
-- 🗣️ 6개 이상의 STT 제공자: Deepgram, AssemblyAI, Whisper, Groq, GLM-ASR, SiliconFlow
-- 🤖 다양한 LLM으로 텍스트 다듬기: OpenAI, DeepSeek, Claude, Gemini, Ollama 등
-- ⚡ 스트리밍 출력 — LLM이 생성하는 대로 텍스트 표시
-- ⌨️ 키보드 시뮬레이션 또는 클립보드 출력
-- 📝 녹음 전 텍스트를 선택하면 LLM에 컨텍스트로 전달
-- 🌐 번역 모드: 한 언어로 말하고 다른 언어로 출력 (20+ 언어)
-- 📖 전문 용어를 위한 사용자 사전
-- 🔍 앱별 감지로 포맷 자동 조정
-- 📜 전체 텍스트 검색이 가능한 로컬 기록
-- 🌗 다크 / 라이트 / 시스템 테마
-- 🚀 로그인 시 자동 시작
-
-> [!TIP]
-> **최고의 경험을 위한 추천 설정**
->
-> | | 제공자 | 모델 |
-> |---|---|---|
-> | 🗣️ STT | Groq | `whisper-large-v3-turbo` |
-> | 🤖 AI 다듬기 | Google | `gemini-2.5-flash` |
->
-> 이 조합은 빠르고 정확한 전사와 고품질 텍스트 다듬기를 제공하며, 둘 다 넉넉한 무료 티어를 제공합니다.
-
-## 다운로드
-
-플랫폼에 맞는 최신 버전을 다운로드하세요:
-
-**[Releases에서 다운로드](https://github.com/tover0314-w/opentypeless/releases)**
-
-| 플랫폼 | 파일 |
-|--------|------|
-| Windows | `.msi` 설치 프로그램 |
-| macOS (Apple Silicon) | `.dmg` |
-| macOS (Intel) | `.dmg` |
-| Linux | `.AppImage` / `.deb` |
-
-## 사전 요구사항
-
-- [Node.js](https://nodejs.org/) 20+
-- [Rust](https://rustup.rs/) (stable 툴체인)
-- Tauri 플랫폼별 의존성: [Tauri 사전 요구사항](https://v2.tauri.app/start/prerequisites/) 참조
-
-## 시작하기
-
-```bash
-# 의존성 설치
-npm install
-
-# 개발 모드 실행
-npm run tauri dev
-
-# 프로덕션 빌드
-npm run tauri build
-```
-
-빌드된 애플리케이션은 `src-tauri/target/release/bundle/`에 위치합니다.
+Linux는 데스크톱 환경에 따라 다릅니다. KDE/KWin Wayland는 [kwtype](https://github.com/Sporif/KWtype), 다른 지원 환경은 `wtype`을 사용합니다. 도구가 없거나 실패하면 결과를 클립보드에 남깁니다.
 
 ## 설정
 
-모든 설정은 앱 내 설정 패널에서 접근할 수 있습니다:
+| 용도 | 서비스 |
+| --- | --- |
+| STT | Deepgram, AssemblyAI, Aliyun Qwen3 ASR, Volcengine Doubao, GLM-ASR, OpenAI Whisper, Groq Whisper, SiliconFlow, macOS Apple Speech |
+| LLM | OpenAI, DeepSeek, Gemini, Claude, Qwen, Moonshot, Doubao, Groq, Zhipu, SiliconFlow, OpenRouter, Ollama |
+| 로컬·클라우드 | Speaches/Whisper 호환 서비스, 호환 LLM 엔드포인트, 계정 권한과 한도에 따른 OpenTypeless Cloud |
 
-- **음성 인식** — STT 제공자를 선택하고 API 키를 입력
-- **AI 다듬기** — LLM 제공자, 모델, API 키를 선택
-- **일반** — 단축키, 출력 모드, 테마, 자동 시작
-- **사전** — 더 나은 전사 정확도를 위한 사용자 용어 추가
-- **장면** — 다양한 사용 사례를 위한 프롬프트 템플릿
+<p align="center"><img src="docs/images/provider-integrations.png" width="930" alt="OpenAI, Claude, Gemini, DeepSeek, Qwen, OpenRouter, Ollama, Deepgram, AssemblyAI, Groq, Doubao, Zhipu, SiliconFlow, OpenTypeless Cloud" /></p>
 
-API 키는 `tauri-plugin-store`를 통해 로컬에 저장됩니다. OpenTypeless 서버로 키가 전송되지 않습니다 — 모든 STT/LLM 요청은 설정한 제공자에게 직접 전송됩니다.
+- 사용자 STT는 Base URL, 실제 모델 ID, 필요시 키를 입력하며 `/audio/transcriptions` multipart API가 필요합니다.
+- OpenAI 호환 LLM은 `/chat/completions`. `api.anthropic.com`에 직접 연결한 Claude는 Anthropic Messages, OpenRouter는 OpenAI 호환 방식입니다.
+- Speaches: `http://localhost:8000/v1`, 모델 예 `Systran/faster-whisper-large-v3`.
+- Ollama: `http://localhost:11434/v1`, 설치된 모델 이름(예 `llama3.2`).
+- `/models`가 없어도 직접 모델 ID 입력이 가능할 수 있습니다. 먼저 서버와 모델을 실행하세요. `localhost`는 앱이 실행되는 컴퓨터입니다. 연결 성공은 모든 모델·모드의 보장이 아닙니다.
 
-### Cloud (Pro) 옵션
+## 개인정보와 비용
 
-OpenTypeless는 자체 API 키 없이도 관리형 STT 및 LLM 할당량을 제공하는 선택적 Pro 구독도 제공합니다. 이는 완전히 선택 사항입니다 — 앱은 자체 키만으로도 완전히 작동합니다.
+BYOK는 선택한 서비스나 로컬 서버에 음성·글을 보냅니다. 원격 서비스에는 인터넷과 비용이 필요할 수 있습니다. Cloud는 관리 프록시를 사용하며 권한·한도는 계정에 따릅니다. 자동 앱 감지는 전체 문서나 원래 창 제목을 모델 입력으로 사용하지 않지만, 전사와 명시적으로 선택한 글은 모델로 전송될 수 있습니다.
 
-[Pro에 대해 자세히 알아보기](https://www.opentypeless.com)
+키는 지원되는 OS 자격 증명 저장소를 우선합니다. 기록과 녹음 보관은 설정에 따라 로컬에 저장합니다. 클라우드 백업은 수동이며 녹음 파일을 포함하지 않고 지속 동기화가 아닙니다. 복원 전 별도 백업을 유지하세요. 표현 습관 자동 학습은 아직 없습니다.
 
-### BYOK (Bring Your Own Key) vs Cloud
+## 개발·기여
 
-| | BYOK 모드 | Cloud (Pro) 모드 |
-|---|---|---|
-| STT | 자체 API 키 (Deepgram, AssemblyAI 등) | 관리형 할당량 (10시간/월) |
-| LLM | 자체 API 키 (OpenAI, DeepSeek 등) | 관리형 할당량 (~50만 토큰/월) |
-| 클라우드 의존성 | 없음 — 모든 요청이 제공자에게 직접 전송 | www.opentypeless.com 연결 필요 |
-| 비용 | 제공자에게 직접 지불 | $4.99/월 구독 |
-
-모든 핵심 기능 — 녹음, 전사, AI 다듬기, 키보드/클립보드 출력, 사전, 기록 — 은 BYOK 모드에서 OpenTypeless 서버 없이 완전히 오프라인으로 작동합니다.
-
-### 셀프 호스팅 / 클라우드 없이 사용
-
-클라우드 의존성 없이 OpenTypeless를 실행하려면:
-
-1. 설정에서 Cloud가 아닌 STT 및 LLM 제공자를 선택
-2. 자체 API 키를 입력
-3. 끝 — www.opentypeless.com에 대한 계정이나 인터넷 연결이 필요하지 않습니다
-
-선택적 클라우드 기능을 자체 백엔드로 연결하려면 빌드 전에 다음 환경 변수를 설정하세요:
-
-| 변수 | 기본값 | 설명 |
-|---|---|---|
-| `VITE_API_BASE_URL` | `https://www.opentypeless.com` | 프론트엔드 클라우드 API 기본 URL |
-| `API_BASE_URL` | `https://www.opentypeless.com` | Rust 백엔드 클라우드 API 기본 URL |
-
+Node.js 24 권장(20.19+ 또는 22.12+), Rust 1.90+, [Tauri 의존성](https://v2.tauri.app/start/prerequisites/)이 필요합니다. 최소 도구 버전은 별도 빌드 검증이 필요합니다.
 ```bash
-# 예시: 커스텀 백엔드로 빌드
+npm install
+npm run tauri dev
+npm test
+npm run tauri build
+```
+출력: `src-tauri/target/release/bundle/`. 자체 백엔드는 빌드 전에 두 주소를 지정합니다.
+```bash
 VITE_API_BASE_URL=https://my-server.example.com API_BASE_URL=https://my-server.example.com npm run tauri build
 ```
+React/TypeScript → Tauri/Rust → STT → 선택적 LLM → 키보드/클립보드. 기록·사전은 SQLite입니다. [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## 아키텍처
+## 문제 해결·FAQ
 
-**데이터 흐름 파이프라인:**
+- 단축키: 권한, 설정, 다른 앱과의 충돌을 확인합니다. 입력 문제는 복사 전용으로 구분합니다.
+- 모델: URL, ID, 키, 한도를 확인합니다. 게이트웨이는 선택된 프로토콜을 구현해야 합니다.
+- 오프라인: 로컬 STT·LLM을 설치하고 실행해야 합니다. Ollama 자체가 Whisper 서버는 아닙니다.
+- [Issue](https://github.com/tover0314-w/opentypeless/issues/new/choose)에 OS·버전·재현·오류를 제공하고 키, 로그인 링크, 개인 녹음은 보내지 마세요.
 
+## 로드맵·커뮤니티
+
+자동 표현 학습, 선택적 지속 동기화, 플랫폼/업데이트 검증, 서비스 진단을 개선할 예정입니다.
+[Discord](https://discord.gg/V6rRpJ4RGD) · [Discussions](https://github.com/tover0314-w/opentypeless/discussions) · [SECURITY.md](SECURITY.md) · [VISION.md](VISION.md)
+
+## 설정과 운영 세부사항
+
+Cloud는 계정 권한과 남은 한도에 따르며 Pro와 Lifetime Starter는 선택적 요금제입니다. BYOK는 공급자 비용을 직접 부담하고 로컬 모델은 직접 관리합니다. 모델 페이지에서 STT와 LLM을 따로 선택하고 개인화에서 표현 규칙, 설정에서 녹음과 출력을 관리합니다.
+
+- 복사 전용, 붙여넣기, 지원되는 키보드 입력과 Windows SendInput을 선택할 수 있습니다. 복사 전용은 오류가 아닙니다. 선택 영역은 명시적으로 허용한 경우만 사용합니다.
+- macOS의 키 감지·입력과 녹음에는 해당 시스템 권한이 필요합니다. 말하지 않은 녹음과 서비스 연결 실패는 다른 상황입니다.
+- 장면 지시와 앱 분류는 별개입니다. 참고 예시를 보고 편집한 뒤 모델 시험 작성으로 확인합니다. 시험 작성은 입력하지 않으며 공급자 비용이 발생할 수 있습니다.
+- 사전은 이름·용어, 교정 규칙은 반복 오류의 치환에 사용합니다. 기록 보관·삭제는 저장한 오디오에도 영향을 줍니다. 백업 복원은 교체일 수 있어 별도 사본을 먼저 보관하세요.
+- 테마, 자동 시작, 창을 닫아도 실행 유지, 녹음 상한은 설정에서 조정합니다. 공증된 시험 패키지 자체가 업데이트 성공을 보장하지는 않습니다.
+
+Linux 명령의 파일명은 실제 다운로드한 이름으로 바꾸세요:
+```bash
+sudo apt install ./OpenTypeless_x.x.x_amd64.deb
+chmod +x OpenTypeless_x.x.x_amd64.AppImage
+./OpenTypeless_x.x.x_amd64.AppImage
 ```
-마이크 → 오디오 캡처 → STT 제공자 → 원시 전사 → LLM 다듬기 → 키보드/클립보드 출력
+NVIDIA/Wayland 시작 문제를 구분할 때:
+```bash
+WEBKIT_DISABLE_DMABUF_RENDERER=1 ./OpenTypeless
 ```
-
-```
-src/                  # React 프론트엔드 (TypeScript)
-├── components/       # UI 컴포넌트 (설정, 기록, 캡슐 등)
-├── hooks/            # React 훅 (녹음, 테마, Tauri 이벤트)
-├── lib/              # 유틸리티 (API 클라이언트, 라우터, 상수)
-└── stores/           # Zustand 상태 관리
-
-src-tauri/src/        # Rust 백엔드
-├── audio/            # cpal을 통한 오디오 캡처
-├── stt/              # STT 제공자 (Deepgram, AssemblyAI, Whisper 호환, Cloud)
-├── llm/              # LLM 제공자 (OpenAI 호환, Cloud)
-├── output/           # 텍스트 출력 (키보드 시뮬레이션, 클립보드 붙여넣기)
-├── storage/          # 설정 (tauri-plugin-store) + 기록/사전 (SQLite)
-├── app_detector/     # 컨텍스트를 위한 활성 애플리케이션 감지
-├── pipeline.rs       # 녹음 → STT → LLM → 출력 오케스트레이션
-└── lib.rs            # Tauri 앱 설정, 명령, 단축키 처리
-```
-
-## 로드맵
-
-- [ ] 커스텀 STT/LLM 통합을 위한 플러그인 시스템
-- [ ] 다국어 STT 정확도 및 방언 지원 개선
-- [ ] 음성 명령
-- [ ] 사용자 정의 단축키 조합
-- [ ] 온보딩 경험 개선
-- [ ] 모바일 컴패니언 앱
-
-## 자주 묻는 질문
-
-**내 오디오가 클라우드로 전송되나요?**
-BYOK 모드에서는 오디오가 선택한 STT 제공자(예: Groq, Deepgram)에게 직접 전송됩니다. OpenTypeless 서버를 거치지 않습니다. Cloud(Pro) 모드에서는 오디오가 관리형 프록시로 전송되어 전사됩니다.
-
-**오프라인에서 사용할 수 있나요?**
-로컬 STT 제공자(Ollama를 통한 Whisper)와 로컬 LLM(Ollama)을 사용하면 완전히 오프라인으로 작동합니다. 인터넷 연결이 필요 없습니다.
-
-**어떤 언어가 지원되나요?**
-STT는 제공자에 따라 99개 이상의 언어를 지원합니다. AI 다듬기와 번역은 20개 이상의 대상 언어를 지원합니다.
-
-**앱은 무료인가요?**
-네. 자체 API 키(BYOK)로 모든 기능을 사용할 수 있습니다. Cloud Pro 구독($4.99/월)은 선택 사항입니다.
-
-## 커뮤니티
-
-- 💬 [Discord](https://discord.gg/V6rRpJ4RGD) — 대화, 도움 받기, 피드백 공유
-- 🗣️ [GitHub Discussions](https://github.com/tover0314-w/opentypeless/discussions) — 기능 제안, 질문과 답변
-- 🐛 [Issue Tracker](https://github.com/tover0314-w/opentypeless/issues) — 버그 보고 및 기능 요청
-- 📖 [기여 가이드](CONTRIBUTING.md) — 개발 설정 및 가이드라인
-- 🔒 [보안 정책](SECURITY.md) — 취약점을 책임감 있게 보고
-- 🧭 [비전](VISION.md) — 프로젝트 원칙 및 로드맵 방향
-
-## 기여하기
-
-기여를 환영합니다! 개발 설정 및 가이드라인은 [CONTRIBUTING.md](CONTRIBUTING.md)를 참조하세요.
-
-시작할 곳을 찾고 계신가요? [`good first issue`](https://github.com/tover0314-w/opentypeless/labels/good%20first%20issue) 라벨이 붙은 이슈를 확인하세요.
-
-## Star History
-
-<a href="https://star-history.com/#tover0314-w/opentypeless&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=tover0314-w/opentypeless&type=Date&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=tover0314-w/opentypeless&type=Date" />
-    <img alt="Star History 차트" src="https://api.star-history.com/svg?repos=tover0314-w/opentypeless&type=Date" />
-  </picture>
-</a>
-
-## Claude Code로 하루 만에 개발
-
-이 프로젝트 전체는 [Claude Code](https://claude.com/claude-code)를 사용하여 하루 만에 구축되었습니다 — 아키텍처 설계부터 완전한 구현까지, Tauri 백엔드, React 프론트엔드, CI/CD 파이프라인, 이 README를 포함합니다.
+KDE/KWin은 kwtype, 다른 지원 환경은 wtype을 사용합니다. 미지원 환경과 권한 부족에서는 자동 입력을 보장하지 않습니다. [영어 문서](README.md)는 같은 모델·기술 범위를 설명하며 스크린샷은 모든 모드의 실측 인증이 아닙니다.
 
 ## 라이선스
 
-[MIT](LICENSE)
+[MIT](LICENSE). 라이브러리·폰트·아이콘은 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 및 [출처](docs/provider-icon-sources.md)를 확인하세요. 서비스 로고는 제휴나 보증을 뜻하지 않습니다.

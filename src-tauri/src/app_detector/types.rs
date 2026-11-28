@@ -108,9 +108,35 @@ pub(crate) struct ContextSignals {
 pub struct TargetAppGuard {
     pub process_id: Option<u32>,
     pub native_identity: Option<String>,
+    pub focused_field: Option<u64>,
+    pub interaction_generation: Option<u64>,
+    pub system_epoch: Option<u64>,
 }
 
 impl TargetAppGuard {
+    pub fn has_known_mismatch(&self, current: &Self) -> bool {
+        self.system_epoch
+            .zip(current.system_epoch)
+            .is_some_and(|(expected, current)| expected != current)
+            || self
+                .process_id
+                .zip(current.process_id)
+                .is_some_and(|(expected, observed)| expected != observed)
+            || self
+                .native_identity
+                .as_deref()
+                .zip(current.native_identity.as_deref())
+                .is_some_and(|(expected, observed)| !expected.eq_ignore_ascii_case(observed))
+            || self
+                .interaction_generation
+                .zip(current.interaction_generation)
+                .is_some_and(|(expected, observed)| expected != observed)
+            || self
+                .focused_field
+                .zip(current.focused_field)
+                .is_some_and(|(expected, observed)| expected != observed)
+    }
+
     pub fn is_empty(&self) -> bool {
         self.process_id.is_none() && self.native_identity.is_none()
     }
@@ -133,6 +159,21 @@ impl TargetAppGuard {
                 return false;
             }
         }
+        if let Some(expected_field) = self.focused_field {
+            if current.focused_field != Some(expected_field) {
+                return false;
+            }
+        }
+        if let Some(expected_generation) = self.interaction_generation {
+            if current.interaction_generation != Some(expected_generation) {
+                return false;
+            }
+        }
+        if let Some(expected_epoch) = self.system_epoch {
+            if current.system_epoch != Some(expected_epoch) {
+                return false;
+            }
+        }
         true
     }
 }
@@ -142,6 +183,9 @@ impl From<&ContextSignals> for TargetAppGuard {
         Self {
             process_id: signals.process_id,
             native_identity: signals.native_identity.clone(),
+            focused_field: None,
+            interaction_generation: None,
+            system_epoch: None,
         }
     }
 }
@@ -306,6 +350,75 @@ pub fn is_valid_profile_id(id: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn system_transition_rejects_old_target_without_mouse_observation() {
+        let expected = TargetAppGuard {
+            process_id: Some(42),
+            native_identity: Some("synthetic.app".into()),
+            focused_field: Some(100),
+            interaction_generation: None,
+            system_epoch: Some(1),
+        };
+        let changed = TargetAppGuard {
+            system_epoch: Some(2),
+            ..expected.clone()
+        };
+        let unavailable = TargetAppGuard {
+            system_epoch: None,
+            ..expected.clone()
+        };
+        assert!(expected.matches(&expected));
+        assert!(expected.has_known_mismatch(&changed));
+        assert!(!expected.matches(&changed));
+        assert!(!expected.matches(&unavailable));
+    }
+
+    #[test]
+    fn external_interaction_invalidates_even_the_same_application_and_field() {
+        let expected = TargetAppGuard {
+            process_id: Some(42),
+            native_identity: Some("synthetic.app".into()),
+            focused_field: Some(100),
+            interaction_generation: Some(1),
+            system_epoch: None,
+        };
+        let changed = TargetAppGuard {
+            interaction_generation: Some(2),
+            ..expected.clone()
+        };
+        let unavailable = TargetAppGuard {
+            interaction_generation: None,
+            ..expected.clone()
+        };
+        assert!(expected.matches(&expected));
+        assert!(expected.has_known_mismatch(&changed));
+        assert!(!expected.matches(&changed));
+        assert!(!expected.matches(&unavailable));
+    }
+
+    #[test]
+    fn same_application_with_a_different_input_field_is_not_the_same_output_target() {
+        let expected = TargetAppGuard {
+            process_id: Some(42),
+            native_identity: Some("synthetic.app".into()),
+            focused_field: Some(100),
+            interaction_generation: Some(1),
+            system_epoch: None,
+        };
+        let changed = TargetAppGuard {
+            focused_field: Some(200),
+            ..expected.clone()
+        };
+        let unavailable = TargetAppGuard {
+            focused_field: None,
+            ..expected.clone()
+        };
+        assert!(expected.matches(&expected));
+        assert!(expected.has_known_mismatch(&changed));
+        assert!(!expected.matches(&changed));
+        assert!(!expected.matches(&unavailable));
+    }
+
     use super::*;
 
     #[test]

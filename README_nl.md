@@ -1,269 +1,127 @@
-<p align="center">
-  <a href="README.md">English</a> | <a href="README_zh.md">中文</a> | <a href="README_ja.md">日本語</a> | <a href="README_ko.md">한국어</a> | <a href="README_es.md">Español</a> | <a href="README_fr.md">Français</a> | <a href="README_de.md">Deutsch</a> | <a href="README_pt.md">Português</a> | <a href="README_ru.md">Русский</a> | <a href="README_ar.md">العربية</a> | <a href="README_hi.md">हिन्दी</a> | <a href="README_it.md">Italiano</a> | <a href="README_tr.md">Türkçe</a> | <a href="README_vi.md">Tiếng Việt</a> | <a href="README_th.md">ภาษาไทย</a> | <a href="README_id.md">Bahasa Indonesia</a> | <a href="README_pl.md">Polski</a> | <strong>Nederlands</strong>
-</p>
-
-<p align="center">
-  <img src="src-tauri/icons/128x128@2x.png" width="128" height="128" alt="OpenTypeless Logo" />
-</p>
-
+<p align="center"><a href="README.md">English</a> · <a href="README_zh.md">中文</a> · <a href="README_ja.md">日本語</a> · <a href="README_ko.md">한국어</a> · <a href="README_fr.md">Français</a> · <a href="README_de.md">Deutsch</a> · <a href="README_es.md">Español</a> · <a href="README_pt.md">Português</a> · <a href="README_ru.md">Русский</a> · <a href="README_it.md">Italiano</a> · <a href="README_ar.md">العربية</a> · <a href="README_hi.md">हिन्दी</a> · <a href="README_tr.md">Türkçe</a> · <a href="README_vi.md">Tiếng Việt</a> · <a href="README_th.md">ภาษาไทย</a> · <a href="README_id.md">Bahasa Indonesia</a> · <a href="README_pl.md">Polski</a> · <strong>Nederlands</strong></p>
+<p align="center"><img src="src-tauri/icons/128x128@2x.png" width="128" alt="OpenTypeless-logo" /></p>
 <h1 align="center">OpenTypeless</h1>
+<p align="center">Open-source spraakinvoer voor macOS, Windows en Linux. Dicteer, herschrijf of vertaal geselecteerde tekst en stel een korte vraag zonder een chatwerkruimte te openen.</p>
+<p align="center"><a href="https://github.com/tover0314-w/opentypeless/releases">Download</a> · <a href="CONTRIBUTING.md">Bijdragen</a></p>
+<p align="center"><img src="docs/images/voice-flow-demo.gif" width="760" alt="Demonstratie van de spraakworkflow" /></p>
+<p align="center"><img src="docs/images/v1.1.90-home-window-en.png" width="860" alt="Engelstalig beginscherm" /></p>
 
-<p align="center">
-  Open-source AI-spraakinvoer voor desktop. Spreek natuurlijk, krijg verfijnde tekst in elke applicatie.
-</p>
+## Ontwikkelversie 1.1.90
 
-<p align="center">
-  Of je nu e-mails schrijft, programmeert, chat of notities maakt — druk gewoon op een sneltoets,<br/>
-  zeg wat je denkt, en OpenTypeless transcribeert en verfijnt je woorden met AI,<br/>
-  en typt ze vervolgens direct in de applicatie die je gebruikt.
-</p>
+Dit is geen gepubliceerde stabiele versie. Installatiebestanden en platformbeperkingen staan bij Releases. De app heeft tien interfacetalen, momenteel zonder Nederlands; deze documentatie gebruikt Engelse screenshots. Beelden komen uit een geïsoleerde browserpreview, de oorspronkelijke demo bevat ook een oudere indeling.
 
-<p align="center">
-  <a href="https://github.com/tover0314-w/opentypeless/actions/workflows/ci.yml"><img src="https://github.com/tover0314-w/opentypeless/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/tover0314-w/opentypeless/releases"><img src="https://img.shields.io/github/v/release/tover0314-w/opentypeless?color=2ABBA7" alt="Release" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/tover0314-w/opentypeless" alt="Licentie" /></a>
-  <a href="https://github.com/tover0314-w/opentypeless/stargazers"><img src="https://img.shields.io/github/stars/tover0314-w/opentypeless?style=social" alt="Sterren" /></a>
-  <a href="https://discord.gg/V6rRpJ4RGD"><img src="https://img.shields.io/badge/Discord-Join%20us-5865F2?logo=discord&logoColor=white" alt="Discord" /></a>
-</p>
-
-<p align="center">
-  <img src="docs/images/v1.1.49-app-context-showcase.jpg" width="820" alt="App-bewuste spraakinvoer met OpenTypeless in Gmail, Slack, Google Docs, Cursor, Zendesk en LinkedIn" />
-</p>
-
-<p align="center">
-  <img src="docs/images/voice-flow-demo.gif" width="720" alt="OpenTypeless Demo" />
-</p>
-
-## Belangrijkste functies
-
-- **App-bewust schrijven** herkent de actieve toepassing lokaal en past structuur en toon aan voor e-mail, chat, documenten, issuetrackers, ontwikkeltools en meer.
-- **Routering van spraakintenties** onderscheidt dicteren, geselecteerde tekst bewerken, vertalen, Ask Anything en ondersteunde spraakacties in het Engels, vereenvoudigd Chinees en traditioneel Chinees.
-- **Meerdere sneltoetsen per workflow** laten je meer dan één combinatie toevoegen en rangschikken voor Dicteren, Ask Anything en Vertalen.
-- **Wisselbare vertaaldoelen** maken het eenvoudig om tussen je gebruikelijke talen te schakelen zonder één vaste uitvoertaal.
-- **Een uitgebreider lokaal woordenboek** ondersteunt correctieregels en het importeren en exporteren van het woordenboek.
-- **Stijltoewijzingen per app** laten je de ingebouwde categorie overschrijven wanneer een toepassing een andere schrijfstijl nodig heeft.
-
-App-detectie, toewijzingen, woordenboekitems en correctieregels worden lokaal opgeslagen. App-bewuste tekstverbetering stuurt alleen de interne appcategorie en goedgekeurde stijlmetadata naar het ingestelde LLM-pad; ruwe venstertitels en documentinhoud worden niet als appcontext verzonden of in de geschiedenis opgeslagen.
-
-| App-bewuste AI-tekstverbetering | Lokaal woordenboek en correcties |
-| --- | --- |
-| <img src="docs/images/v1.1.49-app-aware-polish.jpg" width="420" alt="App-bewuste AI-tekstverbetering in OpenTypeless v1.1.49" /> | <img src="docs/images/v1.1.49-dictionary.jpg" width="420" alt="Lokaal woordenboek en correcties in OpenTypeless v1.1.49" /> |
-
-<details>
-<summary>Meer schermafbeeldingen</summary>
-
-<p align="center">
-  <img src="docs/images/app-main-light.png" width="720" alt="OpenTypeless Hoofdvenster" />
-</p>
-
-| Instellingen | Geschiedenis |
-|---|---|
-| <img src="docs/images/app-settings.png" width="360" /> | <img src="docs/images/app-history.png" width="360" /> |
-
-</details>
-
----
-
-## Waarom OpenTypeless?
-
-| | OpenTypeless | macOS Dictatie | Windows Spraakinvoer | Whisper Desktop |
-|---|---|---|---|---|
-| AI-tekstverfijning | ✅ Meerdere LLM's | ❌ | ❌ | ❌ |
-| Keuze STT-provider | ✅ 6+ providers | ❌ Alleen Apple | ❌ Alleen Microsoft | ❌ Alleen Whisper |
-| Werkt in elke app | ✅ | ✅ | ✅ | ❌ Kopiëren-plakken |
-| Vertaalmodus | ✅ | ❌ | ❌ | ❌ |
-| Open source | ✅ MIT | ❌ | ❌ | ✅ |
-| Cross-platform | ✅ Win/Mac/Linux | ❌ Alleen Mac | ❌ Alleen Windows | ✅ |
-| Aangepast woordenboek | ✅ | ❌ | ❌ | ❌ |
-| Zelf te hosten | ✅ BYOK | ❌ | ❌ | ✅ |
+- Personalisatie van opschoning, toon, structuur en instructies per app, met voorbeelden en modeltests.
+- Aparte pagina’s voor start, modellen, geschiedenis, personalisatie en woordenboek.
+- Gecentreerde aanmelding met zichtbare e-mail/wachtwoordvelden en directe registratie in de browser.
+- Verbeteringen voor sneltoetswissels, Esc om Ask te sluiten en opname annuleren.
+- Nieuwe configuraties kopiëren alleen (`clipboardCopyOnly`); directe invoer is optioneel.
+- Handmatige voorkeurenback-up, begrensde downloads, archiefcontrole en versiegebonden handtekeningen, plus GLib-correctie voor Linux.
 
 ## Functies
 
-- 🎙️ Globale sneltoets — ingedrukt houden of schakelen
-- 💊 Zwevende capsule-widget, altijd bovenop
-- 🗣️ 6+ STT-providers: Deepgram, AssemblyAI, Whisper, Groq, GLM-ASR, SiliconFlow
-- 🤖 Tekstverfijning via meerdere LLM's: OpenAI, DeepSeek, Claude, Gemini, Ollama en meer
-- ⚡ Streaming-uitvoer — tekst verschijnt terwijl het LLM genereert
-- ⌨️ Toetsenbordsimulatie of klemborduitvoer
-- 📝 Markeer tekst voor opname om het LLM context te geven
-- 🌐 Vertaalmodus: spreek in één taal, uitvoer in een andere (20+ talen)
-- 📖 Aangepast woordenboek voor vakspecifieke termen
-- 🔍 App-detectie voor aanpassing van opmaak
-- 📜 Lokale geschiedenis met zoeken in volledige tekst
-- 🌗 Donker / licht / systeemthema
-- 🚀 Automatisch starten bij aanmelding
+| Functie | Gebruik |
+| --- | --- |
+| Dicteren en opschonen | Spraak transcriberen, optioneel met het gekozen model ordenen, daarna kopiëren of ondersteund invoegen. |
+| Vertalen en bewerken | Doeltaal kiezen of geselecteerde tekst herschrijven, samenvatten, corrigeren en vertalen. Contextinstelling en toestemming zijn nodig. |
+| Ask Anything | Eén gesproken vraag met een kleine antwoordkaart. Ingeschakelde geschiedenis bewaart vragen en antwoorden lokaal. |
+| Scenario’s | Instructies voor e-mail, chat, documenten, projecten, ontwikkeling, prompts/code, ondersteuning en sociale berichten; voorbeelden, tests en herstel. |
+| Geschiedenis en woordenboek | Zoeken, bewaartermijn, ondersteunde hertranscriptie, termen en vervangingsregels, bewerken en import/export. |
 
-> [!TIP]
-> **Aanbevolen configuratie voor de beste ervaring**
->
-> | | Provider | Model |
-> |---|---|---|
-> | 🗣️ STT | Groq | `whisper-large-v3-turbo` |
-> | 🤖 AI-verfijning | Google | `gemini-2.5-flash` |
->
-> Deze combinatie biedt snelle, nauwkeurige transcriptie met hoogwaardige tekstverfijning — en beide bieden royale gratis niveaus.
+<img src="docs/images/v1.1.90-ask-window-en.png" width="744" alt="Ask-kaart met voorbeeldtekst, geen echte modelreactie" />
+<img src="docs/images/v1.1.90-personalization-window-en.png" width="820" alt="Personalisatie" />
+<img src="docs/images/v1.1.90-models-window-en.png" width="820" alt="Modellen" />
 
-## Downloaden
+| Geschiedenis | Woordenboek |
+| --- | --- |
+| <img src="docs/images/v1.1.90-history-window-en.png" width="420" alt="Lege geschiedenis" /> | <img src="docs/images/v1.1.90-dictionary-window-en.png" width="420" alt="Woordenboek" /> |
 
-Download de nieuwste versie voor jouw platform:
+### Account en eerste stappen
 
-**[Downloaden van Releases](https://github.com/tover0314-w/opentypeless/releases)**
+E-mailaanmelding gebeurt in de app; registratie en menselijke verificatie in de browser met terugkeer naar de app. Google/GitHub gebruiken ook browserautorisatie. BYOK-verwerking vereist geen OpenTypeless-account. Stel microfoon, sneltoetsen, taal, uitvoer, thema en opstartgedrag in.
+<img src="docs/images/v1.1.90-onboarding-steps-en.gif" width="800" alt="Engelse instelstappen zonder echte registratie of opname" />
+<details><summary>Instellingen</summary>
 
-| Platform | Bestand |
-|----------|---------|
-| Windows | `.msi`-installatieprogramma |
-| macOS (Apple Silicon) | `.dmg` |
-| macOS (Intel) | `.dmg` |
-| Linux | `.AppImage` / `.deb` |
+<img src="docs/images/v1.1.90-settings-window-en.png" width="820" alt="Instellingen" />
 
-## Vereisten
+</details>
 
-- [Node.js](https://nodejs.org/) 20+
-- [Rust](https://rustup.rs/) (stabiele toolchain)
-- Platformspecifieke afhankelijkheden voor Tauri: zie [Tauri Vereisten](https://v2.tauri.app/start/prerequisites/)
+## Installatie en gebruik
 
-## Aan de slag
+1. Kies een beschikbaar bestand: Windows `.exe`/`.msi`, macOS `.dmg`, Linux `.AppImage`/`.deb`/`.rpm`.
+2. Apple Silicon: `arm64`, Intel: `x86_64`. Controleer architectuur, minimaal OS, handtekening en notarisatie. Schakel Gatekeeper/SmartScreen niet uit.
+3. Configureer modellen en rechten en test dicteren. Alleen kopiëren typt niet automatisch.
 
+| OS | Dicteren | Ask | Selectie vertalen |
+| --- | --- | --- | --- |
+| macOS | `Fn` | `Fn+Space` | `Fn+LeftShift` |
+| Windows | `Right Alt` | `Right Alt+Space` | `Right Alt+LeftShift` |
+| Linux | `Ctrl+/` | `Ctrl+.` | Instelbaar |
+
+Linux hangt van de desktop af. KDE/KWin Wayland gebruikt [kwtype](https://github.com/Sporif/KWtype), andere ondersteunde omgevingen gebruiken `wtype`. Bij een ontbrekend of falend hulpmiddel blijft de tekst op het klembord.
+
+## Modellen en eigen endpoints
+
+STT: Deepgram, AssemblyAI, Aliyun Qwen3 ASR, Volcengine Doubao, GLM-ASR, OpenAI Whisper, Groq Whisper, SiliconFlow en Apple Speech op macOS.
+
+LLM: OpenAI, DeepSeek, Gemini, Claude, Qwen, Moonshot, Doubao, Groq, Zhipu, SiliconFlow, OpenRouter en Ollama. Cloud is afhankelijk van accountrechten en quota.
+<p align="center"><img src="docs/images/provider-integrations.png" width="930" alt="OpenAI, Claude, Gemini, DeepSeek, Qwen, OpenRouter, Ollama, Deepgram, AssemblyAI, Groq, Doubao, Zhipu, SiliconFlow, OpenTypeless Cloud" /></p>
+
+- Eigen STT: Base URL, echte model-ID en indien nodig een sleutel; multipart `/audio/transcriptions`.
+- OpenAI-compatibele LLM: `/chat/completions`. Claude rechtstreeks op `api.anthropic.com` gebruikt Anthropic Messages; OpenRouter de OpenAI-compatibele interface.
+- Speaches: `http://localhost:8000/v1`, `Systran/faster-whisper-large-v3`.
+- Ollama: `http://localhost:11434/v1`, geïnstalleerde modelnaam, bijvoorbeeld `llama3.2`.
+- Installeer modellen en start de server eerst. `localhost` is de computer van de app. Lijst of handmatige ID; sommige gateways hebben geen `/models`. Een verbindingstest garandeert niet alle modellen of modi.
+
+## Privacy en kosten
+
+BYOK stuurt audio/tekst naar de gekozen aanbieder of het lokale endpoint. Externe diensten vereisen internet en kunnen kosten hebben. Cloud gebruikt de beheerde proxy. Automatische appdetectie verstuurt geen volledige documenten of ruwe venstertitels; transcripties en expliciete selecties kunnen wel naar het model gaan.
+
+Sleutels gebruiken waar mogelijk de systeemkluis. Geschiedenis en opnamen worden volgens de instellingen lokaal bewaard. Cloudback-up is handmatig, zonder audio en geen doorlopende synchronisatie. Bewaar vóór herstel een onafhankelijke kopie. Automatisch leren van schrijfgewoonten is nog niet beschikbaar.
+
+## Ontwikkeling
+
+Node.js 24 aanbevolen (20.19+ of 22.12+), Rust 1.90+ en [Tauri-afhankelijkheden](https://v2.tauri.app/start/prerequisites/). De minimale toolchain moet afzonderlijk worden getest.
 ```bash
-# Afhankelijkheden installeren
 npm install
-
-# Uitvoeren in ontwikkelingsmodus
 npm run tauri dev
-
-# Bouwen voor productie
+npm test
 npm run tauri build
 ```
-
-De gebouwde applicatie bevindt zich in `src-tauri/target/release/bundle/`.
-
-## Configuratie
-
-Alle instellingen zijn toegankelijk vanuit het Instellingen-paneel in de app:
-
-- **Spraakherkenning** — kies STT-provider en voer je API-sleutel in
-- **AI-verfijning** — kies LLM-provider, model en API-sleutel
-- **Algemeen** — sneltoets, uitvoermodus, thema, automatisch starten
-- **Woordenboek** — voeg aangepaste termen toe voor betere transcriptienauwkeurigheid
-- **Scènes** — promptsjablonen voor verschillende gebruiksscenario's
-
-API-sleutels worden lokaal opgeslagen via `tauri-plugin-store`. Er worden geen sleutels naar OpenTypeless-servers gestuurd — alle STT/LLM-verzoeken gaan rechtstreeks naar de provider die je configureert.
-
-### Cloud (Pro) Optie
-
-OpenTypeless biedt ook een optioneel Pro-abonnement dat beheerd STT- en LLM-quotum biedt, zodat je geen eigen API-sleutels nodig hebt. Dit is geheel optioneel — de app is volledig functioneel met je eigen sleutels.
-
-[Meer informatie over Pro](https://www.opentypeless.com)
-
-### BYOK (Bring Your Own Key) vs Cloud
-
-| | BYOK-modus | Cloud (Pro) modus |
-|---|---|---|
-| STT | Je eigen API-sleutel (Deepgram, AssemblyAI, enz.) | Beheerd quotum (10 uur/maand) |
-| LLM | Je eigen API-sleutel (OpenAI, DeepSeek, enz.) | Beheerd quotum (~5M tokens/maand) |
-| Cloudafhankelijkheid | Geen — alle verzoeken gaan rechtstreeks naar je provider | Vereist verbinding met www.opentypeless.com |
-| Kosten | Betaal je provider rechtstreeks | $4,99/maand abonnement |
-
-Alle kernfuncties — opname, transcriptie, AI-verfijning, toetsenbord-/klemborduitvoer, woordenboek, geschiedenis — werken volledig offline in BYOK-modus.
-
-### Zelf hosten / Zonder cloud
-
-Om OpenTypeless zonder cloudafhankelijkheid te gebruiken:
-
-1. Kies een niet-Cloud STT- en LLM-provider in Instellingen
-2. Voer je eigen API-sleutels in
-3. Dat is alles — geen account of internetverbinding met www.opentypeless.com nodig
-
-Als je de optionele cloudfuncties naar je eigen backend wilt verwijzen, stel dan deze omgevingsvariabelen in voor het bouwen:
-
-| Variabele | Standaard | Beschrijving |
-|---|---|---|
-| `VITE_API_BASE_URL` | `https://www.opentypeless.com` | Frontend cloud API basis-URL |
-| `API_BASE_URL` | `https://www.opentypeless.com` | Rust backend cloud API basis-URL |
-
+Uitvoer: `src-tauri/target/release/bundle/`. Eigen backend:
 ```bash
-# Voorbeeld: bouwen met een aangepaste backend
 VITE_API_BASE_URL=https://my-server.example.com API_BASE_URL=https://my-server.example.com npm run tauri build
 ```
+React/TypeScript → Tauri/Rust → STT → optionele LLM → toetsenbord/klembord; SQLite voor geschiedenis/woordenboek. [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Architectuur
+## Hulp en community
 
-**Gegevensstroom-pipeline:**
+Controleer rechten en sneltoetsconflicten, model-URL, ID, sleutel en quota. Gebruik alleen kopiëren om invoegproblemen te onderzoeken. Offline vereist draaiende lokale STT/LLM; Ollama is geen Whisper-server.
 
+Geef OS, versie, stappen en fout in een [Issue](https://github.com/tover0314-w/opentypeless/issues/new/choose), zonder sleutels, aanmeldlinks, privéopnamen of gesprekken. Voorkeurenleren, optionele synchronisatie en meer platform-/updatevalidatie staan op de planning.
+[Discord](https://discord.gg/V6rRpJ4RGD) · [Discussions](https://github.com/tover0314-w/opentypeless/discussions) · [SECURITY.md](SECURITY.md) · [VISION.md](VISION.md)
+
+## Instellingen en gebruik in detail
+
+Cloud volgt accountrechten en quota; Pro en Lifetime Starter zijn optioneel. BYOK betaalt de aanbieder direct, lokale modellen beheert u zelf. Modellen scheidt STT/LLM, personalisatie regelt de tekststijl, instellingen opname en uitvoer.
+
+- Alleen kopiëren, plakken, ondersteunde toetsenbordinvoer en Windows SendInput zijn aparte strategieën. Kopiëren is geen fout. Selectietekst wordt alleen na expliciete activering gebruikt.
+- macOS vereist microfoon- en systeemrechten. Een opname zonder spraak is iets anders dan een verbindingsfout.
+- Scène-instructies en appclassificatie zijn onafhankelijk. Test wijzigingen met het model; referenties zijn geen testresultaten. Tests typen niet in andere apps en kunnen kosten hebben.
+- Het woordenboek bewaart namen en termen, regels vervangen terugkerende fouten. Bewaren en verwijderen van geschiedenis beïnvloeden ook opnamen. Herstel kan gegevens vervangen: bewaar een aparte kopie.
+- Thema, autostart, achtergrondwerking en opnamelimieten zijn instelbaar. Notarisatie van een testpakket bewijst geen geslaagde update-installatie.
+
+Pas Linux-bestandsnamen aan uw downloads aan:
+```bash
+sudo apt install ./OpenTypeless_x.x.x_amd64.deb
+chmod +x OpenTypeless_x.x.x_amd64.AppImage
+./OpenTypeless_x.x.x_amd64.AppImage
 ```
-Microfoon → Audio-opname → STT-provider → Ruwe transcriptie → LLM-verfijning → Toetsenbord-/klemborduitvoer
+NVIDIA/Wayland-startproblemen onderzoeken:
+```bash
+WEBKIT_DISABLE_DMABUF_RENDERER=1 ./OpenTypeless
 ```
-
-```
-src/                  # React-frontend (TypeScript)
-├── components/       # UI-componenten (Instellingen, Geschiedenis, Capsule, enz.)
-├── hooks/            # React-hooks (opname, thema, Tauri-events)
-├── lib/              # Hulpprogramma's (API-client, router, constanten)
-└── stores/           # Zustand-statusbeheer
-
-src-tauri/src/        # Rust-backend
-├── audio/            # Audio-opname via cpal
-├── stt/              # STT-providers (Deepgram, AssemblyAI, Whisper-compatibel, Cloud)
-├── llm/              # LLM-providers (OpenAI-compatibel, Cloud)
-├── output/           # Tekstuitvoer (toetsenbordsimulatie, klembord plakken)
-├── storage/          # Configuratie (tauri-plugin-store) + geschiedenis/woordenboek (SQLite)
-├── app_detector/     # Actieve applicatie detecteren voor context
-├── pipeline.rs       # Opname → STT → LLM → Uitvoer-orkestratie
-└── lib.rs            # Tauri-app setup, commando's, sneltoetsafhandeling
-```
-
-## Routekaart
-
-- [ ] Plugin-systeem voor aangepaste STT/LLM-integraties
-- [ ] Verbeterde meertalige STT-nauwkeurigheid en dialectondersteuning
-- [ ] Spraakopdrachten
-- [ ] Aanpasbare sneltoetscombinaties
-- [ ] Verbeterde onboarding-ervaring
-- [ ] Mobiele companion-app
-
-## FAQ
-
-**Wordt mijn audio naar de cloud gestuurd?**
-In BYOK-modus gaat audio rechtstreeks naar je gekozen STT-provider (bijv. Groq, Deepgram). Niets gaat via OpenTypeless-servers. In Cloud (Pro) modus wordt audio naar onze beheerde proxy gestuurd voor transcriptie.
-
-**Kan ik het offline gebruiken?**
-Met een lokale STT-provider (Whisper via Ollama) en een lokaal LLM (Ollama) werkt de app volledig offline. Geen internetverbinding nodig.
-
-**Welke talen worden ondersteund?**
-STT ondersteunt 99+ talen afhankelijk van de provider. AI-verfijning en vertaling ondersteunen 20+ doeltalen.
-
-**Is de app gratis?**
-Ja. De app is volledig functioneel met je eigen API-sleutels (BYOK). Het Cloud Pro-abonnement ($4,99/maand) is optioneel.
-
-## Community
-
-- 💬 [Discord](https://discord.gg/V6rRpJ4RGD) — Chat, hulp, feedback
-- 🗣️ [GitHub Discussions](https://github.com/tover0314-w/opentypeless/discussions) — Functievoorstellen, vragen en antwoorden
-- 🐛 [Issue Tracker](https://github.com/tover0314-w/opentypeless/issues) — Bugrapporten en functieverzoeken
-- 📖 [Bijdragegids](CONTRIBUTING.md) — Ontwikkelingsopzet en richtlijnen
-- 🔒 [Beveiligingsbeleid](SECURITY.md) — Kwetsbaarheden verantwoord melden
-- 🧭 [Visie](VISION.md) — Projectprincipes en richting van de routekaart
-
-## Bijdragen
-
-Bijdragen zijn welkom! Zie [CONTRIBUTING.md](CONTRIBUTING.md) voor de ontwikkelingsopzet en richtlijnen.
-
-Op zoek naar een beginpunt? Bekijk issues met het label [`good first issue`](https://github.com/tover0314-w/opentypeless/labels/good%20first%20issue).
-
-## Star History
-
-<a href="https://star-history.com/#tover0314-w/opentypeless&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=tover0314-w/opentypeless&type=Date&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=tover0314-w/opentypeless&type=Date" />
-    <img alt="Star History Grafiek" src="https://api.star-history.com/svg?repos=tover0314-w/opentypeless&type=Date" />
-  </picture>
-</a>
-
-## Gebouwd met Claude Code in één dag
-
-Dit gehele project is in één dag gebouwd met [Claude Code](https://claude.com/claude-code) — van architectuurontwerp tot volledige implementatie, inclusief Tauri-backend, React-frontend, CI/CD-pipeline en deze README.
+KDE/KWin gebruikt kwtype, andere ondersteunde desktops wtype. Zonder rechten of desktopondersteuning is directe invoer niet gegarandeerd. De [Engelse versie](README.md) bevat technische details; screenshots bevestigen niet alle modi.
 
 ## Licentie
 
-[MIT](LICENSE)
+[MIT](LICENSE). Bibliotheken, fonts en merken: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) en [bronnen](docs/provider-icon-sources.md). Logo’s betekenen geen partnerschap of aanbeveling.

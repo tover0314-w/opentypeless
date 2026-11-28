@@ -8,6 +8,8 @@
 
 <h1 align="center">OpenTypeless</h1>
 
+> **Release status:** The screenshots below include the current development UI. For published versions, supported platforms, and installer details, see [Releases](https://github.com/tover0314-w/opentypeless/releases). Internal test builds are not stable releases.
+
 <p align="center">
   Open-source alternative to Wispr Flow and Superwhisper for AI voice input, rewriting, and voice Q&A on macOS, Windows, and Linux.
 </p>
@@ -37,23 +39,30 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/website-hero.png" width="860" alt="OpenTypeless website hero" />
+  <img src="docs/images/voice-flow-demo.gif" width="760" alt="OpenTypeless voice workflow demonstration" />
+</p>
+
+<p align="center">
+  <img src="docs/images/v1.1.90-home-window-en.png" width="860" alt="OpenTypeless home workspace" />
 </p>
 
 <p align="center">
   <strong>Dictate anywhere</strong> · <strong>Rewrite selected text</strong> · <strong>Ask one-shot voice questions</strong> · <strong>Bring your own keys or use managed cloud words</strong>
 </p>
 
-## What's New in v1.1.55
+## What's New in the 1.1.90 Development Build
 
-- **Stripe checkout for new purchases** with existing Creem subscriptions kept valid.
-- **More reliable cloud sign-in and billing** with secure session storage, clearer service-status messages, and stronger account-state recovery.
-- **Faster and more reliable providers** through connection reuse and warm-up, complete Deepgram and AssemblyAI final transcripts, and preserved Custom Whisper URL queries.
-- **Modern model support** for GPT-5/o-series requests and the native Anthropic Claude Messages API, while Claude through OpenRouter remains supported.
-- **More STT choices and safer recording limits** including regional Qwen3 ASR Realtime, provider-aware duration controls, and preserved audio while providers connect.
-- **Better platform support** including Linux ARM64 packages, Wayland direct typing with compositor-specific helpers, and safer Windows modifier-key output.
+These changes are in the current development build, not a published stable release.
 
-See the complete notes and verified installers on the [latest release page](https://github.com/tover0314-w/opentypeless/releases/latest).
+- **A dedicated Personalization page** for cleanup, tone, structure and editable application-scene instructions, with reference examples and model-powered test writing.
+- **A clearer voice workspace** with Home, Models, History, Personalization and Dictionary navigation, editable shortcuts and quick output settings.
+- **A more consistent account experience** with centered sign-in in Settings, visible email/password fields, a cleaner onboarding layout and a direct, clearly labeled browser-registration action.
+- **Shortcut and cancellation fixes** for switching bindings and voice modes, closing Ask with Esc, and cancelling from the capsule.
+- **Clipboard-first output** for new configurations, with direct insertion available as an optional setting.
+- **Cloud personalization fixes** for scene-preview metadata and manual backup/restore of expression preferences.
+- **Safer update handling** with bounded downloads, archive preflight and version-bound signature checks, plus a Linux GLib upstream safety backport.
+
+Ten interface languages are supported. Cross-platform installation and real-service acceptance remain separate checks; see [Releases](https://github.com/tover0314-w/opentypeless/releases) for published installers.
 
 ## Product Highlights
 
@@ -65,14 +74,26 @@ OpenTypeless understands more of the workflow around your voice, not only the wo
 - **Switchable translation targets** make it faster to move between the languages you use instead of keeping one fixed output language.
 - **A stronger local dictionary** adds correction rules plus dictionary import/export, so recurring names, terminology, and transcription mistakes stay under your control.
 - **Per-app style mappings** let you override the built-in app category when a detected app needs a different writing style.
+- **Personalization you control** lets you set cleanup, tone, and structure, and edit each scene's instructions without changing your model provider.
 
-All application detection, mappings, dictionary entries, and correction rules are stored locally. App-aware polish sends only the internal app category and approved style metadata to the configured LLM path; raw window titles and document contents are not sent to the LLM or stored in history.
+Application detection, mappings, dictionary entries, and correction rules are stored locally. Automatic app detection supplies only reviewed category and style metadata, not raw window titles or surrounding documents. Your transcription, instructions, and explicitly selected text may be sent to the model you configure; enabled history stores the corresponding results locally.
 
-## Ask Anything
+### Voice workflows: dictate, translate, edit and ask
+
+| Workflow | What it does |
+| --- | --- |
+| Dictation and cleanup | Turn speech into text, optionally organize it with your chosen model, then copy or use supported insertion. |
+| Translation | Translate dictated content or explicitly selected text into your configured target language. |
+| Selected-text editing | With selected-text context enabled, apply a spoken rewrite, summary, correction or translation instruction. |
+| Ask Anything | Speak a one-shot question and read the answer in a small floating card; no chat workspace needed. |
 
 Ask Anything is a shortcut-first voice Q&A flow, not a chat tab. Press the Ask Anything hotkey, speak a question, stop recording, and OpenTypeless transcribes it, sends a one-shot request to the LLM, then shows only the final answer in a small floating note.
 
-It is designed for quick answers with no chat history, no input box, and no extra send step. If selected-text context is enabled, Ask can also answer questions about the text currently selected in another app.
+It is designed for quick answers without a multi-turn chat interface, an input box, or an extra send step. Questions and answers can appear in local history when history is enabled. If selected-text context is enabled, Ask can also answer questions about the text currently selected in another app.
+
+<p align="center"><img src="docs/images/v1.1.90-ask-window-en.png" width="744" alt="Ask Anything floating answer card with clearly labeled sample content" /></p>
+
+<p align="center"><sub>Real answer-card component with sample text, not a live model response.</sub></p>
 
 Default shortcuts now follow the Typeless-style flow:
 
@@ -84,14 +105,76 @@ Default shortcuts now follow the Typeless-style flow:
 
 Linux keeps conservative Ctrl-based defaults because global Right Alt handling is less reliable across desktop environments, especially on Wayland.
 
-## Visual Tour
+### Personalization and app-aware scenes
+
+Set cleanup, tone and structure globally, then edit scene instructions for email, work chat, personal chat, documents, project management, developer collaboration, prompts/code, support and social writing. Review before/after reference examples, test instructions with your configured model, restore defaults, or use custom scenes and mappings. Reference examples are not generated test results; automatic learning is not included.
+
+The current screenshots use real UI components in isolated browser previews. They do not show live model results or certify desktop permissions.
+
+<p align="center">
+  <img src="docs/images/v1.1.90-personalization-window-en.png" width="820" alt="Personalization window with expression preferences and application scenes" />
+</p>
+
+<p align="center">
+  <sub>Current personalization UI · browser preview, not a live transcription or model result.</sub>
+</p>
+
+<details>
+<summary>Editing a scene's instructions</summary>
+
+<p align="center"><img src="docs/images/v1.1.90-scene-editor-detail-en.png" width="820" alt="Work chat reference example and editable scene instructions" /></p>
+
+</details>
+
+### Model choice: Cloud, BYOK and local endpoints
+
+Configure speech recognition and AI rewriting separately. Use managed Cloud, your own provider keys, or compatible local/self-hosted endpoints; connection tests and diagnostics help distinguish a saved configuration from a working service. Cloud selection in this preview does not indicate an active account or entitlement.
+
+<p align="center"><img src="docs/images/v1.1.90-models-window-en.png" width="820" alt="Model configuration window with Cloud selected" /></p>
+
+### History, dictionary and correction rules
+
+Keep searchable local dictation and Ask history, revisit answers, control retention and retry supported transcriptions. Maintain custom terms and correction rules, edit or delete entries, and import/export your dictionary. Cloud backup does not include recording files; this preview uses empty history and dictionary states, not personal records.
+
+| Local history | Dictionary and correction rules |
+| --- | --- |
+| <img src="docs/images/v1.1.90-history-window-en.png" width="420" alt="Current local history empty state" /> | <img src="docs/images/v1.1.90-dictionary-window-en.png" width="420" alt="Current dictionary page and correction-rule tabs" /> |
+
+<details>
+<summary>Example correction rules</summary>
+
+<p align="center"><img src="docs/images/v1.1.90-corrections-example-en.png" width="820" alt="Sample replacements for OpenTypeless and GitHub" /></p>
+
+The entries are sample data, not personal dictionary records.
+
+</details>
+
+### Account, onboarding and desktop controls
+
+Use the centered account entry for email/password sign-in, browser registration or Google/GitHub authorization. Optional cloud plans expose quota and manual backup/restore according to account access. Settings brings together voice shortcuts, microphone, language, output strategy, appearance and desktop behavior; account actions are not executed in these previews.
+
+<p align="center">
+  <img src="docs/images/v1.1.90-onboarding-steps-en.gif" width="800" alt="Onboarding UI transitions from welcome to processing mode and speech-model setup" />
+</p>
+
+<details>
+<summary>View desktop settings</summary>
+
+<p align="center">
+  <a href="docs/images/v1.1.90-settings-window-en.png"><img src="docs/images/v1.1.90-settings-window-en.png" width="820" alt="Desktop settings window" /></a>
+</p>
+
+</details>
+
+<details>
+<summary>Earlier-release showcase, demo and screenshots</summary>
 
 <p align="center">
   <img src="docs/images/v1.1.49-app-context-showcase.jpg" width="820" alt="OpenTypeless app-aware voice typing across Gmail, Slack, Google Docs, Cursor, Zendesk, and LinkedIn" />
 </p>
 
 <p align="center">
-  <img src="docs/images/voice-flow-demo.gif" width="760" alt="OpenTypeless voice workflow demo" />
+  <sub>Earlier-release showcase and demo below; layout may differ from the current UI.</sub>
 </p>
 
 | App-aware AI polish                                                                                                  | Local dictionary and corrections                                                                                     |
@@ -99,7 +182,7 @@ Linux keeps conservative Ctrl-based defaults because global Right Alt handling i
 | <img src="docs/images/v1.1.49-app-aware-polish.jpg" width="420" alt="OpenTypeless v1.1.49 app-aware AI polish" /> | <img src="docs/images/v1.1.49-dictionary.jpg" width="420" alt="OpenTypeless v1.1.49 dictionary and corrections" /> |
 
 <details>
-<summary>Onboarding and voice workspace</summary>
+<summary>Earlier-release screenshots: onboarding and voice workspace</summary>
 
 | Onboarding                                                                             | Voice workspace                                                                                                 |
 | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -107,38 +190,9 @@ Linux keeps conservative Ctrl-based defaults because global Right Alt handling i
 
 </details>
 
+</details>
+
 ---
-
-## What OpenTypeless Does
-
-OpenTypeless gives you four voice-first desktop workflows:
-
-| Workflow              | What happens                                                                                                           |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Dictation             | Hold a hotkey, speak, transcribe, optionally polish with an LLM, then type or copy the result into the active app      |
-| Ask Anything          | Start a one-shot voice question, transcribe it, send it to the LLM, and show only the final answer in a small panel    |
-| Selected-text editing | Select text in another app, speak an instruction, and let the LLM rewrite, summarize, translate, or fix that selection |
-| Translation           | Use a dedicated shortcut, speak or select text, and send the result to one of your configured target languages         |
-
-Use it for emails, chat replies, meeting notes, issue comments, prompts, documentation drafts, quick answers, multilingual translation, and any workflow where speaking is faster than typing.
-
-```mermaid
-flowchart LR
-  Hotkey["Global hotkey"] --> Capture["Audio capture"]
-  Capture --> Mode{"Voice mode"}
-  Mode -->|"Dictation"| STT["Speech-to-text"]
-  STT --> Polish{"AI polish?"}
-  Polish -->|"Yes"| Context["Local app category + style mapping"]
-  Context --> LLM["Context-aware LLM rewrite"]
-  Polish -->|"No"| Output["Keyboard / clipboard output"]
-  LLM --> Output
-  Mode -->|"Ask Anything"| AskSTT["Transcribe question"]
-  AskSTT --> AskLLM["One-shot LLM answer"]
-  AskLLM --> Panel["Answer-only panel"]
-  Mode -->|"Selected text"| Selection["Capture selected text"]
-  Selection --> EditLLM["Apply spoken instruction"]
-  EditLLM --> Output
-```
 
 ## Why OpenTypeless?
 
@@ -149,7 +203,7 @@ Most desktop dictation tools stop at transcription. OpenTypeless adds the AI rew
 | AI text polishing      | ✅ Multiple LLMs                                                     | ❌              | ❌                   | ❌              |
 | Ask Anything voice Q&A | ✅                                                                   | ❌              | ❌                   | ❌              |
 | STT provider choice    | ✅ Cloud, Deepgram, AssemblyAI, Whisper-compatible, Doubao, and more | ❌ Apple only   | ❌ Microsoft only    | ❌ Whisper only |
-| Works in any app       | ✅                                                                   | ✅              | ✅                   | ❌ Copy-paste   |
+| Use results in other apps | ✅ Copy, paste, or supported direct insertion                      | ✅              | ✅                   | ✅ Copy-paste   |
 | Translation mode       | ✅                                                                   | ❌              | ❌                   | ❌              |
 | Selected-text rewrite  | ✅                                                                   | ❌              | ❌                   | ❌              |
 | App-aware writing      | ✅ Local detection and mappings                                      | ❌              | ❌                   | ❌              |
@@ -157,46 +211,28 @@ Most desktop dictation tools stop at transcription. OpenTypeless adds the AI rew
 | Open source            | ✅ MIT                                                               | ❌              | ❌                   | ✅              |
 | Cross-platform         | ✅ Win/Mac/Linux                                                     | ❌ Mac only     | ❌ Windows only      | ✅              |
 | Custom dictionary      | ✅                                                                   | ❌              | ❌                   | ❌              |
-| Self-hostable          | ✅ BYOK                                                              | ❌              | ❌                   | ✅              |
+| Local/self-hosted models | ✅ Compatible STT and LLM endpoints                                | ❌              | ❌                   | ✅              |
 
-## Features
+## Additional Features
+
+<details>
+<summary>Support and development notes</summary>
+
+- Personalization is configured by you; automatic learning of expression habits is not available yet.
+- Cloud backup is manual, not continuous multi-device synchronization.
+- Ask Anything is a one-shot model answer, not a web-research flow with verified citations.
+- Global shortcuts and text insertion depend on the operating system, permissions, and target application. Check each release's platform notes.
+
+</details>
 
 | Area              | Highlights                                                                                                                                  |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | Voice capture     | Native Fn / Right Alt hotkeys on macOS/Windows, Linux Ctrl defaults, multiple bindings per workflow, hold or toggle mode, floating capsule states, idle auto-hide |
-| AI rewriting      | App-aware writing, local per-app style mappings, polish styles, streaming polish, selected-text context, and custom instructions             |
-| Ask Anything      | One-shot voice question flow: record in the capsule, think, then show a small answer note with copy support                                 |
-| Voice actions     | Deterministic English, Simplified Chinese, and Traditional Chinese routing for editing, translation, Ask, and supported actions              |
-| STT providers     | Cloud STT, Apple Speech on macOS, Deepgram, AssemblyAI, GLM-ASR, OpenAI Whisper, Groq Whisper, SiliconFlow, Volcengine Doubao, custom endpoints |
-| LLM providers     | Cloud LLM or OpenAI-compatible APIs including OpenAI, DeepSeek, Claude via OpenRouter, Gemini, Groq, Qwen, Moonshot, Ollama, and more       |
 | Output            | Keyboard simulation, clipboard paste/copy-only, Windows SendInput, clipboard restore, and output-failure diagnostics                       |
 | Language          | Auto-detect speech, dedicated translation shortcut, switchable target languages, and 20+ translation targets                                |
-| Dictionary        | Custom terms, import/export, and local correction rules for recurring transcription mistakes                                                 |
-| Scenes            | Built-in scenes, local custom scenes, active scene metadata, import/export for reusable writing styles                                      |
-| Privacy           | Local app detection and mappings, provider keys in the OS credential vault where available, plus BYOK and local/self-hosted paths            |
-| Account and quota | Optional Pro and Lifetime Starter plans with shared cloud words for voice and AI                                                            |
 | Desktop polish    | Dark/light/system theme, onboarding, local history search, auto-start, auto-update, cross-platform Tauri app                                |
 
-UI localization currently ships with complete English and Chinese copy, plus additional locale files that may still fall back to English for newer advanced features.
-
-## How The App Thinks
-
-```mermaid
-sequenceDiagram
-  participant User
-  participant Desktop as OpenTypeless Desktop
-  participant STT as STT Provider
-  participant LLM as LLM Provider
-  participant App as Active App
-
-  User->>Desktop: Hold dictation hotkey and speak
-  Desktop->>Desktop: Detect local app category and style
-  Desktop->>STT: Send audio via BYOK or Cloud
-  STT-->>Desktop: Raw transcript
-  Desktop->>LLM: Optional context-aware polish / translate / rewrite
-  LLM-->>Desktop: Final text
-  Desktop->>App: Type or copy result
-```
+The app offers ten interface languages: English, Chinese, Japanese, Korean, French, German, Spanish, Portuguese, Russian, and Italian. Speech recognition languages depend on the selected provider.
 
 > [!TIP]
 > **Recommended Configuration for Best Experience**
@@ -206,15 +242,15 @@ sequenceDiagram
 > | 🗣️ STT       | Groq     | `whisper-large-v3-turbo` |
 > | 🤖 AI Polish | Google   | `gemini-2.5-flash`       |
 >
-> This combo delivers fast, accurate transcription with high-quality text polishing — and both offer generous free tiers.
+> A starting point for BYOK setup. Availability, pricing, free quotas, and results depend on the providers; check their current terms before use.
 
 ## Try It in 5 Minutes
 
 1. Download the latest build for your platform from [Releases](https://github.com/tover0314-w/opentypeless/releases).
 2. Choose **BYOK** for full provider control or **Cloud** if you want managed quota without API keys.
-3. Pick speech recognition and AI polish providers in Settings.
+3. Pick speech recognition and AI polish providers on the **Models** page.
 4. Set one or more shortcuts for Dictation, Ask Anything, and Translation.
-5. Open any desktop app, press the hotkey, speak, and let OpenTypeless type the polished result.
+5. Open your app, press the hotkey, and speak. New configurations copy the result to the clipboard by default; automatic insertion is an optional output setting.
 
 ## Download
 
@@ -225,7 +261,7 @@ Download the latest version for your platform:
 | Platform | File                                         |
 | -------- | -------------------------------------------- |
 | Windows  | `.msi` installer or `.exe` setup             |
-| macOS    | Universal `.dmg` for Apple Silicon and Intel |
+| macOS    | `.dmg`; check each artifact's CPU architecture |
 | Linux    | `.AppImage` / `.deb` / `.rpm`                |
 
 ## Installation Notes
@@ -234,26 +270,21 @@ Release signing differs by platform while distribution is being improved. Always
 
 ### Windows
 
-Windows SmartScreen may show "Windows protected your PC":
-
-1. Click **More info**
-2. Click **Run anyway**
-
-If the installer shows a publisher validation warning:
-
-1. Right-click the `.msi` file → **Properties**
-2. Check **Unblock** at the bottom → **Apply**
-3. Run the installer again
+If Windows SmartScreen or publisher validation blocks the installer, stop and
+verify the artifact's source, published checksum and signing status. Report the
+exact warning and version to the maintainers. Internal unsigned test installers
+are not stable releases; do not disable platform protections to treat them as
+verified distribution builds.
 
 ### macOS
 
-macOS builds are Developer ID signed. If Gatekeeper still blocks first launch while notarization/stapling catches up, remove the quarantine attribute:
+Choose `arm64` for Apple Silicon or `x86_64` for Intel; a universal build must explicitly include both architectures. Availability depends on the release assets.
 
-```bash
-xattr -cr /Applications/OpenTypeless.app
-```
-
-Then open the app normally.
+Check the specific artifact's architecture, minimum macOS version, Developer ID
+signature and notarization status. A valid signature alone does not establish
+notarization or successful Gatekeeper assessment. If first launch is blocked,
+keep platform protections enabled and report the exact warning, version and
+artifact checksum rather than removing quarantine.
 
 ### Linux
 
@@ -285,9 +316,11 @@ Global hotkeys can still depend on the desktop environment. If the matching help
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org/) 20+
+- [Node.js](https://nodejs.org/) 24 recommended (CI version); current frontend tooling requires 20.19+ or 22.12+
 - [Rust](https://rustup.rs/) (stable toolchain)
 - Platform-specific dependencies for Tauri: see [Tauri Prerequisites](https://v2.tauri.app/start/prerequisites/)
+
+The package declares Rust 1.90 or newer to match the patched desktop runtime and updater dependencies. Local verification uses Rust 1.96; Rust 1.90 itself still needs a dedicated minimum-toolchain build check.
 
 ## Getting Started
 
@@ -306,16 +339,66 @@ The built application will be in `src-tauri/target/release/bundle/`.
 
 ## Configuration
 
-All settings are accessible from the in-app Settings panel:
+Open **Models** below Home in the sidebar for speech recognition and AI polish configuration. Expression preferences are in **Personalization**; general preferences remain in Settings.
 
 - **Speech Recognition** — choose STT provider and enter your API key
 - **AI Polish** — choose an LLM provider and model, enable app-aware writing, manage per-app style mappings, and configure selected-text context
-- **General** — manage multiple Dictation, Ask Anything, and Translation shortcuts, output mode, auto-start, and idle capsule visibility
+- **General** — manage multiple Dictation, Ask Anything, and Translation shortcuts, output mode, auto-start, and idle capsule visibility; primary shortcuts can also be edited directly on Home
 - **Dictionary** — add or import custom terms, export your dictionary, and create local correction rules for recurring transcription mistakes
 - **Scenes** — built-in and local prompt templates with import/export for reusable writing styles
+- **Personalization** — cleanup, tone, structure, and editable application-scene instructions
 - **Account / Upgrade** — sign in, check cloud words, manage Pro or Lifetime Starter access
 
 API keys are stored locally in the OS credential vault where available, with a local fallback for unsupported environments. No BYOK keys are sent to OpenTypeless servers — STT/LLM requests go directly to the provider you configure.
+
+### Supported providers and custom endpoints
+
+Speech recognition and text models are configured separately:
+
+<table>
+  <tr>
+    <td align="center"><img src="src/assets/provider-icons/openai.svg" width="32" height="32" alt="" /><br />OpenAI</td>
+    <td align="center"><img src="src/assets/app-icons/reference/claude.webp" width="32" height="32" alt="" /><br />Claude</td>
+    <td align="center"><img src="src/assets/app-icons/reference/gemini.webp" width="32" height="32" alt="" /><br />Gemini</td>
+    <td align="center"><img src="src/assets/provider-icons/deepseek.svg" width="32" height="32" alt="" /><br />DeepSeek</td>
+    <td align="center"><img src="src/assets/provider-icons/qwen.svg" width="32" height="32" alt="" /><br />Qwen</td>
+    <td align="center"><img src="src/assets/provider-icons/openrouter.svg" width="32" height="32" alt="" /><br />OpenRouter</td>
+    <td align="center"><img src="src/assets/provider-icons/ollama.svg" width="32" height="32" alt="" /><br />Ollama</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="src/assets/provider-icons/deepgram.svg" width="32" height="32" alt="" /><br />Deepgram</td>
+    <td align="center"><img src="src/assets/provider-icons/assemblyai.svg" width="32" height="32" alt="" /><br />AssemblyAI</td>
+    <td align="center"><img src="src/assets/provider-icons/groq.svg" width="32" height="32" alt="" /><br />Groq</td>
+    <td align="center"><img src="src/assets/provider-icons/doubao.svg" width="32" height="32" alt="" /><br />Doubao</td>
+    <td align="center"><img src="src/assets/provider-icons/zhipu.svg" width="32" height="32" alt="" /><br />Zhipu</td>
+    <td align="center"><img src="src/assets/provider-icons/siliconflow.svg" width="32" height="32" alt="" /><br />SiliconFlow</td>
+    <td align="center"><img src="src-tauri/icons/128x128@2x.png" width="32" height="32" alt="" /><br />OpenTypeless Cloud</td>
+  </tr>
+</table>
+
+| Use | Available integrations |
+| --- | --- |
+| Speech recognition | Deepgram, AssemblyAI, Aliyun Qwen3 ASR, Volcengine Doubao, GLM-ASR, OpenAI Whisper, Groq Whisper and SiliconFlow |
+| Local / self-hosted speech | Whisper-compatible transcription endpoints, with a Speaches preset or custom configuration |
+| System speech | Apple Speech on macOS |
+| Text models | OpenAI, DeepSeek, Gemini, Claude, Qwen, Moonshot, Doubao, Groq, Zhipu, SiliconFlow and OpenRouter |
+| Local text models | Ollama and compatible local OpenAI-style endpoints |
+| Managed processing | OpenTypeless Cloud, subject to account access and quota |
+
+These are integrations, not a certification of every model offered by each provider.
+
+For a custom **speech endpoint**, choose **Local / Custom Whisper** and enter the Base URL, the model ID served by that endpoint, and an API key if the server requires one. The app sends a multipart transcription request to `/audio/transcriptions`; it does not accept arbitrary speech API protocols.
+
+For a custom **text endpoint**, select the matching provider configuration and edit its Base URL and model ID. OpenAI-compatible configurations use `/chat/completions`. Direct Claude requests to `api.anthropic.com` use Anthropic Messages; Claude through OpenRouter uses OpenRouter's OpenAI-compatible interface. A custom gateway must support the protocol selected by the app.
+
+| Example | Configuration |
+| --- | --- |
+| Speaches speech server | Base URL: `http://localhost:8000/v1`; model: `Systran/faster-whisper-large-v3` |
+| Ollama text server | Base URL: `http://localhost:11434/v1`; model: the exact name of an installed model, such as `llama3.2` |
+
+Start the server and install its models before testing. `localhost` refers to the computer running OpenTypeless. Use the model ID accepted by your server, not its display name; the examples are not automatic model installation commands.
+
+You can fetch a model list where the provider supports it, or enter an ID manually. Some gateways serve completions without exposing `/models`. Use **Test connection** to check the configured path; success does not certify every recording mode or model capability.
 
 ### Cloud Option
 
@@ -329,18 +412,18 @@ OpenTypeless also offers optional managed cloud access so you do not need your o
 | ---------------- | ------------------------------------------------ | ------------------------------------------- |
 | STT              | Your own API key or local endpoint               | Managed cloud words                         |
 | LLM              | Your own API key or local endpoint               | Managed cloud words                         |
-| Cloud dependency | None — all requests go directly to your provider | Requires connection to www.opentypeless.com |
+| Recognition / AI processing | Direct to your provider or local endpoint | Through www.opentypeless.com |
 | Cost             | Pay your provider directly                       | Optional Pro or Lifetime Starter            |
 
-All core features — recording, transcription, AI polish, keyboard/clipboard output, dictionary, history — work entirely offline from OpenTypeless servers in BYOK mode.
+BYOK voice processing does not require an OpenTypeless account or managed cloud proxy. Remote BYOK providers still require internet access. Optional account, backup, and update features have their own network connections.
 
 ### Self-Hosting / No Cloud
 
-To run OpenTypeless without any cloud dependency:
+To use voice processing without OpenTypeless managed cloud:
 
-1. Choose any non-Cloud STT and LLM provider in Settings
+1. Choose any non-Cloud STT and LLM provider on the **Models** page
 2. Enter your own API keys
-3. That's it — no account or internet connection to www.opentypeless.com is needed
+3. No OpenTypeless account is needed for this processing path. For offline processing, use locally hosted models and endpoints.
 
 If you want to point the optional cloud features at your own backend, set these environment variables before building:
 
@@ -392,7 +475,9 @@ src-tauri/src/        # Rust backend
 
 ## Roadmap
 
-- [ ] Usage summary UI for aggregate audio time and word counts
+- [ ] Automatic expression-habit learning (planned; not included in this build)
+- [ ] Optional continuous cross-device preference synchronization
+- [ ] More cross-platform installation and update acceptance coverage
 - [ ] More provider-specific setup diagnostics
 - [ ] Better Linux desktop-environment guidance
 - [ ] More workflow presets for writing, coding, and support replies
@@ -404,28 +489,46 @@ src-tauri/src/        # Rust backend
 In BYOK mode, audio goes directly to your chosen STT provider or local endpoint. Nothing passes through OpenTypeless servers. In Cloud mode, audio is sent to the managed proxy for transcription and quota accounting.
 
 **Can I use it offline?**
-With a local Whisper-compatible STT endpoint and a local OpenAI-compatible LLM such as Ollama, the app can run without OpenTypeless cloud services.
+Voice processing can work offline with a locally running Whisper-compatible STT endpoint and a local LLM such as Ollama, once the required models are downloaded. Remote BYOK providers require internet access; optional account, backup, and update features remain separate.
 
 **Which languages are supported?**
 STT supports 99+ languages depending on the provider. AI polish and translation support 20+ target languages.
 
 **Is the app free?**
-Yes. The app is fully functional with your own API keys (BYOK). Cloud plans are optional.
+The open-source desktop app can be used with BYOK or compatible local endpoints. Provider usage may cost money; managed cloud plans and cloud backup features are optional.
+
+**Can I use my own API gateway?**
+Yes, if it implements the app's selected protocol. Set its Base URL, model ID and any required key on Models. An OpenAI-compatible gateway needs Chat Completions; a custom speech server needs the Whisper-compatible transcription endpoint. Keep credentials out of the URL.
+
+**Why does fetching models fail while a manually entered model works?**
+The gateway may not implement the model-list endpoint, or your key may not have access to it. Model discovery and inference are separate requests; test the manually configured model before relying on it.
+
+**Why does a local model still need setup?**
+OpenTypeless is a client, not a bundled model server. Install the model in your speech server or Ollama, start that service, then configure its reachable address in the app.
 
 ## Community
 
 - 💬 [Discord](https://discord.gg/V6rRpJ4RGD) — Chat, get help, share feedback
 - 🗣️ [GitHub Discussions](https://github.com/tover0314-w/opentypeless/discussions) — Feature proposals, Q&A
 - 🐛 [Issue Tracker](https://github.com/tover0314-w/opentypeless/issues) — Bug reports and feature requests
-- 📖 [Contributing Guide](CONTRIBUTING.md) — Development setup and guidelines
 - 🔒 [Security Policy](SECURITY.md) — Report vulnerabilities responsibly
 - 🧭 [Vision](VISION.md) — Project principles and roadmap direction
 
 ## Contributing
 
-Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup and guidelines.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, tests and contribution guidelines.
 
 Looking for a place to start? Check out issues labeled [`good first issue`](https://github.com/tover0314-w/opentypeless/labels/good%20first%20issue).
+
+## Troubleshooting and Bug Reports
+
+| Problem | Check first |
+| --- | --- |
+| A shortcut does not respond | Confirm the configured binding, system permissions and conflicts with another app. |
+| A model request fails | Check the provider, Base URL, exact model ID, credential and quota; use the connection test on Models. |
+| Text is not inserted | Check the output setting and target app permissions. Copy-only output is intentional; use it while investigating insertion issues. |
+
+If the problem persists, [open an issue](https://github.com/tover0314-w/opentypeless/issues/new/choose) with your OS, app version, reproduction steps and the error shown. Do not include API keys, sign-in links, private recordings or conversation contents. Report security issues privately using [SECURITY.md](SECURITY.md).
 
 ## Star History
 
@@ -447,3 +550,5 @@ Looking for a place to start? Check out issues labeled [`good first issue`](http
 ## License
 
 [MIT](LICENSE)
+
+Third-party libraries, fonts and icon notices are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Provider icon sources are recorded in [the asset source list](docs/provider-icon-sources.md). Provider and application marks identify integrations and contexts; their appearance does not imply affiliation or endorsement.

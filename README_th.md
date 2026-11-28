@@ -1,269 +1,127 @@
-<p align="center">
-  <a href="README.md">English</a> | <a href="README_zh.md">中文</a> | <a href="README_ja.md">日本語</a> | <a href="README_ko.md">한국어</a> | <a href="README_es.md">Español</a> | <a href="README_fr.md">Français</a> | <a href="README_de.md">Deutsch</a> | <a href="README_pt.md">Português</a> | <a href="README_ru.md">Русский</a> | <a href="README_ar.md">العربية</a> | <a href="README_hi.md">हिन्दी</a> | <a href="README_it.md">Italiano</a> | <a href="README_tr.md">Türkçe</a> | <a href="README_vi.md">Tiếng Việt</a> | <strong>ภาษาไทย</strong> | <a href="README_id.md">Bahasa Indonesia</a> | <a href="README_pl.md">Polski</a> | <a href="README_nl.md">Nederlands</a>
-</p>
-
-<p align="center">
-  <img src="src-tauri/icons/128x128@2x.png" width="128" height="128" alt="โลโก้ OpenTypeless" />
-</p>
-
+<p align="center"><a href="README.md">English</a> · <a href="README_zh.md">中文</a> · <a href="README_ja.md">日本語</a> · <a href="README_ko.md">한국어</a> · <a href="README_fr.md">Français</a> · <a href="README_de.md">Deutsch</a> · <a href="README_es.md">Español</a> · <a href="README_pt.md">Português</a> · <a href="README_ru.md">Русский</a> · <a href="README_it.md">Italiano</a> · <a href="README_ar.md">العربية</a> · <a href="README_hi.md">हिन्दी</a> · <a href="README_tr.md">Türkçe</a> · <a href="README_vi.md">Tiếng Việt</a> · <strong>ภาษาไทย</strong> · <a href="README_id.md">Bahasa Indonesia</a> · <a href="README_pl.md">Polski</a> · <a href="README_nl.md">Nederlands</a></p>
+<p align="center"><img src="src-tauri/icons/128x128@2x.png" width="128" alt="โลโก้ OpenTypeless" /></p>
 <h1 align="center">OpenTypeless</h1>
+<p align="center">เครื่องมือป้อนข้อความด้วยเสียงแบบโอเพนซอร์สสำหรับ macOS, Windows และ Linux พูดเพื่อเขียน ปรับข้อความ แปลข้อความที่เลือก หรือถามคำถามสั้น ๆ</p>
+<p align="center"><a href="https://github.com/tover0314-w/opentypeless/releases">ดาวน์โหลด</a> · <a href="CONTRIBUTING.md">ร่วมพัฒนา</a></p>
+<p align="center"><img src="docs/images/voice-flow-demo.gif" width="760" alt="ตัวอย่างขั้นตอนการใช้เสียง" /></p>
+<p align="center"><img src="docs/images/v1.1.90-home-window-en.png" width="860" alt="หน้าหลักภาษาอังกฤษ" /></p>
 
-<p align="center">
-  ระบบป้อนข้อมูลด้วยเสียง AI แบบโอเพนซอร์สสำหรับเดสก์ท็อป พูดตามธรรมชาติ ได้ข้อความที่สมบูรณ์ในทุกแอป
-</p>
+## รุ่นพัฒนา 1.1.90
 
-<p align="center">
-  ไม่ว่าคุณจะเขียนอีเมล เขียนโค้ด แชท หรือจดบันทึก — แค่กดปุ่มลัด<br/>
-  พูดในสิ่งที่คุณคิด แล้ว OpenTypeless จะถอดเสียงและปรับแต่งคำพูดของคุณด้วย AI<br/>
-  จากนั้นพิมพ์ลงในแอปที่คุณกำลังใช้งานโดยตรง
-</p>
+นี่ไม่ใช่รุ่นเสถียรที่เผยแพร่แล้ว โปรดดูไฟล์ติดตั้งและข้อจำกัดใน Releases แอปรองรับภาษา UI สิบภาษา แต่ยังไม่มีภาษาไทย จึงใช้ภาพ UI ภาษาอังกฤษ ภาพเป็นตัวอย่างในเบราว์เซอร์แยกจากบัญชีจริง และเดโมเดิมมีหน้าตารุ่นก่อน
 
-<p align="center">
-  <a href="https://github.com/tover0314-w/opentypeless/actions/workflows/ci.yml"><img src="https://github.com/tover0314-w/opentypeless/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/tover0314-w/opentypeless/releases"><img src="https://img.shields.io/github/v/release/tover0314-w/opentypeless?color=2ABBA7" alt="เวอร์ชัน" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/tover0314-w/opentypeless" alt="สัญญาอนุญาต" /></a>
-  <a href="https://github.com/tover0314-w/opentypeless/stargazers"><img src="https://img.shields.io/github/stars/tover0314-w/opentypeless?style=social" alt="ดาว" /></a>
-  <a href="https://discord.gg/V6rRpJ4RGD"><img src="https://img.shields.io/badge/Discord-เข้าร่วม-5865F2?logo=discord&logoColor=white" alt="Discord" /></a>
-</p>
+- ปรับระดับการเรียบเรียง น้ำเสียง โครงสร้าง และคำสั่งแยกตามแอป พร้อมตัวอย่างและการทดสอบโมเดล
+- หน้าหลัก โมเดล ประวัติ การปรับแต่ง และพจนานุกรมแยกกัน
+- หน้าเข้าสู่ระบบจัดกึ่งกลาง แสดงอีเมล/รหัสผ่าน และเปิดสมัครผ่านเบราว์เซอร์โดยตรง
+- แก้การสลับคีย์ลัด การปิด Ask ด้วย Esc และการยกเลิกบันทึก
+- ค่าใหม่ใช้คัดลอกอย่างเดียว (`clipboardCopyOnly`) การพิมพ์โดยตรงเลือกเพิ่มได้
+- สำรองการตั้งค่าเอง ดาวน์โหลดแบบจำกัด ตรวจไฟล์และลายเซ็นผูกกับรุ่น รวมถึงแก้ GLib บน Linux
 
-<p align="center">
-  <img src="docs/images/v1.1.49-app-context-showcase.jpg" width="820" alt="การพิมพ์ด้วยเสียง OpenTypeless ที่ปรับให้เข้ากับ Gmail, Slack, Google Docs, Cursor, Zendesk และ LinkedIn" />
-</p>
+## ความสามารถ
 
-<p align="center">
-  <img src="docs/images/voice-flow-demo.gif" width="720" alt="สาธิต OpenTypeless" />
-</p>
-
-## จุดเด่น
-
-- **การเขียนที่รับรู้แอป** ตรวจจับแอปที่กำลังใช้งานภายในเครื่อง แล้วปรับโครงสร้างและน้ำเสียงให้เหมาะกับอีเมล แชต เอกสาร ระบบติดตามปัญหา เครื่องมือพัฒนา และอื่น ๆ
-- **การกำหนดเส้นทางเจตนาด้วยเสียง** แยกการป้อนตามคำบอก การแก้ไขข้อความที่เลือก การแปล Ask Anything และคำสั่งเสียงที่รองรับในภาษาอังกฤษ จีนตัวย่อ และจีนตัวเต็ม
-- **หลายปุ่มลัดต่อเวิร์กโฟลว์** ช่วยให้เพิ่มและจัดลำดับคีย์ลัดได้มากกว่าหนึ่งชุดสำหรับการป้อนตามคำบอก Ask Anything และการแปล
-- **เป้าหมายการแปลที่สลับได้** ทำให้เปลี่ยนระหว่างภาษาที่ใช้เป็นประจำได้รวดเร็ว โดยไม่ต้องกำหนดภาษาเอาต์พุตเพียงภาษาเดียว
-- **พจนานุกรมภายในเครื่องที่ดีขึ้น** เพิ่มกฎการแก้ไข รวมถึงการนำเข้าและส่งออกพจนานุกรม
-- **การแมปรูปแบบตามแอป** ช่วยให้แทนที่หมวดหมู่ในตัวเมื่อแอปหนึ่งต้องการรูปแบบการเขียนที่ต่างออกไป
-
-การตรวจจับแอป การแมป รายการพจนานุกรม และกฎการแก้ไขจะถูกเก็บไว้ในเครื่อง การปรับข้อความตามแอปจะส่งเฉพาะหมวดหมู่แอปภายในและข้อมูลเมตารูปแบบที่อนุมัติแล้วไปยังเส้นทาง LLM ที่กำหนดค่าไว้ โดยจะไม่ส่งชื่อหน้าต่างแบบดิบหรือเนื้อหาเอกสารเป็นบริบทของแอป และไม่บันทึกไว้ในประวัติ
-
-| การปรับข้อความด้วย AI ตามแอป | พจนานุกรมและการแก้ไขในเครื่อง |
+| ฟังก์ชัน | การใช้งาน |
 | --- | --- |
-| <img src="docs/images/v1.1.49-app-aware-polish.jpg" width="420" alt="การปรับข้อความด้วย AI ตามแอปใน OpenTypeless v1.1.49" /> | <img src="docs/images/v1.1.49-dictionary.jpg" width="420" alt="พจนานุกรมและการแก้ไขในเครื่องของ OpenTypeless v1.1.49" /> |
+| พูดและเรียบเรียง | แปลงเสียงเป็นข้อความ ปรับด้วยโมเดลตามต้องการ แล้วคัดลอกหรือป้อนแบบที่รองรับ |
+| แปลและแก้ข้อความ | เลือกภาษาเป้าหมาย แล้วพูดคำสั่งเขียนใหม่ สรุป แก้หรือแปลข้อความที่เลือก ต้องเปิดบริบทและให้สิทธิ์ |
+| Ask Anything | คำถามเสียงหนึ่งครั้งและคำตอบในหน้าต่างเล็ก บันทึกคำถาม/คำตอบในเครื่องเมื่อเปิดประวัติ |
+| ฉากการเขียน | คำสั่งสำหรับอีเมล แชต เอกสาร โครงการ พัฒนา prompt/โค้ด สนับสนุน และโซเชียล พร้อมตัวอย่าง ทดลองและคืนค่า |
+| ประวัติและพจนานุกรม | ค้นหา ระยะเก็บ ถอดเสียงซ้ำที่รองรับ คำศัพท์และกฎแทนที่ แก้ไข นำเข้า/ส่งออก |
 
-<details>
-<summary>ดูภาพหน้าจอเพิ่มเติม</summary>
+<img src="docs/images/v1.1.90-ask-window-en.png" width="744" alt="การ์ด Ask ที่ใช้ข้อความตัวอย่าง ไม่ใช่คำตอบจริง" />
+<img src="docs/images/v1.1.90-personalization-window-en.png" width="820" alt="การปรับแต่ง" />
+<img src="docs/images/v1.1.90-models-window-en.png" width="820" alt="โมเดล" />
 
-<p align="center">
-  <img src="docs/images/app-main-light.png" width="720" alt="หน้าต่างหลัก OpenTypeless" />
-</p>
+| ประวัติ | พจนานุกรม |
+| --- | --- |
+| <img src="docs/images/v1.1.90-history-window-en.png" width="420" alt="ประวัติว่าง" /> | <img src="docs/images/v1.1.90-dictionary-window-en.png" width="420" alt="พจนานุกรม" /> |
 
-| การตั้งค่า | ประวัติ |
-|---|---|
-| <img src="docs/images/app-settings.png" width="360" /> | <img src="docs/images/app-history.png" width="360" /> |
+### บัญชีและเริ่มต้น
+
+เข้าสู่ระบบอีเมลในแอป สมัครและยืนยันว่าเป็นมนุษย์ผ่านเบราว์เซอร์แล้วกลับเข้าแอป Google/GitHub ก็ใช้เบราว์เซอร์ BYOK ไม่ต้องมีบัญชี OpenTypeless ตั้งค่าไมโครโฟน คีย์ลัด ภาษา เอาต์พุต ธีมและการเริ่มระบบได้
+<img src="docs/images/v1.1.90-onboarding-steps-en.gif" width="800" alt="ขั้นตอนเริ่มต้นภาษาอังกฤษ ไม่สมัครหรืออัดเสียงจริง" />
+<details><summary>การตั้งค่า</summary>
+
+<img src="docs/images/v1.1.90-settings-window-en.png" width="820" alt="การตั้งค่า" />
 
 </details>
 
----
+## ติดตั้งและใช้งาน
 
-## ทำไมต้อง OpenTypeless?
+1. เลือกไฟล์ที่มีใน Releases: Windows `.exe`/`.msi`, macOS `.dmg`, Linux `.AppImage`/`.deb`/`.rpm`
+2. Apple Silicon ใช้ `arm64`, Intel ใช้ `x86_64` ตรวจ OS ขั้นต่ำ ลายเซ็นและการรับรอง อย่าปิด Gatekeeper/SmartScreen
+3. ตั้งโมเดลและสิทธิ์แล้วทดลองพูด โหมดคัดลอกไม่พิมพ์อัตโนมัติ
 
-| | OpenTypeless | macOS Dictation | Windows Voice Typing | Whisper Desktop |
-|---|---|---|---|---|
-| ปรับแต่งข้อความด้วย AI | ✅ หลาย LLM | ❌ | ❌ | ❌ |
-| เลือกผู้ให้บริการ STT | ✅ 6+ ผู้ให้บริการ | ❌ Apple เท่านั้น | ❌ Microsoft เท่านั้น | ❌ Whisper เท่านั้น |
-| ใช้งานได้ในทุกแอป | ✅ | ✅ | ✅ | ❌ คัดลอก-วาง |
-| โหมดแปลภาษา | ✅ | ❌ | ❌ | ❌ |
-| โอเพนซอร์ส | ✅ MIT | ❌ | ❌ | ✅ |
-| ข้ามแพลตฟอร์ม | ✅ Win/Mac/Linux | ❌ Mac เท่านั้น | ❌ Windows เท่านั้น | ✅ |
-| พจนานุกรมกำหนดเอง | ✅ | ❌ | ❌ | ❌ |
-| โฮสต์เอง | ✅ BYOK | ❌ | ❌ | ✅ |
+| OS | พูด | Ask | แปลข้อความที่เลือก |
+| --- | --- | --- | --- |
+| macOS | `Fn` | `Fn+Space` | `Fn+LeftShift` |
+| Windows | `Right Alt` | `Right Alt+Space` | `Right Alt+LeftShift` |
+| Linux | `Ctrl+/` | `Ctrl+.` | ตั้งค่าได้ |
 
-## คุณสมบัติ
+Linux ขึ้นอยู่กับเดสก์ท็อป KDE/KWin Wayland ใช้ [kwtype](https://github.com/Sporif/KWtype) ส่วนสภาพแวดล้อมอื่นที่รองรับใช้ `wtype` เมื่อเครื่องมือไม่มีหรือผิดพลาด ผลลัพธ์อยู่ในคลิปบอร์ด
 
-- 🎙️ ปุ่มลัดบันทึกเสียงแบบทั่วระบบ — กดค้างเพื่อบันทึกหรือโหมดสลับ
-- 💊 วิดเจ็ตแคปซูลลอยที่อยู่ด้านบนเสมอ
-- 🗣️ ผู้ให้บริการ STT 6+ ราย: Deepgram, AssemblyAI, Whisper, Groq, GLM-ASR, SiliconFlow
-- 🤖 ปรับแต่งข้อความผ่านหลาย LLM: OpenAI, DeepSeek, Claude, Gemini, Ollama และอื่น ๆ
-- ⚡ แสดงผลแบบสตรีมมิง — ข้อความปรากฏขณะที่ LLM กำลังสร้าง
-- ⌨️ จำลองแป้นพิมพ์หรือส่งออกผ่านคลิปบอร์ด
-- 📝 ไฮไลท์ข้อความก่อนบันทึกเสียงเพื่อให้บริบทแก่ LLM
-- 🌐 โหมดแปลภาษา: พูดภาษาหนึ่ง ส่งออกเป็นอีกภาษา (20+ ภาษา)
-- 📖 พจนานุกรมกำหนดเองสำหรับคำศัพท์เฉพาะทาง
-- 🔍 ตรวจจับแอปเพื่อปรับรูปแบบ
-- 📜 ประวัติภายในเครื่องพร้อมการค้นหาแบบเต็มข้อความ
-- 🌗 ธีมมืด / สว่าง / ตามระบบ
-- 🚀 เริ่มอัตโนมัติเมื่อเข้าสู่ระบบ
+## โมเดลและ endpoint
 
-> [!TIP]
-> **การกำหนดค่าที่แนะนำเพื่อประสบการณ์ที่ดีที่สุด**
->
-> | | ผู้ให้บริการ | Model |
-> |---|---|---|
-> | 🗣️ STT | Groq | `whisper-large-v3-turbo` |
-> | 🤖 AI Polish | Google | `gemini-2.5-flash` |
->
-> การผสมผสานนี้ให้การถอดเสียงที่รวดเร็วและแม่นยำพร้อมการปรับแต่งข้อความคุณภาพสูง — และทั้งสองมีแพ็กเกจฟรีที่ใจกว้าง
+STT: Deepgram, AssemblyAI, Aliyun Qwen3 ASR, Volcengine Doubao, GLM-ASR, OpenAI Whisper, Groq Whisper, SiliconFlow และ macOS Apple Speech
 
-## ดาวน์โหลด
+LLM: OpenAI, DeepSeek, Gemini, Claude, Qwen, Moonshot, Doubao, Groq, Zhipu, SiliconFlow, OpenRouter, Ollama โดย Cloud ขึ้นกับสิทธิ์และโควตาบัญชี
+<p align="center"><img src="docs/images/provider-integrations.png" width="930" alt="OpenAI, Claude, Gemini, DeepSeek, Qwen, OpenRouter, Ollama, Deepgram, AssemblyAI, Groq, Doubao, Zhipu, SiliconFlow, OpenTypeless Cloud" /></p>
 
-ดาวน์โหลดเวอร์ชันล่าสุดสำหรับแพลตฟอร์มของคุณ:
+- STT เอง: Base URL, ID โมเดลจริง และคีย์ถ้าจำเป็น ต้องรองรับ multipart `/audio/transcriptions`
+- LLM แบบ OpenAI ใช้ `/chat/completions` Claude ที่ต่อ `api.anthropic.com` โดยตรงใช้ Anthropic Messages ส่วน OpenRouter ใช้ OpenAI-compatible
+- Speaches: `http://localhost:8000/v1`, `Systran/faster-whisper-large-v3`
+- Ollama: `http://localhost:11434/v1`, ชื่อโมเดลติดตั้งแล้ว เช่น `llama3.2`
+- ติดตั้งโมเดลและเปิดบริการก่อน `localhost` คือเครื่องที่รันแอป ดึงรายการหรือกรอก ID เองได้ บาง gateway ไม่มี `/models` การทดสอบไม่ได้รับรองทุกโมเดลและโหมด
 
-**[ดาวน์โหลดจาก Releases](https://github.com/tover0314-w/opentypeless/releases)**
+## ความเป็นส่วนตัวและค่าใช้จ่าย
 
-| แพลตฟอร์ม | ไฟล์ |
-|----------|------|
-| Windows | ตัวติดตั้ง `.msi` |
-| macOS (Apple Silicon) | `.dmg` |
-| macOS (Intel) | `.dmg` |
-| Linux | `.AppImage` / `.deb` |
+BYOK ส่งเสียง/ข้อความไปผู้ให้บริการที่เลือกหรือบริการในเครื่อง ผู้ให้บริการระยะไกลต้องใช้เน็ตและอาจมีค่าใช้จ่าย Cloud ใช้ proxy ที่จัดการไว้ การตรวจแอปอัตโนมัติไม่ส่งเอกสารทั้งหมดหรือชื่อหน้าต่างดิบ แต่ข้อความถอดเสียงและการเลือกโดยชัดเจนอาจส่งไปโมเดล
 
-## ข้อกำหนดเบื้องต้น
+คีย์ใช้ที่เก็บข้อมูลรับรอง OS ถ้ามี ประวัติและเสียงเก็บในเครื่องตามการตั้งค่า สำรอง Cloud ด้วยตนเอง ไม่รวมไฟล์เสียงและไม่ใช่ซิงก์ต่อเนื่อง เก็บสำเนาแยกก่อนคืนค่า ยังไม่มีการเรียนรู้นิสัยการเขียนอัตโนมัติ
 
-- [Node.js](https://nodejs.org/) 20+
-- [Rust](https://rustup.rs/) (stable toolchain)
-- การพึ่งพาเฉพาะแพลตฟอร์มสำหรับ Tauri: ดู [ข้อกำหนด Tauri](https://v2.tauri.app/start/prerequisites/)
+## พัฒนา
 
-## เริ่มต้นใช้งาน
-
+แนะนำ Node.js 24 (20.19+ หรือ 22.12+), Rust 1.90+ และ [Tauri dependencies](https://v2.tauri.app/start/prerequisites/) รุ่นเครื่องมือขั้นต่ำต้องทดสอบแยก
 ```bash
-# ติดตั้งการพึ่งพา
 npm install
-
-# ทำงานในโหมดพัฒนา
 npm run tauri dev
-
-# สร้างสำหรับ production
+npm test
 npm run tauri build
 ```
-
-แอปพลิเคชันที่สร้างแล้วจะอยู่ใน `src-tauri/target/release/bundle/`
-
-## การกำหนดค่า
-
-การตั้งค่าทั้งหมดสามารถเข้าถึงได้จากแผงการตั้งค่าในแอป:
-
-- **การจดจำเสียง** — เลือกผู้ให้บริการ STT และป้อน API key ของคุณ
-- **AI Polish** — เลือกผู้ให้บริการ LLM, model และ API key
-- **ทั่วไป** — ปุ่มลัด, โหมดส่งออก, ธีม, เริ่มอัตโนมัติ
-- **พจนานุกรม** — เพิ่มคำศัพท์กำหนดเองเพื่อความแม่นยำที่ดีขึ้น
-- **ฉาก** — เทมเพลต prompt สำหรับกรณีการใช้งานต่าง ๆ
-
-API key ถูกเก็บไว้ภายในเครื่องผ่าน `tauri-plugin-store` ไม่มี key ใดถูกส่งไปยังเซิร์ฟเวอร์ OpenTypeless — คำขอ STT/LLM ทั้งหมดส่งตรงไปยังผู้ให้บริการที่คุณกำหนดค่า
-
-### ตัวเลือก Cloud (Pro)
-
-OpenTypeless ยังมีการสมัครสมาชิก Pro แบบเลือกได้ที่ให้โควตา STT และ LLM ที่จัดการให้ เพื่อที่คุณไม่ต้องมี API key ของตัวเอง นี่เป็นตัวเลือกทั้งหมด — แอปทำงานได้เต็มรูปแบบด้วย key ของคุณเอง
-
-[เรียนรู้เพิ่มเติมเกี่ยวกับ Pro](https://www.opentypeless.com)
-
-### BYOK (นำ Key มาเอง) เทียบกับ Cloud
-
-| | โหมด BYOK | โหมด Cloud (Pro) |
-|---|---|---|
-| STT | API key ของคุณ (Deepgram, AssemblyAI ฯลฯ) | โควตาที่จัดการให้ (10 ชม./เดือน) |
-| LLM | API key ของคุณ (OpenAI, DeepSeek ฯลฯ) | โควตาที่จัดการให้ (~5M token/เดือน) |
-| การพึ่งพา cloud | ไม่มี — คำขอทั้งหมดส่งตรงไปยังผู้ให้บริการของคุณ | ต้องเชื่อมต่อกับ www.opentypeless.com |
-| ค่าใช้จ่าย | ชำระโดยตรงกับผู้ให้บริการ | สมัครสมาชิก $4.99/เดือน |
-
-คุณสมบัติหลักทั้งหมด — การบันทึกเสียง, การถอดเสียง, AI polish, ส่งออกแป้นพิมพ์/คลิปบอร์ด, พจนานุกรม, ประวัติ — ทำงานได้อย่างสมบูรณ์โดยไม่ต้องพึ่งเซิร์ฟเวอร์ OpenTypeless ในโหมด BYOK
-
-### โฮสต์เอง / ไม่ใช้ Cloud
-
-เพื่อใช้งาน OpenTypeless โดยไม่พึ่งพา cloud:
-
-1. เลือกผู้ให้บริการ STT และ LLM ที่ไม่ใช่ Cloud ในการตั้งค่า
-2. ป้อน API key ของคุณเอง
-3. แค่นั้นเอง — ไม่ต้องมีบัญชีหรือการเชื่อมต่ออินเทอร์เน็ตกับ www.opentypeless.com
-
-หากคุณต้องการชี้คุณสมบัติ cloud เสริมไปยัง backend ของคุณเอง ให้ตั้งค่าตัวแปรสภาพแวดล้อมเหล่านี้ก่อนสร้าง:
-
-| ตัวแปร | ค่าเริ่มต้น | คำอธิบาย |
-|---|---|---|
-| `VITE_API_BASE_URL` | `https://www.opentypeless.com` | URL ฐาน API cloud สำหรับ frontend |
-| `API_BASE_URL` | `https://www.opentypeless.com` | URL ฐาน API cloud สำหรับ Rust backend |
-
+ผลลัพธ์: `src-tauri/target/release/bundle/` ใช้ backend เอง:
 ```bash
-# ตัวอย่าง: สร้างด้วย backend กำหนดเอง
 VITE_API_BASE_URL=https://my-server.example.com API_BASE_URL=https://my-server.example.com npm run tauri build
 ```
+React/TypeScript → Tauri/Rust → STT → LLM ตามเลือก → คีย์บอร์ด/คลิปบอร์ด ประวัติ/พจนานุกรมใน SQLite ดู [CONTRIBUTING.md](CONTRIBUTING.md)
 
-## สถาปัตยกรรม
+## ช่วยเหลือและชุมชน
 
-**ไปป์ไลน์การไหลของข้อมูล:**
+ตรวจสิทธิ์และคีย์ลัดชนกัน รวมถึง URL, ID, คีย์และโควตา ใช้คัดลอกขณะตรวจปัญหาพิมพ์ Offline ต้องติดตั้งและเปิด STT/LLM ในเครื่อง Ollama ไม่ใช่เซิร์ฟเวอร์ Whisper
 
+[Issue](https://github.com/tover0314-w/opentypeless/issues/new/choose) ให้ OS รุ่น ขั้นตอนและข้อผิดพลาด ไม่ส่งคีย์ ลิงก์เข้าสู่ระบบ เสียงหรือแชตส่วนตัว แผนงานมีเรียนรู้ความชอบ ซิงก์ตามเลือก และทดสอบแพลตฟอร์ม/อัปเดตเพิ่ม
+[Discord](https://discord.gg/V6rRpJ4RGD) · [Discussions](https://github.com/tover0314-w/opentypeless/discussions) · [SECURITY.md](SECURITY.md) · [VISION.md](VISION.md)
+
+## รายละเอียดการตั้งค่าและใช้งาน
+
+Cloud ขึ้นกับสิทธิ์และโควตาบัญชี Pro และ Lifetime Starter เป็นแผนตามเลือก BYOK จ่ายผู้ให้บริการโดยตรง ส่วนโมเดลในเครื่องจัดการเอง หน้าโมเดลแยก STT/LLM การปรับแต่งกำหนดรูปแบบข้อความ และการตั้งค่าควบคุมเสียงกับเอาต์พุต
+
+- คัดลอกอย่างเดียว วาง ป้อนด้วยคีย์บอร์ดที่รองรับ และ Windows SendInput เป็นคนละวิธี คัดลอกอย่างเดียวไม่ใช่ข้อผิดพลาด ใช้ข้อความเลือกเมื่อเปิดตัวเลือกชัดเจนเท่านั้น
+- macOS ต้องให้สิทธิ์ไมโครโฟนและการทำงานกับระบบ การบันทึกที่ไม่ได้พูดต่างจากเชื่อมต่อบริการล้มเหลว
+- คำสั่งฉากกับประเภทแอปแยกกัน ทดสอบคำสั่งด้วยโมเดล ตัวอย่างอ้างอิงไม่ใช่ผลทดสอบ การทดสอบไม่ป้อนข้อความและอาจมีค่าใช้จ่าย
+- พจนานุกรมเก็บชื่อและศัพท์ กฎแทนที่แก้ข้อผิดพลาดซ้ำ การลบประวัติและระยะเก็บมีผลต่อเสียงที่บันทึกด้วย การคืนค่าอาจแทนข้อมูลเดิม จึงควรมีสำเนาแยก
+- ปรับธีม เริ่มอัตโนมัติ ทำงานพื้นหลัง และจำกัดการบันทึกได้ การรับรองแพ็กเกจทดสอบไม่ได้ยืนยันว่าติดตั้งอัปเดตสำเร็จ
+
+เปลี่ยนชื่อไฟล์ Linux ให้ตรงกับที่ดาวน์โหลด:
+```bash
+sudo apt install ./OpenTypeless_x.x.x_amd64.deb
+chmod +x OpenTypeless_x.x.x_amd64.AppImage
+./OpenTypeless_x.x.x_amd64.AppImage
 ```
-ไมโครโฟน → จับเสียง → ผู้ให้บริการ STT → ข้อความดิบ → LLM Polish → ส่งออกแป้นพิมพ์/คลิปบอร์ด
+ตรวจปัญหาเริ่มต้น NVIDIA/Wayland:
+```bash
+WEBKIT_DISABLE_DMABUF_RENDERER=1 ./OpenTypeless
 ```
+KDE/KWin ใช้ kwtype สภาพแวดล้อมอื่นที่รองรับใช้ wtype เมื่อขาดสิทธิ์หรือไม่รองรับ ไม่รับประกันการพิมพ์ตรง [ฉบับอังกฤษ](README.md) มีรายละเอียดเทคนิค ภาพไม่ได้ยืนยันทุกโหมด
 
-```
-src/                  # React frontend (TypeScript)
-├── components/       # คอมโพเนนต์ UI (การตั้งค่า, ประวัติ, Capsule ฯลฯ)
-├── hooks/            # React hooks (การบันทึก, ธีม, เหตุการณ์ Tauri)
-├── lib/              # ยูทิลิตี้ (API client, router, ค่าคงที่)
-└── stores/           # การจัดการสถานะ Zustand
+## ใบอนุญาต
 
-src-tauri/src/        # Rust backend
-├── audio/            # จับเสียงผ่าน cpal
-├── stt/              # ผู้ให้บริการ STT (Deepgram, AssemblyAI, รองรับ Whisper, Cloud)
-├── llm/              # ผู้ให้บริการ LLM (รองรับ OpenAI, Cloud)
-├── output/           # ส่งออกข้อความ (จำลองแป้นพิมพ์, วางคลิปบอร์ด)
-├── storage/          # กำหนดค่า (tauri-plugin-store) + ประวัติ/พจนานุกรม (SQLite)
-├── app_detector/     # ตรวจจับแอปพลิเคชันที่ใช้งานอยู่
-├── pipeline.rs       # การประสานงาน บันทึก → STT → LLM → ส่งออก
-└── lib.rs            # ตั้งค่าแอป Tauri, คำสั่ง, การจัดการปุ่มลัด
-```
-
-## แผนงาน
-
-- [ ] ระบบปลั๊กอินสำหรับการผสานรวม STT/LLM กำหนดเอง
-- [ ] ปรับปรุงความแม่นยำ STT หลายภาษาและรองรับสำเนียง
-- [ ] คำสั่งเสียง (เช่น "ลบประโยคสุดท้าย")
-- [ ] ปรับแต่งการผสมปุ่มลัด
-- [ ] ปรับปรุงประสบการณ์การเริ่มต้นใช้งาน
-- [ ] แอปคู่หูบนมือถือ
-
-## คำถามที่พบบ่อย
-
-**เสียงของฉันถูกส่งไปยัง cloud หรือไม่?**
-ในโหมด BYOK เสียงจะส่งตรงไปยังผู้ให้บริการ STT ที่คุณเลือก (เช่น Groq, Deepgram) ไม่มีข้อมูลใดผ่านเซิร์ฟเวอร์ OpenTypeless ในโหมด Cloud (Pro) เสียงจะถูกส่งไปยัง proxy ที่จัดการให้สำหรับการถอดเสียง
-
-**ฉันสามารถใช้งานออฟไลน์ได้หรือไม่?**
-ด้วยผู้ให้บริการ STT ภายในเครื่อง (Whisper ผ่าน Ollama) และ LLM ภายในเครื่อง (Ollama) แอปทำงานได้ออฟไลน์ทั้งหมด ไม่ต้องเชื่อมต่ออินเทอร์เน็ต
-
-**รองรับภาษาอะไรบ้าง?**
-STT รองรับ 99+ ภาษา ขึ้นอยู่กับผู้ให้บริการ AI polish และการแปลรองรับ 20+ ภาษาเป้าหมาย
-
-**แอปนี้ฟรีหรือไม่?**
-ใช่ แอปทำงานได้เต็มรูปแบบด้วย API key ของคุณเอง (BYOK) การสมัครสมาชิก Cloud Pro ($4.99/เดือน) เป็นตัวเลือกเสริม
-
-## ชุมชน
-
-- 💬 [Discord](https://discord.gg/V6rRpJ4RGD) — แชท, รับความช่วยเหลือ, แบ่งปันความคิดเห็น
-- 🗣️ [GitHub Discussions](https://github.com/tover0314-w/opentypeless/discussions) — เสนอคุณสมบัติ, ถาม-ตอบ
-- 🐛 [Issue Tracker](https://github.com/tover0314-w/opentypeless/issues) — รายงานบั๊กและคำร้องขอคุณสมบัติ
-- 📖 [คู่มือการมีส่วนร่วม](CONTRIBUTING.md) — การตั้งค่าสำหรับพัฒนาและแนวทาง
-- 🔒 [นโยบายความปลอดภัย](SECURITY.md) — รายงานช่องโหว่อย่างรับผิดชอบ
-- 🧭 [วิสัยทัศน์](VISION.md) — หลักการโครงการและทิศทางแผนงาน
-
-## การมีส่วนร่วม
-
-ยินดีต้อนรับทุกการมีส่วนร่วม! ดู [CONTRIBUTING.md](CONTRIBUTING.md) สำหรับการตั้งค่าสำหรับพัฒนาและแนวทาง
-
-กำลังหาจุดเริ่มต้น? ดู issue ที่ติดป้าย [`good first issue`](https://github.com/tover0314-w/opentypeless/labels/good%20first%20issue)
-
-## ประวัติ Star
-
-<a href="https://star-history.com/#tover0314-w/opentypeless&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=tover0314-w/opentypeless&type=Date&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=tover0314-w/opentypeless&type=Date" />
-    <img alt="แผนภูมิประวัติ Star" src="https://api.star-history.com/svg?repos=tover0314-w/opentypeless&type=Date" />
-  </picture>
-</a>
-
-## สร้างด้วย Claude Code
-
-โครงการทั้งหมดนี้สร้างขึ้นภายในวันเดียวโดยใช้ [Claude Code](https://claude.com/claude-code) — ตั้งแต่การออกแบบสถาปัตยกรรมจนถึงการพัฒนาเต็มรูปแบบ รวมถึง Tauri backend, React frontend, CI/CD pipeline และ README นี้
-
-## สัญญาอนุญาต
-
-[MIT](LICENSE)
+[MIT](LICENSE) ดู [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) และ [แหล่งภาพ](docs/provider-icon-sources.md) โลโก้ไม่ได้หมายถึงพันธมิตรหรือการรับรอง

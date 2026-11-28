@@ -1,269 +1,127 @@
-<p align="center">
-  <a href="README.md">English</a> | <a href="README_zh.md">中文</a> | <a href="README_ja.md">日本語</a> | <a href="README_ko.md">한국어</a> | <a href="README_es.md">Español</a> | <a href="README_fr.md">Français</a> | <a href="README_de.md">Deutsch</a> | <a href="README_pt.md">Português</a> | <a href="README_ru.md">Русский</a> | <a href="README_ar.md">العربية</a> | <a href="README_hi.md">हिन्दी</a> | <a href="README_it.md">Italiano</a> | <strong>Türkçe</strong> | <a href="README_vi.md">Tiếng Việt</a> | <a href="README_th.md">ภาษาไทย</a> | <a href="README_id.md">Bahasa Indonesia</a> | <a href="README_pl.md">Polski</a> | <a href="README_nl.md">Nederlands</a>
-</p>
-
-<p align="center">
-  <img src="src-tauri/icons/128x128@2x.png" width="128" height="128" alt="OpenTypeless Logo" />
-</p>
-
+<p align="center"><a href="README.md">English</a> · <a href="README_zh.md">中文</a> · <a href="README_ja.md">日本語</a> · <a href="README_ko.md">한국어</a> · <a href="README_fr.md">Français</a> · <a href="README_de.md">Deutsch</a> · <a href="README_es.md">Español</a> · <a href="README_pt.md">Português</a> · <a href="README_ru.md">Русский</a> · <a href="README_it.md">Italiano</a> · <a href="README_ar.md">العربية</a> · <a href="README_hi.md">हिन्दी</a> · <strong>Türkçe</strong> · <a href="README_vi.md">Tiếng Việt</a> · <a href="README_th.md">ภาษาไทย</a> · <a href="README_id.md">Bahasa Indonesia</a> · <a href="README_pl.md">Polski</a> · <a href="README_nl.md">Nederlands</a></p>
+<p align="center"><img src="src-tauri/icons/128x128@2x.png" width="128" alt="OpenTypeless logosu" /></p>
 <h1 align="center">OpenTypeless</h1>
+<p align="center">macOS, Windows ve Linux için açık kaynak sesli giriş. Konuşarak yazın, seçili metni düzenleyin veya çevirin ve kısa sorular sorun.</p>
+<p align="center"><a href="https://github.com/tover0314-w/opentypeless/releases">İndir</a> · <a href="CONTRIBUTING.md">Katkıda bulun</a></p>
+<p align="center"><img src="docs/images/voice-flow-demo.gif" width="760" alt="Ses iş akışı gösterimi" /></p>
+<p align="center"><img src="docs/images/v1.1.90-home-window-en.png" width="860" alt="İngilizce ana ekran" /></p>
 
-<p align="center">
-  Masaüstü için açık kaynaklı yapay zeka sesli giriş. Doğal konuşun, herhangi bir uygulamada cilalı metin elde edin.
-</p>
+## 1.1.90 geliştirme sürümü
 
-<p align="center">
-  E-posta yazıyor, kodlıyor, sohbet ediyor veya not alıyor olun — sadece bir kısayol tuşuna basın,<br/>
-  düşüncelerinizi söyleyin, OpenTypeless sözlerinizi yapay zeka ile yazıya döker ve cilalandırır,<br/>
-  ardından kullandığınız uygulamaya doğrudan yazar.
-</p>
+Bu içerik yayımlanmış kararlı sürümü değil, geliştirme sürümünü anlatır. Kurulum dosyaları ve platform notları Releases bölümündedir. Uygulamanın on arayüz dili arasında Türkçe henüz yoktur; bu belgede İngilizce ekranlar kullanılır. Ekranlar yalıtılmış tarayıcı önizlemeleridir, özgün gösterim daha eski bir düzen içerir.
 
-<p align="center">
-  <a href="https://github.com/tover0314-w/opentypeless/actions/workflows/ci.yml"><img src="https://github.com/tover0314-w/opentypeless/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/tover0314-w/opentypeless/releases"><img src="https://img.shields.io/github/v/release/tover0314-w/opentypeless?color=2ABBA7" alt="Sürüm" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/tover0314-w/opentypeless" alt="Lisans" /></a>
-  <a href="https://github.com/tover0314-w/opentypeless/stargazers"><img src="https://img.shields.io/github/stars/tover0314-w/opentypeless?style=social" alt="Yıldızlar" /></a>
-  <a href="https://discord.gg/V6rRpJ4RGD"><img src="https://img.shields.io/badge/Discord-Join%20us-5865F2?logo=discord&logoColor=white" alt="Discord" /></a>
-</p>
-
-<p align="center">
-  <img src="docs/images/v1.1.49-app-context-showcase.jpg" width="820" alt="Gmail, Slack, Google Docs, Cursor, Zendesk ve LinkedIn'e uyarlanan OpenTypeless sesli girişi" />
-</p>
-
-<p align="center">
-  <img src="docs/images/voice-flow-demo.gif" width="720" alt="OpenTypeless Demo" />
-</p>
-
-## Öne çıkan özellikler
-
-- **Uygulamaya duyarlı yazma** etkin uygulamayı yerel olarak algılar ve e-posta, sohbet, belge, sorun takip sistemi, geliştirme aracı ve diğer ortamlara göre yapı ile tonu uyarlar.
-- **Sesli niyet yönlendirme** dikte, seçili metni düzenleme, çeviri, Ask Anything ve desteklenen sesli işlemleri İngilizce, Basitleştirilmiş Çince ve Geleneksel Çince dillerinde ayırt eder.
-- **Her iş akışı için birden fazla kısayol** Dikte, Ask Anything ve Çeviri için birden çok tuş birleşimi eklemenizi ve sıralamanızı sağlar.
-- **Değiştirilebilir çeviri hedefleri** tek bir çıktı diline bağlı kalmadan sık kullandığınız diller arasında hızla geçiş yapmanızı sağlar.
-- **Geliştirilmiş yerel sözlük** düzeltme kuralları ile sözlük içe ve dışa aktarma desteği ekler.
-- **Uygulama başına stil eşlemeleri** bir uygulama farklı bir yazım tarzı gerektirdiğinde yerleşik kategoriyi geçersiz kılmanıza imkân verir.
-
-Uygulama algılama, eşlemeler, sözlük ve düzeltme kuralları yerel olarak saklanır. Uygulamaya duyarlı düzenleme, yapılandırılmış LLM yoluna yalnızca dahili uygulama kategorisini ve onaylanmış stil meta verilerini gönderir; ham pencere başlıkları ve belge içerikleri bağlam olarak gönderilmez veya geçmişe kaydedilmez.
-
-| Uygulamaya duyarlı AI düzenleme | Yerel sözlük ve düzeltmeler |
-| --- | --- |
-| <img src="docs/images/v1.1.49-app-aware-polish.jpg" width="420" alt="OpenTypeless v1.1.49 uygulamaya duyarlı AI düzenleme" /> | <img src="docs/images/v1.1.49-dictionary.jpg" width="420" alt="OpenTypeless v1.1.49 yerel sözlük ve düzeltmeler" /> |
-
-<details>
-<summary>Daha fazla ekran görüntüsü</summary>
-
-<p align="center">
-  <img src="docs/images/app-main-light.png" width="720" alt="OpenTypeless Ana Pencere" />
-</p>
-
-| Ayarlar | Geçmiş |
-|---|---|
-| <img src="docs/images/app-settings.png" width="360" /> | <img src="docs/images/app-history.png" width="360" /> |
-
-</details>
-
----
-
-## Neden OpenTypeless?
-
-| | OpenTypeless | macOS Dikte | Windows Sesli Yazma | Whisper Desktop |
-|---|---|---|---|---|
-| Yapay zeka metin cilalama | ✅ Çoklu LLM | ❌ | ❌ | ❌ |
-| STT sağlayıcı seçimi | ✅ 6+ sağlayıcı | ❌ Sadece Apple | ❌ Sadece Microsoft | ❌ Sadece Whisper |
-| Her uygulamada çalışır | ✅ | ✅ | ✅ | ❌ Kopyala-yapıştır |
-| Çeviri modu | ✅ | ❌ | ❌ | ❌ |
-| Açık kaynak | ✅ MIT | ❌ | ❌ | ✅ |
-| Çapraz platform | ✅ Win/Mac/Linux | ❌ Sadece Mac | ❌ Sadece Windows | ✅ |
-| Özel sözlük | ✅ | ❌ | ❌ | ❌ |
-| Kendi sunucusunda barındırma | ✅ BYOK | ❌ | ❌ | ✅ |
+- Temizleme, ton, yapı ve uygulamaya özel yönergeler için kişiselleştirme; örnekler ve seçilen modelle denemeler.
+- Ana ekran, modeller, geçmiş, kişiselleştirme ve sözlük sayfaları.
+- Ortalanmış giriş, açık e-posta/parola alanları ve tarayıcı kaydına doğrudan bağlantı.
+- Kısayol değiştirme, Esc ile Ask kapatma ve kayıt iptali düzeltmeleri.
+- Yeni ayarlar yalnızca kopyalar (`clipboardCopyOnly`); doğrudan yazma isteğe bağlıdır.
+- Tercihlerin elle bulut yedeği, sınırlı indirmeler, arşiv ve sürüme bağlı imza denetimleri, Linux GLib güvenlik düzeltmesi.
 
 ## Özellikler
 
-- 🎙️ Global kısayol tuşu — basılı tut veya aç/kapat modu
-- 💊 Her zaman üstte kalan yüzen kapsül widget
-- 🗣️ 6+ STT sağlayıcı: Deepgram, AssemblyAI, Whisper, Groq, GLM-ASR, SiliconFlow
-- 🤖 Çoklu LLM ile metin cilalama: OpenAI, DeepSeek, Claude, Gemini, Ollama ve daha fazlası
-- ⚡ Akışlı çıktı — metin LLM üretirken görünür
-- ⌨️ Klavye simülasyonu veya pano çıktısı
-- 📝 Kayıttan önce metin seçerek LLM'ye bağlam sağlayın
-- 🌐 Çeviri modu: bir dilde konuşun, başka bir dilde çıktı alın (20+ dil)
-- 📖 Alan-özel terimler için özel sözlük
-- 🔍 Uygulama algılama ile biçimlendirme uyarlama
-- 📜 Tam metin aramalı yerel geçmiş
-- 🌗 Koyu / açık / sistem teması
-- 🚀 Oturum açmada otomatik başlatma
+| Özellik | Kullanım |
+| --- | --- |
+| Dikte ve düzenleme | Sesi metne çevirin, isteğe bağlı modelle düzenleyin, kopyalayın veya desteklenen giriş yolunu kullanın. |
+| Çeviri ve seçim | Hedef dili seçin; açıkça seçilmiş metni yeniden yazma, özetleme, düzeltme ve çeviri için sesli yönerge verin. Bağlam ayarı ve izin gerekir. |
+| Ask Anything | Tek sesli soru, küçük yanıt kartı. Geçmiş açıksa sorular ve yanıtlar yerel kaydedilir. |
+| Sahne ve kişiselleştirme | E-posta, sohbet, belge, proje, geliştirme, istem/kod, destek ve sosyal yazım yönergeleri; örnek, deneme ve sıfırlama. |
+| Geçmiş ve sözlük | Arama, saklama süresi, desteklenen yeniden transkripsiyon, terimler ve düzeltmeler, düzenleme ve içe/dışa aktarma. |
 
-> [!TIP]
-> **En İyi Deneyim İçin Önerilen Yapılandırma**
->
-> | | Sağlayıcı | Model |
-> |---|---|---|
-> | 🗣️ STT | Groq | `whisper-large-v3-turbo` |
-> | 🤖 AI Cilalama | Google | `gemini-2.5-flash` |
->
-> Bu kombinasyon hızlı, doğru transkripsiyon ve yüksek kaliteli metin cilalama sunar — ve her ikisi de cömert ücretsiz katmanlar sunar.
+<img src="docs/images/v1.1.90-ask-window-en.png" width="744" alt="Örnek metinli Ask kartı; gerçek model yanıtı değildir" />
+<img src="docs/images/v1.1.90-personalization-window-en.png" width="820" alt="Kişiselleştirme" />
+<img src="docs/images/v1.1.90-models-window-en.png" width="820" alt="Modeller" />
 
-## İndirme
+| Geçmiş | Sözlük |
+| --- | --- |
+| <img src="docs/images/v1.1.90-history-window-en.png" width="420" alt="Boş geçmiş" /> | <img src="docs/images/v1.1.90-dictionary-window-en.png" width="420" alt="Sözlük" /> |
 
-Platformunuz için en son sürümü indirin:
+### Hesap ve ilk adımlar
 
-**[Releases'dan İndirin](https://github.com/tover0314-w/opentypeless/releases)**
+E-posta girişi uygulamada yapılır. Kayıt ve insan doğrulaması tarayıcıda tamamlanıp uygulamaya döner; Google/GitHub da tarayıcı yetkilendirmesi kullanır. BYOK ses işlemesi OpenTypeless hesabı gerektirmez. Mikrofon, kısayollar, dil, çıktı, görünüm ve açılış ayarlanabilir.
+<img src="docs/images/v1.1.90-onboarding-steps-en.gif" width="800" alt="İngilizce kurulum adımları; gerçek kayıt veya hesap oluşturulmaz" />
+<details><summary>Ayarlar</summary>
 
-| Platform | Dosya |
-|----------|-------|
-| Windows | `.msi` yükleyici |
-| macOS (Apple Silicon) | `.dmg` |
-| macOS (Intel) | `.dmg` |
-| Linux | `.AppImage` / `.deb` |
+<img src="docs/images/v1.1.90-settings-window-en.png" width="820" alt="Ayarlar" />
 
-## Ön Koşullar
+</details>
 
-- [Node.js](https://nodejs.org/) 20+
-- [Rust](https://rustup.rs/) (stable araç zinciri)
-- Tauri için platforma özgü bağımlılıklar: bkz. [Tauri Ön Koşulları](https://v2.tauri.app/start/prerequisites/)
+## Kurulum ve kullanım
 
-## Başlarken
+1. Releases içindeki mevcut Windows `.exe`/`.msi`, macOS `.dmg`, Linux `.AppImage`/`.deb`/`.rpm` dosyasını seçin.
+2. Apple Silicon: `arm64`, Intel: `x86_64`. Mimariyi, en düşük OS sürümünü, imza ve noter onayını kontrol edin; Gatekeeper/SmartScreen'i kapatmayın.
+3. Modelleri ve izinleri ayarlayıp dikteyi deneyin. Yalnızca kopyalama otomatik yazmaz.
 
+| OS | Dikte | Ask | Seçimi çevir |
+| --- | --- | --- | --- |
+| macOS | `Fn` | `Fn+Space` | `Fn+LeftShift` |
+| Windows | `Right Alt` | `Right Alt+Space` | `Right Alt+LeftShift` |
+| Linux | `Ctrl+/` | `Ctrl+.` | Ayarlanabilir |
+
+Linux masaüstüne bağlıdır. KDE/KWin Wayland [kwtype](https://github.com/Sporif/KWtype), diğer desteklenen ortamlar `wtype` kullanır. Araç eksikse veya başarısızsa sonuç panoda kalır.
+
+## Modeller ve özel uç noktalar
+
+STT: Deepgram, AssemblyAI, Aliyun Qwen3 ASR, Volcengine Doubao, GLM-ASR, OpenAI Whisper, Groq Whisper, SiliconFlow ve macOS Apple Speech.
+
+LLM: OpenAI, DeepSeek, Gemini, Claude, Qwen, Moonshot, Doubao, Groq, Zhipu, SiliconFlow, OpenRouter, Ollama. Cloud erişimi hesap ve kotaya bağlıdır.
+<p align="center"><img src="docs/images/provider-integrations.png" width="930" alt="OpenAI, Claude, Gemini, DeepSeek, Qwen, OpenRouter, Ollama, Deepgram, AssemblyAI, Groq, Doubao, Zhipu, SiliconFlow, OpenTypeless Cloud" /></p>
+
+- Özel STT: Base URL, gerçek model ID ve gerekirse anahtar; `/audio/transcriptions` multipart protokolü.
+- OpenAI uyumlu LLM: `/chat/completions`. `api.anthropic.com` üzerindeki doğrudan Claude, Anthropic Messages; OpenRouter, OpenAI uyumlu protokol kullanır.
+- Speaches: `http://localhost:8000/v1`, `Systran/faster-whisper-large-v3`.
+- Ollama: `http://localhost:11434/v1`, kurulu model adı, örneğin `llama3.2`.
+- Önce modeli kurun ve hizmeti çalıştırın. `localhost` uygulamanın bilgisayarıdır. Liste veya elle ID kullanılabilir; bazı ağ geçitlerinde `/models` yoktur. Bağlantı testi tüm modelleri ve modları garanti etmez.
+
+## Gizlilik ve maliyet
+
+BYOK ses/metni seçilen sağlayıcı veya yerel sunucuya yollar; uzak hizmetler İnternet ve ücret gerektirebilir. Cloud yönetilen vekil kullanır. Otomatik sınıflandırma tüm belgeleri veya ham pencere başlıklarını göndermez, ancak transkript ve açık seçim modele gönderilebilir.
+
+Anahtarlar mümkünse OS kimlik kasasında tutulur. Geçmiş ve ses ayarlara göre yereldir. Bulut yedeği elle yapılır, ses dosyaları içermez ve sürekli eşitleme değildir. Geri yüklemeden önce bağımsız kopya saklayın. Otomatik ifade alışkanlığı öğrenimi henüz yoktur.
+
+## Geliştirme
+
+Node.js 24 önerilir (20.19+ veya 22.12+), Rust 1.90+ ve [Tauri bağımlılıkları](https://v2.tauri.app/start/prerequisites/). En düşük araç sürümü ayrı doğrulanmalıdır.
 ```bash
-# Bağımlılıkları yükle
 npm install
-
-# Geliştirme modunda çalıştır
 npm run tauri dev
-
-# Üretim için derle
+npm test
 npm run tauri build
 ```
-
-Derlenen uygulama `src-tauri/target/release/bundle/` dizininde olacaktır.
-
-## Yapılandırma
-
-Tüm ayarlara uygulama içi Ayarlar panelinden erişilebilir:
-
-- **Konuşma Tanıma** — STT sağlayıcıyı seçin ve API anahtarınızı girin
-- **AI Cilalama** — LLM sağlayıcı, model ve API anahtarı seçin
-- **Genel** — kısayol tuşu, çıktı modu, tema, otomatik başlatma
-- **Sözlük** — daha iyi transkripsiyon doğruluğu için özel terimler ekleyin
-- **Sahneler** — farklı kullanım durumları için prompt şablonları
-
-API anahtarları `tauri-plugin-store` aracılığıyla yerel olarak saklanır. Hiçbir anahtar OpenTypeless sunucularına gönderilmez — tüm STT/LLM istekleri doğrudan yapılandırdığınız sağlayıcıya gider.
-
-### Cloud (Pro) Seçeneği
-
-OpenTypeless ayrıca kendi API anahtarlarınıza ihtiyaç duymamanız için yönetilen STT ve LLM kotası sağlayan isteğe bağlı bir Pro aboneliği sunar. Bu tamamen isteğe bağlıdır — uygulama kendi anahtarlarınızla tam işlevseldir.
-
-[Pro hakkında daha fazla bilgi](https://www.opentypeless.com)
-
-### BYOK (Kendi Anahtarını Getir) vs Cloud
-
-| | BYOK Modu | Cloud (Pro) Modu |
-|---|---|---|
-| STT | Kendi API anahtarınız (Deepgram, AssemblyAI, vb.) | Yönetilen kota (10 saat/ay) |
-| LLM | Kendi API anahtarınız (OpenAI, DeepSeek, vb.) | Yönetilen kota (~5M token/ay) |
-| Bulut bağımlılığı | Yok — tüm istekler doğrudan sağlayıcınıza gider | www.opentypeless.com bağlantısı gerekir |
-| Maliyet | Sağlayıcınıza doğrudan ödeyin | $4,99/ay abonelik |
-
-Tüm temel özellikler — kayıt, transkripsiyon, AI cilalama, klavye/pano çıktısı, sözlük, geçmiş — BYOK modunda OpenTypeless sunucularından tamamen bağımsız çalışır.
-
-### Kendi Sunucunda Barındırma / Bulutsuz
-
-OpenTypeless'ı bulut bağımlılığı olmadan çalıştırmak için:
-
-1. Ayarlarda Cloud olmayan herhangi bir STT ve LLM sağlayıcı seçin
-2. Kendi API anahtarlarınızı girin
-3. Bu kadar — www.opentypeless.com'a hesap veya internet bağlantısı gerekmez
-
-İsteğe bağlı bulut özelliklerini kendi arka ucunuza yönlendirmek istiyorsanız, derlemeden önce bu ortam değişkenlerini ayarlayın:
-
-| Değişken | Varsayılan | Açıklama |
-|---|---|---|
-| `VITE_API_BASE_URL` | `https://www.opentypeless.com` | Ön uç bulut API temel URL'si |
-| `API_BASE_URL` | `https://www.opentypeless.com` | Rust arka uç bulut API temel URL'si |
-
+Çıktı: `src-tauri/target/release/bundle/`. Kendi backend'iniz:
 ```bash
-# Örnek: özel arka uçla derleme
 VITE_API_BASE_URL=https://my-server.example.com API_BASE_URL=https://my-server.example.com npm run tauri build
 ```
+React/TypeScript → Tauri/Rust → STT → isteğe bağlı LLM → klavye/pano; SQLite geçmiş/sözlük. [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Mimari
+## Yardım ve topluluk
 
-**Veri Akışı Pipeline:**
+İzin ve kısayol çatışmalarını, model URL/ID/anahtar/kotasını kontrol edin. Giriş hatasını yalnızca kopyalama ile ayırın. Çevrimdışı işleme yerel STT/LLM kurulumu gerektirir; Ollama bir Whisper sunucusu değildir.
 
+[Issue](https://github.com/tover0314-w/opentypeless/issues/new/choose) için OS, sürüm, adımlar ve hatayı paylaşın; anahtar, giriş bağlantısı, özel kayıt veya konuşma göndermeyin. Tercih öğrenimi, isteğe bağlı eşitleme ve platform/güncelleme doğrulaması planlanmaktadır.
+[Discord](https://discord.gg/V6rRpJ4RGD) · [Discussions](https://github.com/tover0314-w/opentypeless/discussions) · [SECURITY.md](SECURITY.md) · [VISION.md](VISION.md)
+
+## Ayarlar ve kullanım ayrıntıları
+
+Cloud hesap hakları ve kotaya bağlıdır; Pro ve Lifetime Starter isteğe bağlıdır. BYOK sağlayıcıya doğrudan ödeme, yerel modeller ayrı yönetim gerektirir. Modeller STT/LLM'yi, kişiselleştirme ifadeyi, ayarlar kayıt ve çıktıyı yönetir.
+
+- Yalnızca kopyala, yapıştır, desteklenen klavye girişi ve Windows SendInput farklıdır. Kopyalama hata değildir. Seçili metin yalnız açıkça etkinleştirildiğinde kullanılır.
+- macOS'ta mikrofon ve sistem etkileşim izinleri gerekir. Konuşmasız kayıt bağlantı hatasıyla aynı değildir.
+- Sahne yönergeleri ve uygulama sınıfı ayrıdır. Değişikliği modelle deneyin; referans örnekleri test sonucu değildir. Test diğer uygulamalara yazmaz ve sağlayıcı ücreti olabilir.
+- Sözlük ad ve terimleri, kurallar tekrarlanan yanlışları tutar. Geçmiş silme/saklama kayıt sesini de etkiler. Geri yükleme veriyi değiştirebilir: ayrı kopya saklayın.
+- Tema, otomatik açılış, arka planda çalışma ve kayıt sınırı ayarlanabilir. Test paketinin noter onayı başarılı güncelleme kurulumu anlamına gelmez.
+
+Linux dosya adlarını indirdiğiniz dosyayla değiştirin:
+```bash
+sudo apt install ./OpenTypeless_x.x.x_amd64.deb
+chmod +x OpenTypeless_x.x.x_amd64.AppImage
+./OpenTypeless_x.x.x_amd64.AppImage
 ```
-Mikrofon → Ses Yakalama → STT Sağlayıcı → Ham Transkript → LLM Cilalama → Klavye/Pano Çıktısı
+NVIDIA/Wayland açılışını incelemek için:
+```bash
+WEBKIT_DISABLE_DMABUF_RENDERER=1 ./OpenTypeless
 ```
-
-```
-src/                  # React ön uç (TypeScript)
-├── components/       # UI bileşenleri (Ayarlar, Geçmiş, Kapsül, vb.)
-├── hooks/            # React hook'ları (kayıt, tema, Tauri olayları)
-├── lib/              # Yardımcı araçlar (API istemcisi, yönlendirici, sabitler)
-└── stores/           # Zustand durum yönetimi
-
-src-tauri/src/        # Rust arka uç
-├── audio/            # cpal ile ses yakalama
-├── stt/              # STT sağlayıcılar (Deepgram, AssemblyAI, Whisper uyumlu, Cloud)
-├── llm/              # LLM sağlayıcılar (OpenAI uyumlu, Cloud)
-├── output/           # Metin çıktısı (klavye simülasyonu, pano yapıştırma)
-├── storage/          # Yapılandırma (tauri-plugin-store) + geçmiş/sözlük (SQLite)
-├── app_detector/     # Bağlam için aktif uygulama algılama
-├── pipeline.rs       # Kayıt → STT → LLM → Çıktı orkestrasyonu
-└── lib.rs            # Tauri uygulama kurulumu, komutlar, kısayol tuşu işleme
-```
-
-## Yol Haritası
-
-- [ ] Özel STT/LLM entegrasyonları için eklenti sistemi
-- [ ] Geliştirilmiş çok dilli STT doğruluğu ve lehçe desteği
-- [ ] Sesli komutlar
-- [ ] Özelleştirilebilir kısayol tuşu kombinasyonları
-- [ ] Geliştirilmiş tanıtım deneyimi
-- [ ] Mobil yardımcı uygulama
-
-## SSS
-
-**Sesim buluta gönderiliyor mu?**
-BYOK modunda, ses doğrudan seçtiğiniz STT sağlayıcıya gider (ör. Groq, Deepgram). OpenTypeless sunucularından hiçbir şey geçmez. Cloud (Pro) modunda, ses transkripsiyon için yönetilen proxy'mize gönderilir.
-
-**Çevrimdışı kullanabilir miyim?**
-Yerel bir STT sağlayıcı (Ollama üzerinden Whisper) ve yerel bir LLM (Ollama) ile uygulama tamamen çevrimdışı çalışır. İnternet bağlantısı gerekmez.
-
-**Hangi diller destekleniyor?**
-STT, sağlayıcıya bağlı olarak 99+ dili destekler. AI cilalama ve çeviri 20+ hedef dili destekler.
-
-**Uygulama ücretsiz mi?**
-Evet. Uygulama kendi API anahtarlarınızla (BYOK) tam işlevseldir. Cloud Pro aboneliği ($4,99/ay) isteğe bağlıdır.
-
-## Topluluk
-
-- 💬 [Discord](https://discord.gg/V6rRpJ4RGD) — Sohbet, yardım, geri bildirim
-- 🗣️ [GitHub Discussions](https://github.com/tover0314-w/opentypeless/discussions) — Özellik önerileri, soru-cevap
-- 🐛 [Issue Tracker](https://github.com/tover0314-w/opentypeless/issues) — Hata raporları ve özellik istekleri
-- 📖 [Katkı Rehberi](CONTRIBUTING.md) — Geliştirme kurulumu ve kurallar
-- 🔒 [Güvenlik Politikası](SECURITY.md) — Güvenlik açıklarını sorumlu bir şekilde bildirin
-- 🧭 [Vizyon](VISION.md) — Proje ilkeleri ve yol haritası yönü
-
-## Katkıda Bulunma
-
-Katkılar memnuniyetle karşılanır! Geliştirme kurulumu ve kurallar için [CONTRIBUTING.md](CONTRIBUTING.md) sayfasına bakın.
-
-Nereden başlayacağınızı mı arıyorsunuz? [`good first issue`](https://github.com/tover0314-w/opentypeless/labels/good%20first%20issue) etiketli sorunlara göz atın.
-
-## Star History
-
-<a href="https://star-history.com/#tover0314-w/opentypeless&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=tover0314-w/opentypeless&type=Date&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=tover0314-w/opentypeless&type=Date" />
-    <img alt="Star History Grafiği" src="https://api.star-history.com/svg?repos=tover0314-w/opentypeless&type=Date" />
-  </picture>
-</a>
-
-## Claude Code ile Bir Günde Geliştirildi
-
-Bu projenin tamamı [Claude Code](https://claude.com/claude-code) kullanılarak tek bir günde oluşturuldu — mimari tasarımından tam uygulamaya kadar, Tauri arka uç, React ön uç, CI/CD pipeline ve bu README dahil.
+KDE/KWin kwtype, diğer desteklenen ortamlar wtype kullanır. İzin veya destek eksikse doğrudan giriş garanti edilmez. [İngilizce sürüm](README.md) teknik ayrıntıları içerir; görseller tüm modların testi değildir.
 
 ## Lisans
 
-[MIT](LICENSE)
+[MIT](LICENSE). Kitaplık, yazı tipi ve simgeler: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), [kaynaklar](docs/provider-icon-sources.md). Markalar ortaklık veya onay anlamına gelmez.

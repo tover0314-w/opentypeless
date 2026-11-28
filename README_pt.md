@@ -1,269 +1,131 @@
-<p align="center">
-  <a href="README.md">English</a> | <a href="README_zh.md">中文</a> | <a href="README_ja.md">日本語</a> | <a href="README_ko.md">한국어</a> | <a href="README_es.md">Español</a> | <a href="README_fr.md">Français</a> | <a href="README_de.md">Deutsch</a> | <strong>Português</strong> | <a href="README_ru.md">Русский</a> | <a href="README_ar.md">العربية</a> | <a href="README_hi.md">हिन्दी</a> | <a href="README_it.md">Italiano</a> | <a href="README_tr.md">Türkçe</a> | <a href="README_vi.md">Tiếng Việt</a> | <a href="README_th.md">ภาษาไทย</a> | <a href="README_id.md">Bahasa Indonesia</a> | <a href="README_pl.md">Polski</a> | <a href="README_nl.md">Nederlands</a>
-</p>
-
-<p align="center">
-  <img src="src-tauri/icons/128x128@2x.png" width="128" height="128" alt="OpenTypeless Logo" />
-</p>
-
+<p align="center"><a href="README.md">English</a> · <a href="README_zh.md">中文</a> · <a href="README_ja.md">日本語</a> · <a href="README_ko.md">한국어</a> · <a href="README_fr.md">Français</a> · <a href="README_de.md">Deutsch</a> · <a href="README_es.md">Español</a> · <strong>Português</strong> · <a href="README_ru.md">Русский</a> · <a href="README_it.md">Italiano</a> · <a href="README_ar.md">العربية</a> · <a href="README_hi.md">हिन्दी</a> · <a href="README_tr.md">Türkçe</a> · <a href="README_vi.md">Tiếng Việt</a> · <a href="README_th.md">ภาษาไทย</a> · <a href="README_id.md">Bahasa Indonesia</a> · <a href="README_pl.md">Polski</a> · <a href="README_nl.md">Nederlands</a></p>
+<p align="center"><img src="src-tauri/icons/128x128@2x.png" width="128" alt="Logo OpenTypeless" /></p>
 <h1 align="center">OpenTypeless</h1>
+<p align="center">Entrada de voz de código aberto para macOS, Windows e Linux. Dite, organize, traduza ou edite texto selecionado e faça perguntas sem abrir um chat.</p>
+<p align="center"><a href="https://github.com/tover0314-w/opentypeless/releases">Download</a> · <a href="#configuração">Configuração</a> · <a href="CONTRIBUTING.md">Contribuir</a></p>
+<p align="center"><img src="docs/images/voice-flow-demo.gif" width="760" alt="Demonstração do fluxo de voz" /></p>
+<p align="center"><img src="docs/images/v1.1.90-home-window-pt.png" width="860" alt="Início" /></p>
 
-<p align="center">
-  Entrada de voz com IA de código aberto para desktop. Fale naturalmente, obtenha texto polido em qualquer aplicativo.
-</p>
+## Desenvolvimento 1.1.90
 
-<p align="center">
-  Seja escrevendo e-mails, programando, conversando ou fazendo anotações — basta pressionar uma tecla,<br/>
-  fale o que pensa, e o OpenTypeless transcreve e refina suas palavras com IA,<br/>
-  digitando-as diretamente no aplicativo que você está usando.
-</p>
+Não é uma versão estável publicada. Consulte os instaladores e limites em [Releases](https://github.com/tover0314-w/opentypeless/releases). As capturas são componentes isolados no navegador; a demonstração original também mostra uma interface anterior.
 
-<p align="center">
-  <a href="https://github.com/tover0314-w/opentypeless/actions/workflows/ci.yml"><img src="https://github.com/tover0314-w/opentypeless/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/tover0314-w/opentypeless/releases"><img src="https://img.shields.io/github/v/release/tover0314-w/opentypeless?color=2ABBA7" alt="Release" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/tover0314-w/opentypeless" alt="Licença" /></a>
-  <a href="https://github.com/tover0314-w/opentypeless/stargazers"><img src="https://img.shields.io/github/stars/tover0314-w/opentypeless?style=social" alt="Stars" /></a>
-  <a href="https://discord.gg/V6rRpJ4RGD"><img src="https://img.shields.io/badge/Discord-Join%20us-5865F2?logo=discord&logoColor=white" alt="Discord" /></a>
-</p>
+- Personalização de limpeza, tom, estrutura e instruções por aplicativo, com exemplos e testes do modelo.
+- Páginas separadas de Início, Modelos, Histórico, Personalização e Dicionário.
+- Login centralizado, e-mail/senha sempre visíveis e cadastro direto no navegador.
+- Correções de troca de atalhos, Esc para fechar Ask e cancelamento.
+- Novas configurações apenas copiam (`clipboardCopyOnly`); inserção direta é opcional.
+- Backup manual das preferências, downloads limitados, verificação de arquivos e assinaturas vinculadas à versão; correção GLib no Linux.
 
-<p align="center">
-  <img src="docs/images/v1.1.49-app-context-showcase.jpg" width="820" alt="Entrada por voz do OpenTypeless adaptada ao Gmail, Slack, Google Docs, Cursor, Zendesk e LinkedIn" />
-</p>
+## Recursos
 
-<p align="center">
-  <img src="docs/images/voice-flow-demo.gif" width="720" alt="OpenTypeless Demo" />
-</p>
-
-## Destaques
-
-- **Escrita sensível ao aplicativo** detecta localmente o aplicativo ativo e adapta a estrutura e o tom para e-mail, chat, documentos, rastreadores de tarefas, ferramentas de desenvolvimento e muito mais.
-- **Roteamento de intenção por voz** distingue ditado, edição de texto selecionado, tradução, Ask Anything e ações de voz compatíveis em inglês, chinês simplificado e chinês tradicional.
-- **Vários atalhos por fluxo de trabalho** permitem adicionar e reordenar mais de uma combinação para Ditado, Ask Anything e Tradução.
-- **Destinos de tradução alternáveis** facilitam a troca entre os idiomas usados no dia a dia sem manter uma única língua de saída.
-- **Um dicionário local mais completo** adiciona regras de correção e importação e exportação do dicionário.
-- **Mapeamentos de estilo por aplicativo** permitem substituir a categoria integrada quando um aplicativo precisa de outro estilo de escrita.
-
-A detecção de aplicativos, os mapeamentos, o dicionário e as regras de correção ficam armazenados localmente. O refinamento sensível ao aplicativo envia ao LLM configurado apenas a categoria interna do aplicativo e metadados de estilo aprovados; títulos brutos de janelas e conteúdo de documentos não são enviados como contexto nem armazenados no histórico.
-
-| Refinamento com IA sensível ao aplicativo | Dicionário local e correções |
+| Recurso | Uso |
 | --- | --- |
-| <img src="docs/images/v1.1.49-app-aware-polish.jpg" width="420" alt="Refinamento com IA sensível ao aplicativo no OpenTypeless v1.1.49" /> | <img src="docs/images/v1.1.49-dictionary.jpg" width="420" alt="Dicionário local e correções no OpenTypeless v1.1.49" /> |
+| Ditado e organização | Transcreva, organize opcionalmente com o modelo escolhido e copie ou insira em aplicativos compatíveis. |
+| Tradução e edição | Escolha o idioma ou peça reescrita, resumo e correção de uma seleção explícita; exige configuração e permissões. |
+| Ask Anything | Pergunta única por voz e resposta em uma pequena janela. Com histórico ativo, perguntas/respostas são salvas localmente. |
+| Cenas | Instruções para e-mail, chat, documentos, projetos, desenvolvimento, prompts/código, suporte e redes; exemplos, testes e restauração. |
+| Histórico e dicionário | Pesquisa, retenção, retranscrição compatível, termos e regras, edição e importação/exportação. |
 
-<details>
-<summary>Mais capturas de tela</summary>
+<img src="docs/images/v1.1.90-ask-window-pt.png" width="744" alt="Ask com texto de exemplo em inglês, não uma resposta real" />
+O corpo da resposta é um exemplo em inglês. Idioma da interface e do conteúdo são independentes.
+<img src="docs/images/v1.1.90-personalization-window-pt.png" width="820" alt="Personalização" />
+<img src="docs/images/v1.1.90-models-window-pt.png" width="820" alt="Modelos" />
 
-<p align="center">
-  <img src="docs/images/app-main-light.png" width="720" alt="OpenTypeless Janela Principal" />
-</p>
+| Histórico | Dicionário |
+| --- | --- |
+| <img src="docs/images/v1.1.90-history-window-pt.png" width="420" alt="Histórico vazio" /> | <img src="docs/images/v1.1.90-dictionary-window-pt.png" width="420" alt="Dicionário" /> |
 
-| Configurações | Histórico |
-|---|---|
-| <img src="docs/images/app-settings.png" width="360" /> | <img src="docs/images/app-history.png" width="360" /> |
+### Conta e configuração inicial
+
+Login por e-mail ocorre no aplicativo. Cadastro e verificação humana ocorrem no navegador, com retorno ao app; Google/GitHub também usam autorização no navegador. BYOK não exige conta OpenTypeless. Configure microfone, atalhos, idioma, saída, aparência e inicialização.
+<img src="docs/images/v1.1.90-onboarding-steps-pt.gif" width="800" alt="Etapas sem cadastro ou gravação reais" />
+<details><summary>Configurações</summary>
+
+<img src="docs/images/v1.1.90-settings-window-pt.png" width="820" alt="Configurações" />
 
 </details>
 
----
+## Instalar e usar
 
-## Por que OpenTypeless?
+1. Escolha os arquivos disponíveis em Releases: Windows `.exe`/`.msi`, macOS `.dmg`, Linux `.AppImage`/`.deb`/`.rpm`.
+2. Apple Silicon usa `arm64`, Intel usa `x86_64`. Verifique arquitetura, OS mínimo, assinatura e notarização. Não desative Gatekeeper ou SmartScreen.
+3. Configure modelos, conceda permissões e teste o ditado. Apenas copiar não insere texto automaticamente.
 
-| | OpenTypeless | Ditado macOS | Digitação por Voz Windows | Whisper Desktop |
-|---|---|---|---|---|
-| Polimento de texto com IA | ✅ Múltiplos LLMs | ❌ | ❌ | ❌ |
-| Escolha de provedor STT | ✅ 6+ provedores | ❌ Apenas Apple | ❌ Apenas Microsoft | ❌ Apenas Whisper |
-| Funciona em qualquer app | ✅ | ✅ | ✅ | ❌ Copiar-colar |
-| Modo tradução | ✅ | ❌ | ❌ | ❌ |
-| Código aberto | ✅ MIT | ❌ | ❌ | ✅ |
-| Multiplataforma | ✅ Win/Mac/Linux | ❌ Apenas Mac | ❌ Apenas Windows | ✅ |
-| Dicionário personalizado | ✅ | ❌ | ❌ | ❌ |
-| Auto-hospedável | ✅ BYOK | ❌ | ❌ | ✅ |
+| OS | Ditado | Ask | Traduzir seleção |
+| --- | --- | --- | --- |
+| macOS | `Fn` | `Fn+Space` | `Fn+LeftShift` |
+| Windows | `Right Alt` | `Right Alt+Space` | `Right Alt+LeftShift` |
+| Linux | `Ctrl+/` | `Ctrl+.` | Configurável |
 
-## Funcionalidades
-
-- 🎙️ Tecla de atalho global — manter para gravar ou alternar
-- 💊 Widget cápsula flutuante, sempre visível
-- 🗣️ 6+ provedores STT: Deepgram, AssemblyAI, Whisper, Groq, GLM-ASR, SiliconFlow
-- 🤖 Polimento de texto com múltiplos LLMs: OpenAI, DeepSeek, Claude, Gemini, Ollama e mais
-- ⚡ Saída em streaming — o texto aparece conforme o LLM gera
-- ⌨️ Saída por simulação de teclado ou área de transferência
-- 📝 Selecione texto antes de gravar para dar contexto ao LLM
-- 🌐 Modo tradução: fale em um idioma, obtenha a saída em outro (20+ idiomas)
-- 📖 Dicionário personalizado para termos específicos
-- 🔍 Detecção por aplicativo para adaptar a formatação
-- 📜 Histórico local com busca em texto completo
-- 🌗 Tema escuro / claro / sistema
-- 🚀 Início automático no login
-
-> [!TIP]
-> **Configuração recomendada para a melhor experiência**
->
-> | | Provedor | Modelo |
-> |---|---|---|
-> | 🗣️ STT | Groq | `whisper-large-v3-turbo` |
-> | 🤖 Polimento IA | Google | `gemini-2.5-flash` |
->
-> Esta combinação oferece transcrição rápida e precisa com polimento de texto de alta qualidade — e ambos oferecem generosos níveis gratuitos.
-
-## Download
-
-Baixe a versão mais recente para sua plataforma:
-
-**[Baixar dos Releases](https://github.com/tover0314-w/opentypeless/releases)**
-
-| Plataforma | Arquivo |
-|------------|---------|
-| Windows | Instalador `.msi` |
-| macOS (Apple Silicon) | `.dmg` |
-| macOS (Intel) | `.dmg` |
-| Linux | `.AppImage` / `.deb` |
-
-## Pré-requisitos
-
-- [Node.js](https://nodejs.org/) 20+
-- [Rust](https://rustup.rs/) (toolchain estável)
-- Dependências específicas da plataforma para Tauri: veja [Pré-requisitos do Tauri](https://v2.tauri.app/start/prerequisites/)
-
-## Primeiros passos
-
-```bash
-# Instalar dependências
-npm install
-
-# Executar em modo de desenvolvimento
-npm run tauri dev
-
-# Compilar para produção
-npm run tauri build
-```
-
-O aplicativo compilado estará em `src-tauri/target/release/bundle/`.
+Linux depende do desktop. KDE/KWin Wayland usa [kwtype](https://github.com/Sporif/KWtype), outros ambientes compatíveis usam `wtype`. Sem o auxiliar ou em caso de erro, o texto fica na área de transferência.
 
 ## Configuração
 
-Todas as configurações são acessíveis pelo painel de Configurações do aplicativo:
+| Uso | Integrações |
+| --- | --- |
+| STT | Deepgram, AssemblyAI, Aliyun Qwen3 ASR, Volcengine Doubao, GLM-ASR, OpenAI Whisper, Groq Whisper, SiliconFlow e Apple Speech no macOS |
+| LLM | OpenAI, DeepSeek, Gemini, Claude, Qwen, Moonshot, Doubao, Groq, Zhipu, SiliconFlow, OpenRouter e Ollama |
+| Local/Cloud | Speaches/Whisper compatível, endpoints LLM compatíveis e Cloud conforme acesso e cota |
 
-- **Reconhecimento de voz** — escolha o provedor STT e insira sua chave de API
-- **Polimento IA** — escolha o provedor LLM, modelo e chave de API
-- **Geral** — tecla de atalho, modo de saída, tema, início automático
-- **Dicionário** — adicione termos personalizados para melhor precisão na transcrição
-- **Cenas** — modelos de prompt para diferentes casos de uso
+<p align="center"><img src="docs/images/provider-integrations.png" width="930" alt="OpenAI, Claude, Gemini, DeepSeek, Qwen, OpenRouter, Ollama, Deepgram, AssemblyAI, Groq, Doubao, Zhipu, SiliconFlow, OpenTypeless Cloud" /></p>
 
-As chaves de API são armazenadas localmente via `tauri-plugin-store`. Nenhuma chave é enviada aos servidores do OpenTypeless — todas as requisições STT/LLM vão diretamente ao provedor que você configurar.
+- STT próprio: Base URL, ID real do modelo e chave quando necessária; multipart em `/audio/transcriptions`.
+- LLM compatível OpenAI: `/chat/completions`. Claude direto em `api.anthropic.com`: Anthropic Messages; via OpenRouter: interface compatível OpenAI.
+- Speaches: `http://localhost:8000/v1`, `Systran/faster-whisper-large-v3`.
+- Ollama: `http://localhost:11434/v1`, modelo instalado como `llama3.2`.
+- Instale modelos e inicie o servidor antes do teste. `localhost` é o computador do app. Lista ou ID manual; alguns gateways não têm `/models`. Teste de conexão não garante todos os modelos/modos.
 
-### Opção Cloud (Pro)
+## Privacidade e custos
 
-O OpenTypeless também oferece uma assinatura Pro opcional que fornece cota gerenciada de STT e LLM para que você não precise de suas próprias chaves de API. Isso é totalmente opcional — o aplicativo é completamente funcional com suas próprias chaves.
+BYOK envia áudio/texto ao fornecedor escolhido ou endpoint local. Serviços remotos precisam de Internet e podem cobrar. Cloud usa proxy gerenciado; acesso e cota dependem da conta. Detecção automática não envia documentos completos nem títulos brutos, mas transcrições e seleções explícitas podem ser enviadas ao modelo.
 
-[Saiba mais sobre o Pro](https://www.opentypeless.com)
+Chaves usam o cofre do sistema quando disponível. Histórico e gravações são locais conforme configuração. Backup cloud é manual, não contém áudio e não é sincronização contínua. Guarde uma cópia independente antes da restauração. Aprendizado automático de hábitos ainda não está disponível.
 
-### BYOK (Traga Sua Própria Chave) vs Cloud
+## Desenvolvimento
 
-| | Modo BYOK | Modo Cloud (Pro) |
-|---|---|---|
-| STT | Sua própria chave de API (Deepgram, AssemblyAI, etc.) | Cota gerenciada (10h/mês) |
-| LLM | Sua própria chave de API (OpenAI, DeepSeek, etc.) | Cota gerenciada (~5M tokens/mês) |
-| Dependência de nuvem | Nenhuma — todas as requisições vão diretamente ao seu provedor | Requer conexão com www.opentypeless.com |
-| Custo | Pague diretamente ao seu provedor | Assinatura de $4,99/mês |
-
-Todas as funcionalidades principais — gravação, transcrição, polimento IA, saída por teclado/área de transferência, dicionário, histórico — funcionam totalmente independentes dos servidores do OpenTypeless no modo BYOK.
-
-### Auto-Hospedagem / Sem Cloud
-
-Para executar o OpenTypeless sem nenhuma dependência de nuvem:
-
-1. Escolha qualquer provedor STT e LLM que não seja Cloud nas Configurações
-2. Insira suas próprias chaves de API
-3. Pronto — nenhuma conta ou conexão com www.opentypeless.com é necessária
-
-Se você quiser apontar os recursos opcionais de nuvem para seu próprio backend, defina estas variáveis de ambiente antes de compilar:
-
-| Variável | Padrão | Descrição |
-|---|---|---|
-| `VITE_API_BASE_URL` | `https://www.opentypeless.com` | URL base da API cloud do frontend |
-| `API_BASE_URL` | `https://www.opentypeless.com` | URL base da API cloud do backend Rust |
-
+Node.js 24 recomendado (20.19+ ou 22.12+), Rust 1.90+ e [dependências Tauri](https://v2.tauri.app/start/prerequisites/); a toolchain mínima requer validação separada.
 ```bash
-# Exemplo: compilar com um backend personalizado
+npm install
+npm run tauri dev
+npm test
+npm run tauri build
+```
+Saída: `src-tauri/target/release/bundle/`. Backend próprio:
+```bash
 VITE_API_BASE_URL=https://my-server.example.com API_BASE_URL=https://my-server.example.com npm run tauri build
 ```
+React/TypeScript → Tauri/Rust → STT → LLM opcional → teclado/área de transferência; SQLite para histórico/dicionário. [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Arquitetura
+## Ajuda e comunidade
 
-**Pipeline de fluxo de dados:**
+Confira permissões, atalhos e conflitos. Para modelos, verifique URL, ID, chave e cota. Use apenas copiar para investigar inserção. Processamento offline exige instalar e iniciar STT/LLM locais; Ollama não é um servidor Whisper.
 
+Em um [Issue](https://github.com/tover0314-w/opentypeless/issues/new/choose), informe OS, versão, passos e erro, sem chaves, links de login, áudio ou conversas privadas. Planejamos aprendizado de preferências, sincronização opcional e mais validação de plataformas/atualizações.
+[Discord](https://discord.gg/V6rRpJ4RGD) · [Discussions](https://github.com/tover0314-w/opentypeless/discussions) · [SECURITY.md](SECURITY.md) · [VISION.md](VISION.md)
+
+## Detalhes de configuração e uso
+
+Cloud depende de direitos e cota da conta; Pro e Lifetime Starter são opcionais. BYOK é pago diretamente ao fornecedor e modelos locais são administrados separadamente. Modelos configura STT e LLM; Personalização controla a expressão; Configurações controla gravação e saída.
+
+- Apenas copiar, colar, entrada de teclado compatível e Windows SendInput são estratégias distintas. Apenas copiar não é uma falha. Texto selecionado exige ativar a opção explicitamente.
+- No macOS, conceda permissões ao microfone e às interações do sistema. Uma gravação sem fala não equivale a erro de conexão.
+- Instruções de cena e classificação de app são independentes. Teste alterações com o modelo; exemplos não são resultados desse teste. O teste não insere texto e pode gerar custo do fornecedor.
+- O dicionário guarda nomes e termos; regras substituem erros recorrentes. Retenção e exclusão também afetam áudios guardados. A restauração pode substituir dados: mantenha outra cópia.
+- Tema, início automático, execução em segundo plano e limite de gravação são configuráveis. A notarização de um pacote de teste não comprova instalação de atualização.
+
+Substitua os nomes Linux pelos arquivos baixados:
+```bash
+sudo apt install ./OpenTypeless_x.x.x_amd64.deb
+chmod +x OpenTypeless_x.x.x_amd64.AppImage
+./OpenTypeless_x.x.x_amd64.AppImage
 ```
-Microfone → Captura de áudio → Provedor STT → Transcrição bruta → Polimento LLM → Saída teclado/área de transferência
+Para investigar inicialização NVIDIA/Wayland:
+```bash
+WEBKIT_DISABLE_DMABUF_RENDERER=1 ./OpenTypeless
 ```
-
-```
-src/                  # Frontend React (TypeScript)
-├── components/       # Componentes de UI (Configurações, Histórico, Cápsula, etc.)
-├── hooks/            # Hooks React (gravação, tema, eventos Tauri)
-├── lib/              # Utilitários (cliente API, roteador, constantes)
-└── stores/           # Gerenciamento de estado com Zustand
-
-src-tauri/src/        # Backend Rust
-├── audio/            # Captura de áudio via cpal
-├── stt/              # Provedores STT (Deepgram, AssemblyAI, compatível com Whisper, Cloud)
-├── llm/              # Provedores LLM (compatível com OpenAI, Cloud)
-├── output/           # Saída de texto (simulação de teclado, colagem da área de transferência)
-├── storage/          # Configuração (tauri-plugin-store) + histórico/dicionário (SQLite)
-├── app_detector/     # Detectar aplicativo ativo para contexto
-├── pipeline.rs       # Orquestração Gravação → STT → LLM → Saída
-└── lib.rs            # Configuração do app Tauri, comandos, tratamento de tecla de atalho
-```
-
-## Roadmap
-
-- [ ] Sistema de plugins para integrações STT/LLM personalizadas
-- [ ] Melhoria da precisão STT multilíngue e suporte a dialetos
-- [ ] Comandos de voz
-- [ ] Combinações de teclas personalizáveis
-- [ ] Experiência de integração melhorada
-- [ ] Aplicativo móvel complementar
-
-## Perguntas frequentes
-
-**Meu áudio é enviado para a nuvem?**
-No modo BYOK, o áudio vai diretamente para o provedor STT que você escolheu (ex.: Groq, Deepgram). Nada passa pelos servidores do OpenTypeless. No modo Cloud (Pro), o áudio é enviado ao nosso proxy gerenciado para transcrição.
-
-**Posso usar offline?**
-Com um provedor STT local (Whisper via Ollama) e um LLM local (Ollama), o aplicativo funciona totalmente offline. Nenhuma conexão com a internet é necessária.
-
-**Quais idiomas são suportados?**
-O STT suporta mais de 99 idiomas dependendo do provedor. O polimento por IA e a tradução suportam mais de 20 idiomas de destino.
-
-**O aplicativo é gratuito?**
-Sim. O aplicativo é totalmente funcional com suas próprias chaves de API (BYOK). A assinatura Cloud Pro ($4,99/mês) é opcional.
-
-## Comunidade
-
-- 💬 [Discord](https://discord.gg/V6rRpJ4RGD) — Converse, obtenha ajuda, compartilhe feedback
-- 🗣️ [GitHub Discussions](https://github.com/tover0314-w/opentypeless/discussions) — Propostas de funcionalidades, perguntas e respostas
-- 🐛 [Issue Tracker](https://github.com/tover0314-w/opentypeless/issues) — Relatórios de bugs e solicitações de funcionalidades
-- 📖 [Guia de contribuição](CONTRIBUTING.md) — Configuração de desenvolvimento e diretrizes
-- 🔒 [Política de segurança](SECURITY.md) — Relatar vulnerabilidades de forma responsável
-- 🧭 [Visão](VISION.md) — Princípios do projeto e direção do roadmap
-
-## Contribuir
-
-Contribuições são bem-vindas! Consulte [CONTRIBUTING.md](CONTRIBUTING.md) para configuração de desenvolvimento e diretrizes.
-
-Procurando por onde começar? Confira as issues com o rótulo [`good first issue`](https://github.com/tover0314-w/opentypeless/labels/good%20first%20issue).
-
-## Star History
-
-<a href="https://star-history.com/#tover0314-w/opentypeless&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=tover0314-w/opentypeless&type=Date&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=tover0314-w/opentypeless&type=Date" />
-    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=tover0314-w/opentypeless&type=Date" />
-  </picture>
-</a>
-
-## Desenvolvido com Claude Code em um dia
-
-Este projeto inteiro foi construído em um único dia usando [Claude Code](https://claude.com/claude-code) — do design da arquitetura à implementação completa, incluindo o backend Tauri, frontend React, pipeline CI/CD e este README.
+KDE/KWin usa kwtype; outros ambientes compatíveis usam wtype. Sem permissões ou suporte do desktop não há garantia de entrada direta. A [versão inglesa](README.md) contém detalhes técnicos; capturas não certificam todos os modos.
 
 ## Licença
 
-[MIT](LICENSE)
+[MIT](LICENSE). Consulte [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) e [fontes](docs/provider-icon-sources.md). Marcas identificam integrações, não parceria ou endosso.

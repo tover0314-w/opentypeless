@@ -1,0 +1,90 @@
+const keys = ['rateLimited', 'credentials', 'quota', 'network', 'model', 'response'] as const
+const values: Record<string, string[]> = {
+  en: [
+    'Requests are temporarily limited. Wait a moment and try again.',
+    'The model credential is missing, inaccessible, or rejected. Check it in Models.',
+    'The model quota is insufficient. Check the provider balance or limit.',
+    'The model connection failed or timed out. Try again later.',
+    'The model is unavailable. Check the model selection.',
+    'The model returned no usable result. Try again or choose another model.',
+  ],
+  zh: [
+    '请求暂时受限，请稍后再试。',
+    '模型凭据缺失、无法读取或被拒绝，请在模型页检查。',
+    '模型额度不足，请检查服务商余额或限额。',
+    '模型连接失败或超时，请稍后重试。',
+    '模型暂不可用，请检查模型选择。',
+    '模型未返回可用结果，请重试或更换模型。',
+  ],
+  ja: [
+    'リクエストが一時的に制限されています。少し待って再試行してください。',
+    'モデルの認証情報がない、読み取れない、または拒否されています。モデル設定を確認してください。',
+    'モデルの利用枠が不足しています。残高や上限を確認してください。',
+    'モデル接続に失敗したかタイムアウトしました。後で再試行してください。',
+    'モデルが利用できません。モデル選択を確認してください。',
+    '利用可能な結果が返りませんでした。再試行するか別のモデルを選んでください。',
+  ],
+  ko: [
+    '요청이 일시적으로 제한되었습니다. 잠시 후 다시 시도하세요.',
+    '모델 인증 정보가 없거나 읽을 수 없거나 거부되었습니다. 모델 설정을 확인하세요.',
+    '모델 사용량이 부족합니다. 잔액이나 한도를 확인하세요.',
+    '모델 연결이 실패하거나 시간이 초과되었습니다. 나중에 다시 시도하세요.',
+    '모델을 사용할 수 없습니다. 모델 선택을 확인하세요.',
+    '사용 가능한 결과가 없습니다. 다시 시도하거나 다른 모델을 선택하세요.',
+  ],
+  fr: [
+    'Les requêtes sont temporairement limitées. Attendez avant de réessayer.',
+    'Les identifiants du modèle sont absents, inaccessibles ou refusés. Vérifiez les paramètres du modèle.',
+    'Le quota du modèle est insuffisant. Vérifiez le solde ou la limite.',
+    'La connexion au modèle a échoué ou expiré. Réessayez plus tard.',
+    'Le modèle est indisponible. Vérifiez le modèle sélectionné.',
+    'Le modèle n’a renvoyé aucun résultat utilisable. Réessayez ou changez de modèle.',
+  ],
+  de: [
+    'Anfragen sind vorübergehend begrenzt. Bitte später erneut versuchen.',
+    'Modellzugangsdaten fehlen, sind unzugänglich oder wurden abgelehnt. Modelleinstellungen prüfen.',
+    'Das Modellkontingent reicht nicht aus. Guthaben oder Limit prüfen.',
+    'Modellverbindung fehlgeschlagen oder Zeitüberschreitung. Später erneut versuchen.',
+    'Das Modell ist nicht verfügbar. Modellauswahl prüfen.',
+    'Das Modell lieferte kein nutzbares Ergebnis. Erneut versuchen oder Modell wechseln.',
+  ],
+  es: [
+    'Las solicitudes están limitadas temporalmente. Espera y vuelve a intentarlo.',
+    'Las credenciales del modelo faltan, no se pueden leer o fueron rechazadas. Revisa los ajustes del modelo.',
+    'La cuota del modelo es insuficiente. Revisa el saldo o el límite.',
+    'La conexión falló o agotó el tiempo. Inténtalo más tarde.',
+    'El modelo no está disponible. Revisa la selección.',
+    'El modelo no devolvió un resultado utilizable. Reintenta o cambia de modelo.',
+  ],
+  pt: [
+    'As solicitações estão temporariamente limitadas. Aguarde e tente novamente.',
+    'As credenciais do modelo estão ausentes, inacessíveis ou foram rejeitadas. Verifique os ajustes do modelo.',
+    'A cota do modelo é insuficiente. Verifique saldo ou limite.',
+    'A conexão falhou ou expirou. Tente novamente mais tarde.',
+    'O modelo está indisponível. Verifique a seleção.',
+    'O modelo não retornou um resultado utilizável. Tente novamente ou troque de modelo.',
+  ],
+  ru: [
+    'Запросы временно ограничены. Подождите и повторите попытку.',
+    'Данные доступа к модели отсутствуют, недоступны или отклонены. Проверьте настройки модели.',
+    'Квоты модели недостаточно. Проверьте баланс или лимит.',
+    'Соединение с моделью не удалось или истекло время ожидания. Повторите позже.',
+    'Модель недоступна. Проверьте выбор модели.',
+    'Модель не вернула пригодный результат. Повторите или выберите другую модель.',
+  ],
+  it: [
+    'Le richieste sono temporaneamente limitate. Attendi e riprova.',
+    'Le credenziali del modello mancano, sono inaccessibili o sono state rifiutate. Controlla le impostazioni del modello.',
+    'La quota del modello è insufficiente. Controlla saldo o limite.',
+    'La connessione è fallita o scaduta. Riprova più tardi.',
+    'Il modello non è disponibile. Controlla la selezione.',
+    'Il modello non ha restituito un risultato utilizzabile. Riprova o cambia modello.',
+  ],
+}
+
+export const personalizationErrors = Object.fromEntries(
+  Object.entries(values).map(([locale, messages]) => [
+    locale,
+    Object.fromEntries(keys.map((key, index) => [key, messages[index]])),
+  ]),
+) as Record<string, Record<(typeof keys)[number], string>>

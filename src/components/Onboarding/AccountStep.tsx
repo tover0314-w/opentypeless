@@ -16,13 +16,12 @@ import {
   claimDesktopAuthCallbackURL,
   createDesktopWebAuthURL,
 } from '../../lib/desktop-auth-callback'
-
-type Tab = 'signin' | 'signup'
+import { AppLogo } from '../shared/AppLogo'
+import { PasswordField } from '../AccountPage/PasswordField'
 
 export function AccountStep() {
   const { t, i18n } = useTranslation()
   const { user, loading, error, emailVerificationPending, signIn } = useAuthStore()
-  const [tab, setTab] = useState<Tab>('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [localError, setLocalError] = useState<string | null>(null)
@@ -176,7 +175,6 @@ export function AccountStep() {
             onClick={() => {
               useAuthStore.setState({ emailVerificationPending: false, pendingEmail: null })
               clearOAuthState()
-              setTab('signin')
               setOauthPending(null)
             }}
             className="w-full py-2.5 rounded-[10px] bg-bg-secondary border border-border text-text-primary text-[13px] cursor-pointer hover:bg-bg-tertiary transition-colors"
@@ -191,28 +189,10 @@ export function AccountStep() {
   // ── OAuth pending ──
   if (oauthPending) {
     return (
-      <div className="max-w-[280px] mx-auto py-4">
-        <div
-          className="rounded-[20px] p-8 space-y-5 text-center"
-          style={{
-            background: 'var(--bg-elevated)',
-            boxShadow: `
-              0 4px 20px rgba(0,0,0,0.07),
-              0 10px 40px rgba(0,0,0,0.03),
-              inset 0 2px 6px rgba(255,255,255,0.8),
-              inset 0 -2px 6px rgba(0,0,0,0.05)
-            `,
-          }}
-        >
+      <div className="account-auth account-auth-onboarding py-4">
+        <div className="space-y-5 text-center">
           <div className="flex justify-center">
-            <div
-              className="w-12 h-12 rounded-[14px] flex items-center justify-center animate-[jelly-breathe_2s_ease-in-out_infinite]"
-              style={{
-                background: 'var(--bg-secondary)',
-                boxShadow:
-                  'inset 0 1px 3px rgba(255,255,255,0.6), inset 0 -1px 3px rgba(0,0,0,0.04)',
-              }}
-            >
+            <div className="flex h-12 w-12 items-center justify-center">
               {oauthPending === 'browser' ? (
                 <UserCircle size={24} className="text-accent" />
               ) : oauthPending === 'google' ? (
@@ -255,13 +235,10 @@ export function AccountStep() {
               )}
             </p>
           </div>
-          <div className="h-1 rounded-full overflow-hidden bg-bg-secondary mx-4">
-            <div
-              className="h-full rounded-full animate-[shimmer-sweep_1.5s_ease-in-out_infinite]"
-              style={{
-                background: 'linear-gradient(90deg, transparent, var(--accent), transparent)',
-                width: '40%',
-              }}
+          <div className="flex justify-center">
+            <Loader2
+              size={18}
+              className="animate-spin text-text-tertiary motion-reduce:animate-none"
             />
           </div>
           {displayError && <p className="text-error text-[12px]">{displayError}</p>}
@@ -290,45 +267,19 @@ export function AccountStep() {
 
   // ── Sign in / Sign up form ──
   return (
-    <div className="max-w-[280px] mx-auto space-y-4">
+    <div className="account-auth account-auth-onboarding space-y-6">
       {/* Hero icon — matching DoneStep circle style */}
-      <div className="flex justify-center py-2">
-        <div className="w-16 h-16 rounded-full bg-accent/10 flex items-center justify-center">
-          <UserCircle size={28} className="text-accent" />
+      <div data-auth-heading className="text-center">
+        <div className="mb-3 flex justify-center">
+          <AppLogo size={48} />
         </div>
+        <h1 className="text-[30px] font-medium leading-[34px]">{t('onboarding.account.signIn')}</h1>
+        <p className="mt-2 text-[15px] leading-5 text-text-secondary">
+          {t('onboarding.steps.signInSub')}
+        </p>
       </div>
 
-      {/* Tab switcher */}
-      <div className="flex border border-border rounded-[10px] overflow-hidden">
-        <button
-          onClick={() => {
-            setTab('signin')
-            setLocalError(null)
-          }}
-          className={`flex-1 py-2 text-[13px] font-medium border-none cursor-pointer transition-colors ${
-            tab === 'signin'
-              ? 'bg-bg-secondary text-text-primary'
-              : 'bg-transparent text-text-secondary hover:text-text-primary'
-          }`}
-        >
-          {t('onboarding.account.signIn')}
-        </button>
-        <button
-          onClick={() => {
-            setTab('signup')
-            setLocalError(null)
-          }}
-          className={`flex-1 py-2 text-[13px] font-medium border-none cursor-pointer transition-colors ${
-            tab === 'signup'
-              ? 'bg-bg-secondary text-text-primary'
-              : 'bg-transparent text-text-secondary hover:text-text-primary'
-          }`}
-        >
-          {t('onboarding.account.signUp')}
-        </button>
-      </div>
-
-      {tab === 'signin' ? (
+      {
         <form onSubmit={handleSubmit} className="space-y-3">
           <div>
             <label className="block text-[13px] font-medium text-text-secondary mb-2">
@@ -336,27 +287,23 @@ export function AccountStep() {
             </label>
             <input
               type="email"
+              aria-label={t('onboarding.account.email')}
+              autoComplete="email"
               placeholder={t('onboarding.account.emailPlaceholder')}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3 py-2.5 bg-bg-secondary border border-border rounded-[10px] text-[13px] text-text-primary outline-none focus:border-border-focus transition-colors"
+              className="field-control"
               required
             />
           </div>
-          <div>
-            <label className="block text-[13px] font-medium text-text-secondary mb-2">
-              {t('onboarding.account.password')}
-            </label>
-            <input
-              type="password"
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              minLength={8}
-              className="w-full px-3 py-2.5 bg-bg-secondary border border-border rounded-[10px] text-[13px] text-text-primary outline-none focus:border-border-focus transition-colors"
-              required
-            />
-          </div>
+          <PasswordField
+            label={t('onboarding.account.password')}
+            value={password}
+            onChange={setPassword}
+            autoComplete="current-password"
+            minLength={8}
+            showLabel
+          />
           {displayError && <p className="text-error text-[12px]">{displayError}</p>}
           <button
             type="submit"
@@ -367,15 +314,7 @@ export function AccountStep() {
             {t('onboarding.account.signIn')}
           </button>
         </form>
-      ) : (
-        <button
-          type="button"
-          onClick={() => handleBrowserAuth('signup')}
-          className="w-full py-2.5 rounded-[10px] bg-accent text-white text-[13px] font-medium cursor-pointer border-none hover:bg-accent-hover transition-colors"
-        >
-          {t('onboarding.account.signUp')}
-        </button>
-      )}
+      }
 
       {/* Divider */}
       <div className="flex items-center gap-3">
@@ -385,7 +324,7 @@ export function AccountStep() {
       </div>
 
       {/* OAuth buttons */}
-      <div className="flex gap-2">
+      <div className="account-provider-actions">
         <button
           onClick={() => handleOAuth('google')}
           className="flex-1 py-2.5 rounded-[10px] border border-border bg-transparent text-text-primary text-[13px] font-medium cursor-pointer hover:bg-bg-secondary transition-colors flex items-center justify-center gap-2"
@@ -418,6 +357,15 @@ export function AccountStep() {
             <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
           </svg>
           {t('onboarding.account.continueWithGithub')}
+        </button>
+      </div>
+      <div data-auth-mode-switch className="text-center">
+        <button
+          type="button"
+          className="cursor-pointer border-none bg-transparent text-[13px] text-accent hover:underline"
+          onClick={() => handleBrowserAuth('signup')}
+        >
+          {t('account.signUpInBrowser')}
         </button>
       </div>
     </div>

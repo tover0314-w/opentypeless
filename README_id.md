@@ -1,269 +1,127 @@
-<p align="center">
-  <a href="README.md">English</a> | <a href="README_zh.md">中文</a> | <a href="README_ja.md">日本語</a> | <a href="README_ko.md">한국어</a> | <a href="README_es.md">Español</a> | <a href="README_fr.md">Français</a> | <a href="README_de.md">Deutsch</a> | <a href="README_pt.md">Português</a> | <a href="README_ru.md">Русский</a> | <a href="README_ar.md">العربية</a> | <a href="README_hi.md">हिन्दी</a> | <a href="README_it.md">Italiano</a> | <a href="README_tr.md">Türkçe</a> | <a href="README_vi.md">Tiếng Việt</a> | <a href="README_th.md">ภาษาไทย</a> | <strong>Bahasa Indonesia</strong> | <a href="README_pl.md">Polski</a> | <a href="README_nl.md">Nederlands</a>
-</p>
-
-<p align="center">
-  <img src="src-tauri/icons/128x128@2x.png" width="128" height="128" alt="Logo OpenTypeless" />
-</p>
-
+<p align="center"><a href="README.md">English</a> · <a href="README_zh.md">中文</a> · <a href="README_ja.md">日本語</a> · <a href="README_ko.md">한국어</a> · <a href="README_fr.md">Français</a> · <a href="README_de.md">Deutsch</a> · <a href="README_es.md">Español</a> · <a href="README_pt.md">Português</a> · <a href="README_ru.md">Русский</a> · <a href="README_it.md">Italiano</a> · <a href="README_ar.md">العربية</a> · <a href="README_hi.md">हिन्दी</a> · <a href="README_tr.md">Türkçe</a> · <a href="README_vi.md">Tiếng Việt</a> · <a href="README_th.md">ภาษาไทย</a> · <strong>Bahasa Indonesia</strong> · <a href="README_pl.md">Polski</a> · <a href="README_nl.md">Nederlands</a></p>
+<p align="center"><img src="src-tauri/icons/128x128@2x.png" width="128" alt="Logo OpenTypeless" /></p>
 <h1 align="center">OpenTypeless</h1>
+<p align="center">Input suara sumber terbuka untuk macOS, Windows, dan Linux. Dikte, rapikan, terjemahkan atau sunting teks pilihan, lalu ajukan pertanyaan singkat.</p>
+<p align="center"><a href="https://github.com/tover0314-w/opentypeless/releases">Unduh</a> · <a href="CONTRIBUTING.md">Kontribusi</a></p>
+<p align="center"><img src="docs/images/voice-flow-demo.gif" width="760" alt="Demo alur suara" /></p>
+<p align="center"><img src="docs/images/v1.1.90-home-window-en.png" width="860" alt="Beranda dalam bahasa Inggris" /></p>
 
-<p align="center">
-  Input suara AI sumber terbuka untuk desktop. Bicara secara alami, dapatkan teks yang rapi di aplikasi apa pun.
-</p>
+## Versi pengembangan 1.1.90
 
-<p align="center">
-  Baik Anda menulis email, coding, mengobrol, atau mencatat — cukup tekan tombol pintas,<br/>
-  ucapkan apa yang Anda pikirkan, dan OpenTypeless akan mentranskrip dan memoles kata-kata Anda dengan AI,<br/>
-  lalu mengetikkannya langsung ke aplikasi yang sedang Anda gunakan.
-</p>
+Ini bukan rilis stabil. Installer dan batas platform tersedia di Releases. Aplikasi memiliki sepuluh bahasa UI, belum termasuk bahasa Indonesia; gambar memakai UI Inggris. Gambar adalah pratinjau browser terisolasi, dan demo asli memuat tata letak lama.
 
-<p align="center">
-  <a href="https://github.com/tover0314-w/opentypeless/actions/workflows/ci.yml"><img src="https://github.com/tover0314-w/opentypeless/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/tover0314-w/opentypeless/releases"><img src="https://img.shields.io/github/v/release/tover0314-w/opentypeless?color=2ABBA7" alt="Rilis" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/tover0314-w/opentypeless" alt="Lisensi" /></a>
-  <a href="https://github.com/tover0314-w/opentypeless/stargazers"><img src="https://img.shields.io/github/stars/tover0314-w/opentypeless?style=social" alt="Bintang" /></a>
-  <a href="https://discord.gg/V6rRpJ4RGD"><img src="https://img.shields.io/badge/Discord-Bergabung-5865F2?logo=discord&logoColor=white" alt="Discord" /></a>
-</p>
-
-<p align="center">
-  <img src="docs/images/v1.1.49-app-context-showcase.jpg" width="820" alt="Input suara OpenTypeless yang menyesuaikan Gmail, Slack, Google Docs, Cursor, Zendesk, dan LinkedIn" />
-</p>
-
-<p align="center">
-  <img src="docs/images/voice-flow-demo.gif" width="720" alt="Demo OpenTypeless" />
-</p>
-
-## Fitur unggulan
-
-- **Penulisan berbasis aplikasi** mendeteksi aplikasi aktif secara lokal dan menyesuaikan struktur serta nada untuk email, obrolan, dokumen, pelacak isu, alat pengembangan, dan lingkungan lainnya.
-- **Perutean maksud suara** membedakan dikte, penyuntingan teks terpilih, terjemahan, Ask Anything, dan tindakan suara yang didukung dalam bahasa Inggris, Mandarin Sederhana, dan Mandarin Tradisional.
-- **Beberapa pintasan untuk setiap alur kerja** memungkinkan lebih dari satu kombinasi ditambahkan dan diurutkan untuk Dikte, Ask Anything, dan Terjemahan.
-- **Target terjemahan yang dapat dialihkan** memudahkan perpindahan antara bahasa yang sering digunakan tanpa menetapkan satu bahasa keluaran.
-- **Kamus lokal yang lebih kuat** menambahkan aturan koreksi serta impor dan ekspor kamus.
-- **Pemetaan gaya per aplikasi** memungkinkan kategori bawaan diganti ketika suatu aplikasi memerlukan gaya penulisan lain.
-
-Deteksi aplikasi, pemetaan, entri kamus, dan aturan koreksi disimpan secara lokal. Pemolesan berbasis aplikasi hanya mengirim kategori aplikasi internal dan metadata gaya yang disetujui ke jalur LLM yang dikonfigurasi; judul jendela mentah dan isi dokumen tidak dikirim sebagai konteks aplikasi atau disimpan dalam riwayat.
-
-| Pemolesan AI berbasis aplikasi | Kamus lokal dan koreksi |
-| --- | --- |
-| <img src="docs/images/v1.1.49-app-aware-polish.jpg" width="420" alt="Pemolesan AI berbasis aplikasi di OpenTypeless v1.1.49" /> | <img src="docs/images/v1.1.49-dictionary.jpg" width="420" alt="Kamus lokal dan koreksi di OpenTypeless v1.1.49" /> |
-
-<details>
-<summary>Lihat lebih banyak tangkapan layar</summary>
-
-<p align="center">
-  <img src="docs/images/app-main-light.png" width="720" alt="Jendela Utama OpenTypeless" />
-</p>
-
-| Pengaturan | Riwayat |
-|---|---|
-| <img src="docs/images/app-settings.png" width="360" /> | <img src="docs/images/app-history.png" width="360" /> |
-
-</details>
-
----
-
-## Mengapa OpenTypeless?
-
-| | OpenTypeless | macOS Dictation | Windows Voice Typing | Whisper Desktop |
-|---|---|---|---|---|
-| Pemolesan teks AI | ✅ Beberapa LLM | ❌ | ❌ | ❌ |
-| Pilihan penyedia STT | ✅ 6+ penyedia | ❌ Hanya Apple | ❌ Hanya Microsoft | ❌ Hanya Whisper |
-| Berfungsi di semua aplikasi | ✅ | ✅ | ✅ | ❌ Salin-tempel |
-| Mode terjemahan | ✅ | ❌ | ❌ | ❌ |
-| Sumber terbuka | ✅ MIT | ❌ | ❌ | ✅ |
-| Lintas platform | ✅ Win/Mac/Linux | ❌ Hanya Mac | ❌ Hanya Windows | ✅ |
-| Kamus kustom | ✅ | ❌ | ❌ | ❌ |
-| Hosting mandiri | ✅ BYOK | ❌ | ❌ | ✅ |
+- Personalisasi tingkat perapian, nada, struktur, dan instruksi per aplikasi, dengan contoh dan pengujian model.
+- Halaman beranda, model, riwayat, personalisasi, dan kamus terpisah.
+- Login terpusat dengan email/kata sandi terlihat dan pendaftaran langsung di browser.
+- Perbaikan pergantian pintasan, Esc untuk menutup Ask, dan pembatalan rekaman.
+- Konfigurasi baru hanya menyalin (`clipboardCopyOnly`); input langsung bersifat opsional.
+- Cadangan manual preferensi, unduhan terbatas, pemeriksaan arsip dan tanda tangan versi, serta perbaikan GLib Linux.
 
 ## Fitur
 
-- 🎙️ Tombol pintas perekaman global — tahan untuk merekam atau mode sakelar
-- 💊 Widget kapsul mengambang yang selalu di atas
-- 🗣️ 6+ penyedia STT: Deepgram, AssemblyAI, Whisper, Groq, GLM-ASR, SiliconFlow
-- 🤖 Pemolesan teks melalui beberapa LLM: OpenAI, DeepSeek, Claude, Gemini, Ollama, dan lainnya
-- ⚡ Output streaming — teks muncul saat LLM menghasilkannya
-- ⌨️ Simulasi keyboard atau output clipboard
-- 📝 Sorot teks sebelum merekam untuk memberikan konteks kepada LLM
-- 🌐 Mode terjemahan: bicara dalam satu bahasa, output dalam bahasa lain (20+ bahasa)
-- 📖 Kamus kustom untuk istilah khusus domain
-- 🔍 Deteksi per-aplikasi untuk menyesuaikan format
-- 📜 Riwayat lokal dengan pencarian teks lengkap
-- 🌗 Tema gelap / terang / sistem
-- 🚀 Mulai otomatis saat login
+| Fitur | Penggunaan |
+| --- | --- |
+| Dikte dan perapian | Ubah suara ke teks, rapikan opsional memakai model pilihan, salin atau masukkan lewat jalur yang didukung. |
+| Terjemahan dan pilihan | Pilih bahasa tujuan, minta penulisan ulang, ringkasan, koreksi atau terjemahan teks yang dipilih. Perlu mengaktifkan konteks dan izin. |
+| Ask Anything | Satu pertanyaan suara dan kartu jawaban kecil. Riwayat aktif menyimpan pertanyaan/jawaban secara lokal. |
+| Skenario | Instruksi email, chat, dokumen, proyek, pengembangan, prompt/kode, dukungan dan sosial; contoh, uji, pemulihan bawaan. |
+| Riwayat dan kamus | Pencarian, retensi, transkripsi ulang yang didukung, istilah dan penggantian, penyuntingan serta impor/ekspor. |
 
-> [!TIP]
-> **Konfigurasi yang Direkomendasikan untuk Pengalaman Terbaik**
->
-> | | Penyedia | Model |
-> |---|---|---|
-> | 🗣️ STT | Groq | `whisper-large-v3-turbo` |
-> | 🤖 AI Polish | Google | `gemini-2.5-flash` |
->
-> Kombinasi ini memberikan transkripsi cepat dan akurat dengan pemolesan teks berkualitas tinggi — dan keduanya menawarkan paket gratis yang cukup besar.
+<img src="docs/images/v1.1.90-ask-window-en.png" width="744" alt="Kartu Ask dengan teks contoh, bukan hasil model nyata" />
+<img src="docs/images/v1.1.90-personalization-window-en.png" width="820" alt="Personalisasi" />
+<img src="docs/images/v1.1.90-models-window-en.png" width="820" alt="Model" />
 
-## Unduh
+| Riwayat | Kamus |
+| --- | --- |
+| <img src="docs/images/v1.1.90-history-window-en.png" width="420" alt="Riwayat kosong" /> | <img src="docs/images/v1.1.90-dictionary-window-en.png" width="420" alt="Kamus" /> |
 
-Unduh versi terbaru untuk platform Anda:
+### Akun dan panduan awal
 
-**[Unduh dari Releases](https://github.com/tover0314-w/opentypeless/releases)**
+Login email di aplikasi. Pendaftaran dan verifikasi manusia lewat browser lalu kembali; Google/GitHub juga memakai browser. Pemrosesan BYOK tidak memerlukan akun OpenTypeless. Atur mikrofon, pintasan, bahasa, keluaran, tema dan startup.
+<img src="docs/images/v1.1.90-onboarding-steps-en.gif" width="800" alt="Panduan Inggris tanpa pendaftaran atau rekaman nyata" />
+<details><summary>Pengaturan</summary>
 
-| Platform | File |
-|----------|------|
-| Windows | Installer `.msi` |
-| macOS (Apple Silicon) | `.dmg` |
-| macOS (Intel) | `.dmg` |
-| Linux | `.AppImage` / `.deb` |
+<img src="docs/images/v1.1.90-settings-window-en.png" width="820" alt="Pengaturan" />
 
-## Prasyarat
+</details>
 
-- [Node.js](https://nodejs.org/) 20+
-- [Rust](https://rustup.rs/) (stable toolchain)
-- Dependensi khusus platform untuk Tauri: lihat [Prasyarat Tauri](https://v2.tauri.app/start/prerequisites/)
+## Instalasi dan penggunaan
 
-## Memulai
+1. Pilih aset yang tersedia: Windows `.exe`/`.msi`, macOS `.dmg`, Linux `.AppImage`/`.deb`/`.rpm`.
+2. Apple Silicon: `arm64`, Intel: `x86_64`. Periksa arsitektur, OS minimum, tanda tangan dan notarisasi. Jangan menonaktifkan Gatekeeper/SmartScreen.
+3. Konfigurasikan model dan izin, lalu coba dikte. Mode salin saja tidak mengetik otomatis.
 
+| OS | Dikte | Ask | Terjemahkan pilihan |
+| --- | --- | --- | --- |
+| macOS | `Fn` | `Fn+Space` | `Fn+LeftShift` |
+| Windows | `Right Alt` | `Right Alt+Space` | `Right Alt+LeftShift` |
+| Linux | `Ctrl+/` | `Ctrl+.` | Dapat diatur |
+
+Linux bergantung desktop. KDE/KWin Wayland memakai [kwtype](https://github.com/Sporif/KWtype), lingkungan lain yang didukung memakai `wtype`. Bila alat gagal atau tidak tersedia, teks tetap di clipboard.
+
+## Model dan endpoint khusus
+
+STT: Deepgram, AssemblyAI, Aliyun Qwen3 ASR, Volcengine Doubao, GLM-ASR, OpenAI Whisper, Groq Whisper, SiliconFlow dan Apple Speech macOS.
+
+LLM: OpenAI, DeepSeek, Gemini, Claude, Qwen, Moonshot, Doubao, Groq, Zhipu, SiliconFlow, OpenRouter, Ollama. Cloud bergantung akses dan kuota akun.
+<p align="center"><img src="docs/images/provider-integrations.png" width="930" alt="OpenAI, Claude, Gemini, DeepSeek, Qwen, OpenRouter, Ollama, Deepgram, AssemblyAI, Groq, Doubao, Zhipu, SiliconFlow, OpenTypeless Cloud" /></p>
+
+- STT sendiri: Base URL, ID model nyata dan kunci jika diperlukan; multipart `/audio/transcriptions`.
+- LLM kompatibel OpenAI: `/chat/completions`. Claude langsung di `api.anthropic.com` memakai Anthropic Messages; OpenRouter memakai protokol kompatibel OpenAI.
+- Speaches: `http://localhost:8000/v1`, `Systran/faster-whisper-large-v3`.
+- Ollama: `http://localhost:11434/v1`, model terpasang seperti `llama3.2`.
+- Pasang model dan jalankan server dahulu. `localhost` adalah komputer aplikasi. Daftar atau ID manual; sebagian gateway tidak menyediakan `/models`. Uji koneksi tidak menjamin semua model atau mode.
+
+## Privasi dan biaya
+
+BYOK mengirim suara/teks ke penyedia pilihan atau endpoint lokal. Layanan jauh membutuhkan Internet dan mungkin berbayar. Cloud memakai proxy terkelola. Deteksi otomatis tidak mengirim seluruh dokumen atau judul jendela mentah, tetapi transkrip dan pilihan eksplisit dapat dikirim ke model.
+
+Kunci memakai penyimpanan kredensial OS jika tersedia. Riwayat dan audio disimpan lokal sesuai pengaturan. Cadangan cloud manual, tanpa berkas audio dan bukan sinkronisasi terus-menerus. Simpan salinan independen sebelum pemulihan. Pembelajaran kebiasaan ekspresi otomatis belum tersedia.
+
+## Pengembangan
+
+Node.js 24 disarankan (20.19+ atau 22.12+), Rust 1.90+ dan [dependensi Tauri](https://v2.tauri.app/start/prerequisites/); toolchain minimum perlu validasi tersendiri.
 ```bash
-# Instal dependensi
 npm install
-
-# Jalankan dalam mode pengembangan
 npm run tauri dev
-
-# Build untuk production
+npm test
 npm run tauri build
 ```
-
-Aplikasi yang telah di-build akan berada di `src-tauri/target/release/bundle/`.
-
-## Konfigurasi
-
-Semua pengaturan dapat diakses dari panel Pengaturan dalam aplikasi:
-
-- **Pengenalan Suara** — pilih penyedia STT dan masukkan API key Anda
-- **AI Polish** — pilih penyedia LLM, model, dan API key
-- **Umum** — tombol pintas, mode output, tema, mulai otomatis
-- **Kamus** — tambahkan istilah kustom untuk akurasi transkripsi yang lebih baik
-- **Skenario** — template prompt untuk berbagai kasus penggunaan
-
-API key disimpan secara lokal melalui `tauri-plugin-store`. Tidak ada key yang dikirim ke server OpenTypeless — semua permintaan STT/LLM langsung menuju penyedia yang Anda konfigurasi.
-
-### Opsi Cloud (Pro)
-
-OpenTypeless juga menawarkan langganan Pro opsional yang menyediakan kuota STT dan LLM terkelola sehingga Anda tidak memerlukan API key sendiri. Ini sepenuhnya opsional — aplikasi berfungsi penuh dengan key Anda sendiri.
-
-[Pelajari lebih lanjut tentang Pro](https://www.opentypeless.com)
-
-### BYOK (Bawa Key Sendiri) vs Cloud
-
-| | Mode BYOK | Mode Cloud (Pro) |
-|---|---|---|
-| STT | API key Anda (Deepgram, AssemblyAI, dll.) | Kuota terkelola (10 jam/bulan) |
-| LLM | API key Anda (OpenAI, DeepSeek, dll.) | Kuota terkelola (~5M token/bulan) |
-| Ketergantungan cloud | Tidak ada — semua permintaan langsung ke penyedia Anda | Memerlukan koneksi ke www.opentypeless.com |
-| Biaya | Bayar langsung ke penyedia Anda | Langganan $4.99/bulan |
-
-Semua fitur inti — perekaman, transkripsi, AI polish, output keyboard/clipboard, kamus, riwayat — bekerja sepenuhnya secara independen dari server OpenTypeless dalam mode BYOK.
-
-### Hosting Mandiri / Tanpa Cloud
-
-Untuk menjalankan OpenTypeless tanpa ketergantungan cloud:
-
-1. Pilih penyedia STT dan LLM non-Cloud di Pengaturan
-2. Masukkan API key Anda sendiri
-3. Selesai — tidak perlu akun atau koneksi internet ke www.opentypeless.com
-
-Jika Anda ingin mengarahkan fitur cloud opsional ke backend Anda sendiri, atur variabel lingkungan berikut sebelum build:
-
-| Variabel | Default | Deskripsi |
-|---|---|---|
-| `VITE_API_BASE_URL` | `https://www.opentypeless.com` | URL dasar API cloud untuk frontend |
-| `API_BASE_URL` | `https://www.opentypeless.com` | URL dasar API cloud untuk Rust backend |
-
+Hasil: `src-tauri/target/release/bundle/`. Backend sendiri:
 ```bash
-# Contoh: build dengan backend kustom
 VITE_API_BASE_URL=https://my-server.example.com API_BASE_URL=https://my-server.example.com npm run tauri build
 ```
+React/TypeScript → Tauri/Rust → STT → LLM opsional → keyboard/clipboard. SQLite untuk riwayat/kamus. [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Arsitektur
+## Bantuan dan komunitas
 
-**Pipeline Aliran Data:**
+Periksa izin dan konflik pintasan; URL, ID, kunci dan kuota model. Pakai salin saja untuk mengisolasi masalah input. Offline perlu STT/LLM lokal yang sudah berjalan; Ollama bukan server Whisper.
 
+Berikan OS, versi, langkah dan kesalahan dalam [Issue](https://github.com/tover0314-w/opentypeless/issues/new/choose), bukan kunci, tautan login, rekaman atau percakapan pribadi. Rencana meliputi pembelajaran preferensi, sinkronisasi opsional dan validasi platform/pembaruan.
+[Discord](https://discord.gg/V6rRpJ4RGD) · [Discussions](https://github.com/tover0314-w/opentypeless/discussions) · [SECURITY.md](SECURITY.md) · [VISION.md](VISION.md)
+
+## Rincian pengaturan dan penggunaan
+
+Cloud mengikuti akses dan kuota akun; Pro dan Lifetime Starter bersifat opsional. BYOK dibayar ke penyedia, model lokal dikelola sendiri. Halaman model memisahkan STT/LLM; personalisasi mengatur gaya; pengaturan mengatur rekaman dan keluaran.
+
+- Salin saja, tempel, input keyboard yang didukung dan Windows SendInput adalah strategi berbeda. Salin saja bukan kegagalan. Teks pilihan hanya digunakan setelah diaktifkan secara eksplisit.
+- macOS membutuhkan izin mikrofon dan interaksi sistem. Rekaman tanpa ucapan berbeda dari kegagalan koneksi.
+- Instruksi skenario dan klasifikasi app terpisah. Uji perubahan memakai model; contoh referensi bukan hasil uji. Uji tidak mengetik ke app lain dan dapat dikenakan biaya.
+- Kamus menyimpan nama/istilah, aturan mengganti kesalahan berulang. Retensi dan penghapusan riwayat juga memengaruhi rekaman tersimpan. Pemulihan dapat mengganti data: simpan salinan terpisah.
+- Tema, startup, tetap berjalan di latar dan batas rekaman dapat diatur. Notarisasi paket uji tidak membuktikan pemasangan pembaruan.
+
+Sesuaikan nama berkas Linux dengan unduhan:
+```bash
+sudo apt install ./OpenTypeless_x.x.x_amd64.deb
+chmod +x OpenTypeless_x.x.x_amd64.AppImage
+./OpenTypeless_x.x.x_amd64.AppImage
 ```
-Mikrofon → Perekaman Audio → Penyedia STT → Transkrip Mentah → LLM Polish → Output Keyboard/Clipboard
+Periksa masalah startup NVIDIA/Wayland:
+```bash
+WEBKIT_DISABLE_DMABUF_RENDERER=1 ./OpenTypeless
 ```
-
-```
-src/                  # React frontend (TypeScript)
-├── components/       # Komponen UI (Pengaturan, Riwayat, Capsule, dll.)
-├── hooks/            # React hooks (perekaman, tema, event Tauri)
-├── lib/              # Utilitas (API client, router, konstanta)
-└── stores/           # Manajemen state Zustand
-
-src-tauri/src/        # Rust backend
-├── audio/            # Perekaman audio melalui cpal
-├── stt/              # Penyedia STT (Deepgram, AssemblyAI, kompatibel Whisper, Cloud)
-├── llm/              # Penyedia LLM (kompatibel OpenAI, Cloud)
-├── output/           # Output teks (simulasi keyboard, tempel clipboard)
-├── storage/          # Konfigurasi (tauri-plugin-store) + riwayat/kamus (SQLite)
-├── app_detector/     # Deteksi aplikasi aktif untuk konteks
-├── pipeline.rs       # Orkestrasi Perekaman → STT → LLM → Output
-└── lib.rs            # Setup aplikasi Tauri, perintah, penanganan tombol pintas
-```
-
-## Peta Jalan
-
-- [ ] Sistem plugin untuk integrasi STT/LLM kustom
-- [ ] Peningkatan akurasi STT multi-bahasa dan dukungan dialek
-- [ ] Perintah suara (mis. "hapus kalimat terakhir")
-- [ ] Kombinasi tombol pintas yang dapat disesuaikan
-- [ ] Peningkatan pengalaman onboarding
-- [ ] Aplikasi pendamping mobile
-
-## FAQ
-
-**Apakah audio saya dikirim ke cloud?**
-Dalam mode BYOK, audio langsung menuju penyedia STT pilihan Anda (mis. Groq, Deepgram). Tidak ada yang melewati server OpenTypeless. Dalam mode Cloud (Pro), audio dikirim ke proxy terkelola kami untuk transkripsi.
-
-**Bisakah saya menggunakannya secara offline?**
-Dengan penyedia STT lokal (Whisper melalui Ollama) dan LLM lokal (Ollama), aplikasi bekerja sepenuhnya secara offline. Tidak perlu koneksi internet.
-
-**Bahasa apa saja yang didukung?**
-STT mendukung 99+ bahasa tergantung penyedia. AI polish dan terjemahan mendukung 20+ bahasa target.
-
-**Apakah aplikasi ini gratis?**
-Ya. Aplikasi berfungsi penuh dengan API key Anda sendiri (BYOK). Langganan Cloud Pro ($4.99/bulan) bersifat opsional.
-
-## Komunitas
-
-- 💬 [Discord](https://discord.gg/V6rRpJ4RGD) — Mengobrol, mendapatkan bantuan, berbagi umpan balik
-- 🗣️ [GitHub Discussions](https://github.com/tover0314-w/opentypeless/discussions) — Proposal fitur, Tanya Jawab
-- 🐛 [Issue Tracker](https://github.com/tover0314-w/opentypeless/issues) — Laporan bug dan permintaan fitur
-- 📖 [Panduan Kontribusi](CONTRIBUTING.md) — Setup pengembangan dan panduan
-- 🔒 [Kebijakan Keamanan](SECURITY.md) — Laporkan kerentanan secara bertanggung jawab
-- 🧭 [Visi](VISION.md) — Prinsip proyek dan arah peta jalan
-
-## Kontribusi
-
-Kontribusi sangat diterima! Lihat [CONTRIBUTING.md](CONTRIBUTING.md) untuk setup pengembangan dan panduan.
-
-Mencari tempat untuk memulai? Lihat issue berlabel [`good first issue`](https://github.com/tover0314-w/opentypeless/labels/good%20first%20issue).
-
-## Riwayat Star
-
-<a href="https://star-history.com/#tover0314-w/opentypeless&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=tover0314-w/opentypeless&type=Date&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=tover0314-w/opentypeless&type=Date" />
-    <img alt="Grafik Riwayat Star" src="https://api.star-history.com/svg?repos=tover0314-w/opentypeless&type=Date" />
-  </picture>
-</a>
-
-## Dibangun dengan Claude Code
-
-Seluruh proyek ini dibangun dalam satu hari menggunakan [Claude Code](https://claude.com/claude-code) — dari desain arsitektur hingga implementasi penuh, termasuk Tauri backend, React frontend, pipeline CI/CD, dan README ini.
+KDE/KWin memakai kwtype, lingkungan lain yang didukung memakai wtype. Tanpa izin atau dukungan desktop, input langsung tidak dijamin. [Versi Inggris](README.md) memuat rincian teknis; gambar bukan validasi semua mode.
 
 ## Lisensi
 
-[MIT](LICENSE)
+[MIT](LICENSE). Pustaka, font dan ikon: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), [sumber](docs/provider-icon-sources.md). Logo tidak menyatakan afiliasi atau dukungan.

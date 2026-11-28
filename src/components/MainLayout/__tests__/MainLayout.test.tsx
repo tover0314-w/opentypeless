@@ -4,6 +4,21 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MainLayout } from '../index'
 import { useCloudServiceStore } from '../../../stores/cloudServiceStore'
 
+it('marks the requested preview page active without enabling navigation', () => {
+  const onPreviewAction = vi.fn()
+  render(
+    <MainLayout onPreviewAction={onPreviewAction} previewPage="models">
+      <div>Preview</div>
+    </MainLayout>,
+  )
+  expect(screen.getByRole('button', { name: 'Models' })).toHaveAttribute('aria-current', 'page')
+  expect(screen.getByRole('button', { name: 'Personalization' })).not.toHaveAttribute(
+    'aria-current',
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'History' }))
+  expect(onPreviewAction).toHaveBeenCalledWith('History')
+})
+
 const MOTION_PROPS = new Set([
   'initial',
   'animate',
@@ -36,6 +51,7 @@ vi.mock('framer-motion', () => ({
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
+    i18n: { language: 'en' },
     t: (key: string) =>
       ({
         'app.name': 'OpenTypeless',
@@ -47,6 +63,10 @@ vi.mock('react-i18next', () => ({
         'nav.upgrade': 'Upgrade',
         'nav.account': 'Account',
         'nav.mainNavigation': 'Main navigation',
+        'nav.dictionary': 'Dictionary',
+        'nav.models': 'Models',
+        'nav.personalization': 'Personalization',
+        'settingsModal.tabs.help': 'Help',
         'cloudRecovery.sttBody': 'Cloud speech unavailable · audio was not resent',
         'cloudRecovery.tryAgain': 'Try again',
         'cloudRecovery.openSttSettings': 'Settings',
@@ -56,8 +76,13 @@ vi.mock('react-i18next', () => ({
 
 vi.mock('../../../stores/authStore', () => ({
   hasManagedCloudAccess: () => false,
-  useAuthStore: (selector: any) => (typeof selector === 'function' ? selector({}) : {}),
+  useAuthStore: Object.assign(
+    (selector: any) => (typeof selector === 'function' ? selector({}) : {}),
+    { getState: () => ({}) },
+  ),
 }))
+
+vi.mock('@tauri-apps/plugin-opener', () => ({ openUrl: vi.fn() }))
 
 afterEach(() => {
   cleanup()
@@ -66,6 +91,66 @@ afterEach(() => {
 })
 
 describe('MainLayout', () => {
+  it('allows personalization preview to scroll even when the browser hash is home', () => {
+    window.location.hash = ''
+    const { container } = render(
+      <MainLayout onPreviewAction={vi.fn()} previewPage="personalization">
+        content
+      </MainLayout>,
+    )
+    const scrollRegion = container.querySelector('main > div:last-child')
+    expect(scrollRegion).toHaveClass('overflow-y-auto')
+    expect(scrollRegion).not.toHaveClass('overflow-hidden')
+  })
+
+  it('keeps the full shell but blocks native and navigation actions in browser preview', () => {
+    const onPreviewAction = vi.fn()
+    render(
+      <MainLayout onPreviewAction={onPreviewAction} previewPage="personalization">
+        content
+      </MainLayout>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    fireEvent.click(screen.getByRole('button', { name: 'shell.github' }))
+    expect(onPreviewAction).toHaveBeenCalledTimes(2)
+    expect(window.location.hash).toBe('')
+    expect(screen.getByRole('button', { name: 'Personalization' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    expect(screen.getByRole('button', { name: 'Account' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Help' })).toBeInTheDocument()
+  })
+  it('shows Home, History, Dictionary and Models as the primary pages', () => {
+    render(
+      <MainLayout>
+        <div>content</div>
+      </MainLayout>,
+    )
+
+    const nav = screen.getByRole('navigation', { name: 'Main navigation' })
+    expect(
+      within(nav)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Home', 'Models', 'History', 'Personalization', 'Dictionary'])
+  })
+
+  it('opens Settings, Account and Help as overlays from the sidebar footer', () => {
+    render(
+      <MainLayout>
+        <div>content</div>
+      </MainLayout>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    expect(window.location.hash).toBe('#/settings')
+    fireEvent.click(screen.getByRole('button', { name: 'Account' }))
+    expect(window.location.hash).toBe('#/settings?pane=account')
+    fireEvent.click(screen.getByRole('button', { name: 'Help' }))
+    expect(window.location.hash).toBe('#/settings?pane=help')
+  })
+
   it('does not show Ask as a first-class navigation item', () => {
     render(
       <MainLayout>
