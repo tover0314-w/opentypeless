@@ -45,7 +45,6 @@ import { enqueueConfigSave, useAutoSaveConfig } from '../Settings/shared/useAuto
 
 type HistoryTab = 'all' | 'dictate' | 'ask'
 
-// Typeless "Keep history" choices (REA: `yf`), expressed in days for our retention policy.
 const RETENTION_OPTIONS = [
   { value: 'forever', days: 0, enabled: true },
   { value: 'year', days: 365, enabled: true },

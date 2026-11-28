@@ -348,7 +348,6 @@ export function AskPanel({
   useEffect(() => {
     if (embedded) return
 
-    // Typeless only closes the answer card from × or Esc; losing focus keeps it on screen.
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
       event.preventDefault()

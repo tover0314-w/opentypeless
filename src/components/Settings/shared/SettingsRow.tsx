@@ -1,6 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
 
-/** Typeless settings group: grey icon + title over a thin divider, then rows. */
 export function SettingsSection({
   icon: Icon,
   title,

@@ -189,7 +189,6 @@ export function ShareInsightsDialog({
   )
 }
 
-/** Typeless opens this menu on hover and keeps it open while the pointer moves into it. */
 function ShareMenu({
   disabled,
   onDownload,

@@ -38,7 +38,6 @@
 }
 
 @theme {
-  /* Surfaces: flat neutral layers (Typeless hierarchy), teal brand accent kept */
   --color-bg-primary: #ffffff;
   --color-bg-secondary: #f4f4f3;
   --color-bg-tertiary: #ebebea;
@@ -61,7 +60,6 @@
   --color-accent-pressed: #1c8a7a;
   --color-accent-light: #e6f7f5;
 
-  /* Near-black primary action (Typeless "New word" / "Allow" buttons) */
   --color-action: #1d1a1a;
   --color-action-hover: #3c3b3b;
   --color-on-action: #ffffff;
@@ -252,7 +250,6 @@ body,
   color: var(--color-text-primary);
 }
 
-/* Typeless settings controls: 40px tall, 8px radius, thin border on the elevated surface. */
 .settings-section {
   container-type: inline-size;
 }
@@ -431,8 +428,7 @@ textarea.field-control {
 }
 
 /* ─── Floating capsule (always dark, both themes) ───
- * Typeless floating bar (REA `Sa`): one element whose size, colour and opacity transition
- * between states with cubic-bezier(0.05, 0.6, 0.4, 0.95). */
+ */
 .capsule-bar {
   box-sizing: border-box;
   border-radius: 99px;
@@ -550,7 +546,6 @@ textarea.field-control {
   background: #a0ebdd;
 }
 
-/* Typeless "Thinking": dim text, a narrow highlight sweeps across, then pauses. */
 .capsule-thinking-text {
   position: relative;
   white-space: nowrap;
@@ -652,7 +647,6 @@ textarea.field-control {
   line-height: 14px;
 }
 
-/* Typeless shortcut table: one row per voice feature, label column + keycap column */
 .capsule-shortcut-table {
   overflow: hidden;
   border: 1px solid rgba(242, 241, 240, 0.12);
@@ -900,7 +894,6 @@ textarea.field-control {
   padding: 0;
 }
 
-/* Ask anything answer body (Typeless: 17px / 28px, bold run-in labels, compact lists). */
 .account-profile-card,
 .account-section,
 .account-quota-card {

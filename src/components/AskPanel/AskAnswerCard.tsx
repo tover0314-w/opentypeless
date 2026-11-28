@@ -7,7 +7,6 @@ import { copyAnswer } from '../../lib/copyAnswer'
 import { toast } from '../toast-service'
 import { AskSources, type AskCitation } from './AskSources'
 
-// Typeless answer-card geometry (REA: CARD_MIN_HEIGHT 400, CARD_MAX_HEIGHT 700, width 744).
 const PROMPT_COLLAPSED_PX = 44
 const COPIED_RESET_MS = 3000
 
@@ -165,7 +164,6 @@ export interface AskAnswerCardProps {
   onHeightChange?: (height: number) => void
 }
 
-/** Typeless-style Ask anything answer card: logo header, spoken prompt, Markdown answer. */
 export function AskAnswerCard({
   prompt,
   selectedText,

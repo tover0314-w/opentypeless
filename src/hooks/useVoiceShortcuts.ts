@@ -3,7 +3,6 @@ import type { ShortcutBinding } from '../stores/appStore'
 
 export type VoiceShortcutRole = 'dictation' | 'ask' | 'translate' | 'pasteLast'
 
-/** Bindings for the three Typeless voice features plus the editor's macOS-only Fn presets. */
 export function useVoiceShortcuts() {
   const hotkeys = useAppStore((s) => s.config.hotkeys)
   const updateConfig = useAppStore((s) => s.updateConfig)

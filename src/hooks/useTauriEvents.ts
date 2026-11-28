@@ -286,7 +286,6 @@ export function useTauriEvents({ legacyConfigEvents = true } = {}) {
       setRecordingDeadline(deadline)
     })
     addListener<RecordingDeadlineNotice>('recording:deadline-warning', (payload) => {
-      // Typeless warns once in the floating bar when a take enters its last minute.
       if (payload.secondsRemaining === 60) {
         useCapsuleAlertStore.getState().show('last_minute')
         return
@@ -299,7 +298,6 @@ export function useTauriEvents({ legacyConfigEvents = true } = {}) {
       )
     })
     addListener<RecordingDeadlineNotice>('recording:deadline-reached', (payload) => {
-      // Typeless "Transcription session ended" in the floating bar.
       useCapsuleAlertStore
         .getState()
         .show(
@@ -346,7 +344,6 @@ export function useTauriEvents({ legacyConfigEvents = true } = {}) {
     })
     addListener<InsertResult>('pipeline:insert_result', (result) => {
       setLastInsertResult(result)
-      // Typeless "Copy last transcript": the focused field did not take the text, so offer it.
       if (result.status === 'copiedFallback' || result.status === 'failed') {
         const { polishedText, finalTranscript } = useAppStore.getState()
         const text = polishedText || finalTranscript

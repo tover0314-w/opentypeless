@@ -267,7 +267,6 @@ export function GeneralPane() {
         )}
       </SettingsSection>
 
-      {/* OpenTypeless-only preferences that Typeless has no equivalent for. */}
       <SettingsSection icon={SlidersHorizontal} title={t('generalPane.input')}>
         <SettingsRow
           title={t('generalPane.triggerMode')}

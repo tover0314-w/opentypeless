@@ -149,7 +149,6 @@ export function Preview() {
         ))}
       </nav>
       <div className="flex flex-wrap items-center gap-2 px-5 pb-3">
-        <span className="text-[12px] text-text-secondary">REA 结构重做：介绍页</span>
         {(['dictate', 'translate', 'ask'] as const).map((mode) => (
           <button
             key={mode}

@@ -795,7 +795,7 @@ describe('AskPanel', () => {
     expect(startAskDictation).not.toHaveBeenCalled()
   })
 
-  it('renders standalone Ask as the Typeless-style answer card shell', async () => {
+  it('renders standalone Ask as the answer card shell', async () => {
     render(<AskPanel />)
 
     expect(await screen.findByTestId('ask-floating-note')).toBeDefined()
@@ -1421,7 +1421,7 @@ describe('AskPanel', () => {
     expect(screen.getByRole('button', { name: '停止并提问' })).toBeDefined()
   })
 
-  it('uses the Typeless answer-card copy in Chinese', async () => {
+  it('uses the answer-card copy in Chinese', async () => {
     await i18n.changeLanguage('zh')
     render(<AskPanel />)
     await waitFor(() => {

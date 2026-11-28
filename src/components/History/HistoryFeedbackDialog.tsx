@@ -24,7 +24,6 @@ const STATE_TEXT_KEY = {
   interrupted: 'history.item.interrupted',
 } as const
 
-// Typeless `jP`: transcript quote above a borderless textarea, sharing one focusable box.
 export function HistoryFeedbackDialog({
   entry,
   onClose,

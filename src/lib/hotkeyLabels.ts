@@ -7,7 +7,6 @@ const KEY_LABELS: Record<string, string> = {
   Option: '⌥',
 }
 
-/** "LeftShift" → "Left Shift", "MouseButton4" → "Mouse 4" (Typeless key label rules). */
 export function keyLabel(part: string): string {
   if (Object.prototype.hasOwnProperty.call(KEY_LABELS, part)) return KEY_LABELS[part]
   const mouse = /^MouseButton(\d+)$/.exec(part)
@@ -28,7 +27,6 @@ function formatBinding(binding: ShortcutBinding | null | undefined): string | nu
   return [...binding.modifiers, binding.primary].join('+')
 }
 
-/** First configured binding per voice feature, which is what Typeless teaches in its hints. */
 export function useVoiceHotkeys() {
   const hotkeys = useAppStore((s) => s.config.hotkeys)
   return {

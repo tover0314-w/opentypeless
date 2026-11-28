@@ -3,8 +3,6 @@ import { useReducedMotion } from 'framer-motion'
 import { useAppStore } from '../../stores/appStore'
 import { waveformLevel } from '../../lib/waveformLevel'
 
-// Typeless waveform (REA: `Ki`): 2px bars with 2px gaps filling a 38px slot (10 bars), 2–18px
-// tall, white, diffused from the centre.
 const BAR_COUNT = 10
 const MIN_HEIGHT = 2
 const MAX_HEIGHT = 18

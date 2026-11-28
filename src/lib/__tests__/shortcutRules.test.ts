@@ -21,7 +21,7 @@ describe('native shortcut availability feedback', () => {
   })
 })
 
-describe('validateShortcut (Typeless rules)', () => {
+describe('validateShortcut', () => {
   it('records the current representation gap for two ordinary keys with a modifier', () => {
     expect(validateShortcut(b('Ctrl', 'A', 'C'), [])).toBeNull()
     expect(bindingFromHotkey('Ctrl+A+C')).toBeNull()
@@ -37,7 +37,7 @@ describe('validateShortcut (Typeless rules)', () => {
     expect(hasUnsupportedNativeCombination(b('Alt', 'K'))).toBe(false)
   })
 
-  it('accepts the Typeless defaults', () => {
+  it('accepts the default bindings', () => {
     expect(validateShortcut(b('Fn'), [])).toBeNull()
     expect(validateShortcut(b('Fn', 'Space'), [])).toBeNull()
     expect(validateShortcut(b('Fn', 'LeftShift'), [])).toBeNull()

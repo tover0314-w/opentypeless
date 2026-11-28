@@ -7,13 +7,11 @@ import { useAppVersion } from '../../hooks/useAppVersion'
 import { siteUrl } from '../../lib/siteLinks'
 import { CheckUpdateDialog } from './CheckUpdateDialog'
 
-/** Typeless About: version + check for updates, then legal links; OpenTypeless adds its source rows. */
 export function AboutPane({ autoCheck = null }: { autoCheck?: string | null }) {
   const { t, i18n } = useTranslation()
   const [checking, setChecking] = useState(false)
   const version = useAppVersion()
 
-  // Typeless opens the dialog shortly after the pane when reached from "Check for updates...".
   useEffect(() => {
     if (!autoCheck) return
     const timer = window.setTimeout(() => setChecking(true), 1100)

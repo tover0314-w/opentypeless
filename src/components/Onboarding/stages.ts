@@ -1,4 +1,3 @@
-/** Typeless groups onboarding into three stages shown as a breadcrumb: sign up › set up › try it. */
 export type OnboardingStage = 'signUp' | 'setUp' | 'tryIt'
 
 export const ONBOARDING_STAGES: OnboardingStage[] = ['signUp', 'setUp', 'tryIt']

@@ -7,7 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 ## [1.1.48] - 2026-07-08
 
 ### Added
-- Typeless-style default shortcuts: macOS `Fn`, Windows `Right Alt`, with separate Ask and translate shortcuts.
+- Default shortcuts: macOS `Fn`, Windows `Right Alt`, with separate Ask and translate shortcuts.
 - Linux keeps conservative defaults: `Ctrl+/` for dictation and `Ctrl+.` for Ask Anything.
 - Lightweight Ask Anything flow with capsule recording/thinking states and a compact answer note.
 - Selected-text context for Ask and polish, with safe truncation and explicit intent routing.

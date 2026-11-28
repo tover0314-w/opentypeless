@@ -63,8 +63,6 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), Math.max(min, max))
 }
 
-/** Typeless pins its floating-bar window to the work-area bottom; the bar's own 8px bottom
- * padding then leaves it 8px above the Dock or taskbar. */
 export function getCapsuleBottomCenterPosition(
   monitor: CapsulePlacementMonitor,
   logicalSize: CapsuleSize,
@@ -230,7 +228,6 @@ export function useCapsuleResize() {
               if (!isCurrent()) return
 
               const win = getCurrentWindow()
-              // Typeless follows the display under the mouse, falling back to the main window's.
               const anchorMonitor = async () => {
                 try {
                   const cursor = await cursorPosition()

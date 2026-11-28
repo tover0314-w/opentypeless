@@ -3,11 +3,6 @@ import { useAppStore } from '../stores/appStore'
 
 const POLL_MS = 100
 
-/**
- * Typeless lets clicks fall through its floating-bar window everywhere except over visible content
- * (the bar while it is active, alerts, menus), so the transparent panel never blocks the app below.
- * The cursor is polled because a window ignoring cursor events receives no pointer events.
- */
 export function useCapsuleClickThrough(rootRef: RefObject<HTMLElement | null>) {
   const idle = useAppStore((s) => s.pipelineState === 'idle' && s.pipelineError === null)
   const menuOpen = useAppStore((s) => s.translationTargetMenuOpen)

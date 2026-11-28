@@ -38,7 +38,7 @@ afterEach(() => {
 })
 
 describe('safeAlertWord', () => {
-  it('keeps words up to 14 characters and shortens longer ones to 7…7 like Typeless', () => {
+  it('keeps words up to 14 characters and shortens longer ones to 7…7', () => {
     expect(safeAlertWord('Kubernetes')).toBe('Kubernetes')
     expect(safeAlertWord('abcdefghijklmn')).toBe('abcdefghijklmn')
     expect(safeAlertWord('Supercalifragilistic')).toBe('Superca...ilistic')

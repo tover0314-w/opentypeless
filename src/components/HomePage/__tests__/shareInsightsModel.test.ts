@@ -32,7 +32,7 @@ function stats(overrides: Partial<UsageStats> = {}): UsageStats {
 }
 
 describe('share insights model', () => {
-  it('formats counts the way the Typeless share card does', () => {
+  it('formats share card counts compactly', () => {
     expect(formatCompactCount(999)).toBe('999')
     expect(formatCompactCount(12_345)).toBe('12.3K')
     expect(formatCompactCount(120_400)).toBe('120K')

@@ -53,7 +53,6 @@ export function useMainUpdateEvents() {
   })
 }
 
-/** Capsule: Typeless waits until the bar has been idle for 8s, once per downloaded version. */
 export function useCapsuleUpdateNotice() {
   const [version, setVersion] = useState<string | null>(null)
   const [shown, setShown] = useState<ReadonlySet<string>>(() => new Set())

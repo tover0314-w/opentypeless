@@ -1520,7 +1520,7 @@ describe('Capsule alerts', () => {
     })
   }
 
-  it('shows the Typeless shortcut table with one row per voice feature', () => {
+  it('shows the shortcut table with one row per voice feature', () => {
     setHotkeys()
     useCapsuleAlertStore.getState().show('shortcut_guide')
     const { container } = render(<Capsule />)

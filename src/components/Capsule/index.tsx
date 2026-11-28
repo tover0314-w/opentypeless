@@ -290,7 +290,6 @@ export function Capsule() {
   )
 }
 
-/** Typeless error filler: ten 2px grey dots. */
 function IdleDots() {
   return (
     <div className="flex h-full items-center justify-center gap-[2px]" aria-hidden="true">
@@ -367,7 +366,6 @@ function RecordingControls({
   )
 }
 
-/** Typeless "Finish [key]" tooltip above the ✓ button, teaching the faster keyboard finish. */
 function FinishTooltip({ id, tone }: { id: string; tone: CapsuleTone }) {
   const { t } = useTranslation()
   const keys = useVoiceHotkeys()
@@ -384,8 +382,6 @@ function FinishTooltip({ id, tone }: { id: string; tone: CapsuleTone }) {
   )
 }
 
-/** Typeless offers Retry on transient recognition failures; config and permission errors are not
- * retried because the same take would fail again. */
 const RETRYABLE_ERRORS = new Set<CapsuleErrorKey>([
   'stt_timeout',
   'stt_connection_failed',
@@ -393,7 +389,6 @@ const RETRYABLE_ERRORS = new Set<CapsuleErrorKey>([
   'stt_empty_result',
   'unknown',
 ])
-/** Degraded but delivered results read as warnings, like Typeless `type: "warning"`. */
 const WARNING_ERRORS = new Set<CapsuleErrorKey>([
   'output_fallback_clipboard',
   'output_wayland_unsupported',
@@ -405,7 +400,6 @@ const WARNING_ERRORS = new Set<CapsuleErrorKey>([
 const ALERT_PILL =
   'min-h-8 shrink-0 rounded-full border-none bg-[rgba(119,119,119,0.4)] px-3 text-[12px] leading-4 text-white cursor-pointer hover:bg-[rgba(119,119,119,0.5)] active:bg-[rgba(119,119,119,0.3)] disabled:cursor-default disabled:opacity-40'
 
-/** Errors keep the dotted bar and explain themselves in a Typeless-style alert above it. */
 function ErrorAlert() {
   const { t } = useTranslation()
   const pipelineError = useAppStore((s) => s.pipelineError)
@@ -450,7 +444,6 @@ function ErrorAlert() {
     failedTakeId,
   ])
 
-  // Typeless Retry re-runs the stored take in full and writes it into the focused app.
   const retryTake = () => {
     if (failedTakeId === null) return
     const app = useAppStore.getState()
@@ -488,11 +481,9 @@ function ErrorAlert() {
     errorKey !== 'stt_empty_result' &&
     errorKey !== 'stt_no_speech_detected'
 
-  // Typeless titles: timeout → unstable, dropped connection → poor network, else generic. The
-  // stored take's Retry arrives just after the error, so the title must not change when it does.
-  const typelessCopy =
+  const showRetryTitle =
     errorKey !== 'stt_empty_result' && (recoverable || (retryable && errorKey !== 'unknown'))
-  const title = typelessCopy
+  const title = showRetryTitle
     ? t(
         errorKey === 'stt_timeout'
           ? 'capsule.alerts.unstableNetworkTitle'
@@ -505,7 +496,7 @@ function ErrorAlert() {
     ? t('capsule.alerts.retryToContinue')
     : errorKey === 'stt_empty_result'
       ? t('errors.stt_empty_result')
-      : typelessCopy
+      : showRetryTitle
         ? message
         : null
   const warning = errorKey !== null && WARNING_ERRORS.has(errorKey)
@@ -584,8 +575,6 @@ function ErrorAlert() {
   )
 }
 
-// Typeless mode glows (REA `_0x250ce3`): blue for translation, green for Ask, blurred into the
-// top edge of the bar.
 const GLOW: Record<Exclude<CapsuleTone, 'dictate'>, string> = {
   translate:
     'radial-gradient(50% 50% at 50% 50%, rgba(52, 107, 255, 1) 0%, rgba(52, 107, 255, 0.6) 100%)',

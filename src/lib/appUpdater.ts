@@ -47,8 +47,6 @@ export { UPDATE_INSTALL_EVENT, UPDATE_READY_EVENT } from './appUpdaterEvents'
 
 const DEVELOPMENT_BUILD = 'LOCAL_UPDATE_BUNDLE_NOT_FOUND'
 
-// Typeless matches substrings of electron-updater messages; the Tauri updater reports the same
-// failures as io / minisign / reqwest text.
 export function classifyUpdateError(raw: unknown): UpdateError {
   const message = raw instanceof Error ? raw.message : String(raw ?? '')
   const lower = message.toLowerCase()
@@ -141,10 +139,6 @@ function start(): Promise<boolean> {
   return run
 }
 
-/**
- * Foreground check (About, tray, check-for-updates). Joins a run already in flight, so closing
- * the dialog — Typeless "Cancel" — leaves the download going and reopening shows its progress.
- */
 export function checkForUpdates(): Promise<boolean> {
   return start()
 }

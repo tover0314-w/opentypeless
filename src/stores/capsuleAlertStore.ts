@@ -36,7 +36,6 @@ export interface CapsuleAlert {
   id: number
 }
 
-// Typeless alert durations (REA: `kt`): SHORT 2s, MEDIUM 5s, LONG 10s, PERSISTENT until cleared.
 export const ALERT_DURATION_MS: Record<CapsuleAlertKind, number | null> = {
   scene_changed: 2000,
   better_microphone: 10000,
@@ -62,7 +61,6 @@ export const ALERT_DURATION_MS: Record<CapsuleAlertKind, number | null> = {
   dictionary_word_removed: 2000,
 }
 
-/** Typeless shows the "press X to finish" nudge at most once per 48 h. */
 export const PRESS_TO_FINISH_COOLDOWN_MS = 48 * 60 * 60 * 1000
 const PRESS_TO_FINISH_SHOWN_AT = 'capsule.pressToFinishShownAt'
 const SELECTED_TEXT_TIP_SHOWN = 'capsule.selectedTextTipShown'
@@ -80,7 +78,6 @@ function claimOnce(key: string, cooldownMs: number | null, now: number): boolean
   }
 }
 
-/** Typeless `SAFE_WORD`: long words keep their first and last seven characters. */
 export function safeAlertWord(word: string): string {
   const chars = Array.from(word)
   if (chars.length <= 14) return word

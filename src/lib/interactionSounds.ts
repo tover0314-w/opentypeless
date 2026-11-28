@@ -1,6 +1,3 @@
-// Interaction cues synthesized with Web Audio (no bundled sound files). Typeless plays a start
-// cue once the microphone is live and an end cue on finish or cancel, at a modest volume.
-
 export type InteractionCue = 'start' | 'end'
 
 const CUE_GAIN = 0.18

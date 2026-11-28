@@ -129,14 +129,14 @@ describe('buildFeedbackIssueUrl', () => {
   it('labels an Ask entry as a question and reports polishing off', () => {
     const query = params(
       buildFeedbackIssueUrl({
-        entry: { ...entry, mode: 'ask', polished_text: 'What is REA?' },
+        entry: { ...entry, mode: 'ask', polished_text: 'What is dictation?' },
         feedback: 'Wrong answer',
         version: '1.1.64',
         platform: 'Windows',
         config: { ...config, polish_enabled: false },
       }),
     )
-    expect(query.get('actual')).toBe('Question:\n> What is REA?')
+    expect(query.get('actual')).toBe('Question:\n> What is dictation?')
     expect(query.get('logs')).toContain('LLM provider: off')
     expect(query.get('logs')).toContain('Mode: ask')
   })

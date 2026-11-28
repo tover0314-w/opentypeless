@@ -537,7 +537,7 @@ describe('actionable capsule alerts', () => {
     expect(useCapsuleAlertStore.getState().alert?.kind).toBe('retry_copied')
   })
 
-  it('shows the Typeless timeout alert and retries the stored take in full', async () => {
+  it('shows the timeout alert and retries the stored take in full', async () => {
     useAppStore.setState({
       pipelineError: 'STT timed out',
       pipelineErrorKey: 'stt_timeout',
@@ -559,7 +559,7 @@ describe('actionable capsule alerts', () => {
     expect(useAppStore.getState().failedTakeId).toBeNull()
   })
 
-  it('titles each retryable failure like Typeless', () => {
+  it('titles each retryable failure by its cause', () => {
     const cases = [
       ['stt_connection_failed', 'capsule.alerts.poorNetworkTitle'],
       ['stt_failed', 'capsule.alerts.somethingWrongTitle'],

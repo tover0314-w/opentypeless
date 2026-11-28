@@ -7,7 +7,6 @@ interface Props {
   disabled?: boolean
 }
 
-/** Typeless switch (REA `Px1`): 30×18 track, 14px thumb, accent track when on. */
 export function Toggle({ checked, onChange, label, ariaLabel, disabled = false }: Props) {
   return (
     <label

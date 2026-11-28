@@ -8,10 +8,6 @@ import {
   useUpdaterStore,
 } from '../lib/appUpdater'
 
-/**
- * Typeless checks quietly on launch and whenever the main window regains focus, downloads in the
- * background, then offers a top-right "Update available — Restart" card.
- */
 export function UpdatePrompt() {
   const { t } = useTranslation()
   const notifyVersion = useUpdaterStore((s) => s.notifyVersion)

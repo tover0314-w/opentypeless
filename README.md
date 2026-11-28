@@ -50,7 +50,7 @@
   <strong>Dictate anywhere</strong> · <strong>Rewrite selected text</strong> · <strong>Ask one-shot voice questions</strong> · <strong>Bring your own keys or use managed cloud words</strong>
 </p>
 
-## What's New in the 1.1.90 Development Build
+## What's New in 1.1.91
 
 These changes are in the current development build, not a published stable release.
 
@@ -95,7 +95,7 @@ It is designed for quick answers without a multi-turn chat interface, an input b
 
 <p align="center"><sub>Real answer-card component with sample text, not a live model response.</sub></p>
 
-Default shortcuts now follow the Typeless-style flow:
+Default shortcuts:
 
 | Platform | Dictation | Ask Anything | Translate selected text |
 | -------- | --------- | ------------ | ----------------------- |
@@ -269,6 +269,8 @@ Download the latest version for your platform:
 Release signing differs by platform while distribution is being improved. Always download from the official [GitHub Releases](https://github.com/tover0314-w/opentypeless/releases) page.
 
 ### Windows
+
+The 1.1.91 Windows installers do not have an Authenticode publisher signature. Updater signatures and checksums are provided, but do not replace Windows publisher verification.
 
 If Windows SmartScreen or publisher validation blocks the installer, stop and
 verify the artifact's source, published checksum and signing status. Report the

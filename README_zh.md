@@ -44,7 +44,7 @@
   <img src="docs/images/v1.1.90-home-window-zh.png" width="860" alt="OpenTypeless 首页工作区" />
 </p>
 
-## 1.1.90 开发版亮点
+## 1.1.91 版本亮点
 
 以下改进属于当前开发版，尚不是已发布的稳定版本。
 
@@ -254,6 +254,8 @@ Linux 暂时保持 `Ctrl+/` 和 `Ctrl+.` 作为默认热键，因为不同桌面
 各平台签名和分发方式还在持续完善。请始终从官方 [GitHub Releases](https://github.com/tover0314-w/opentypeless/releases) 下载。
 
 ### Windows
+
+1.1.91 的 Windows 安装包未提供 Authenticode 发布者签名。更新签名和校验值仍然提供，但不能替代 Windows 发布者验证。
 
 如果 Windows SmartScreen 或发布者验证阻止安装，请先停止，核对产物来源、
 公开校验值和签名状态，并向维护者反馈具体提示及版本。内部未签名测试安装包

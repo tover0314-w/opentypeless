@@ -14,7 +14,7 @@ afterEach(() => {
 })
 
 describe('language variants dialog', () => {
-  it('offers the five Typeless language groups and saves regional choices', () => {
+  it('offers the five language groups and saves regional choices', () => {
     render(<LanguageVariants />)
     fireEvent.click(screen.getByRole('button', { name: 'languageVariants.select' }))
     expect(screen.getAllByRole('combobox')).toHaveLength(5)

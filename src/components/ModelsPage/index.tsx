@@ -11,7 +11,6 @@ import { hasManagedCloudAccess, useAuthStore } from '../../stores/authStore'
 import { AppLogo } from '../shared/AppLogo'
 import { useRoute } from '../../lib/router'
 
-/** Speech recognition and AI polish providers, laid out like Typeless settings groups. */
 export function ModelsPage() {
   const { t } = useTranslation()
   const { navigate } = useRoute()

@@ -229,11 +229,11 @@ describe('DictionaryPage', () => {
   })
 
   it('imports a CSV from the add modal through a preview grid', async () => {
-    const { file, bytes } = csvFile('terms.csv', 'Typeless\nREA\n')
+    const { file, bytes } = csvFile('terms.csv', 'Example\nSample\n')
     vi.mocked(tauri.previewDictionaryImport).mockResolvedValue(
-      report(['Typeless', 'REA'], { skippedDuplicates: 1 }),
+      report(['Example', 'Sample'], { skippedDuplicates: 1 }),
     )
-    vi.mocked(tauri.commitDictionaryImport).mockResolvedValue(report(['Typeless', 'REA']))
+    vi.mocked(tauri.commitDictionaryImport).mockResolvedValue(report(['Example', 'Sample']))
     render(<DictionaryPage />)
 
     fireEvent.click(screen.getByRole('button', { name: 'New word' }))
@@ -244,7 +244,7 @@ describe('DictionaryPage', () => {
 
     expect(await screen.findByText('2 valid words found in terms.csv')).toBeInTheDocument()
     const dialog = screen.getByRole('dialog', { name: 'Add to dictionary' })
-    expect(within(dialog).getByText('REA')).toBeInTheDocument()
+    expect(within(dialog).getByText('Sample')).toBeInTheDocument()
     expect(within(dialog).getByText(/Skipped 1 duplicates/)).toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add words' }))
 
@@ -263,7 +263,7 @@ describe('DictionaryPage', () => {
         finish = resolve
       }),
     )
-    const { file } = csvFile('late.csv', 'REA\n')
+    const { file } = csvFile('late.csv', 'Sample\n')
     render(<DictionaryPage />)
     fireEvent.click(screen.getByRole('button', { name: 'New word' }))
     fireEvent.change(screen.getByLabelText('Choose dictionary import file'), {
@@ -271,7 +271,7 @@ describe('DictionaryPage', () => {
     })
     await waitFor(() => expect(tauri.previewDictionaryImport).toHaveBeenCalled())
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    await act(async () => finish(report(['REA'])))
+    await act(async () => finish(report(['Sample'])))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(tauri.commitDictionaryImport).not.toHaveBeenCalled()
   })

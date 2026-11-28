@@ -24,10 +24,6 @@ const MENU_MAX_HEIGHT = 320
 const MENU_GAP = 4
 const VIEWPORT_MARGIN = 8
 
-/**
- * Typeless select (REA `O6`/`$x1`/`Zv`): a 40px outlined trigger with a chevron that flips when
- * open, and a floating menu with an 8px radius, 4px inset and a grey fill on the selected item.
- */
 export function Select({
   value,
   options,

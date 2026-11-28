@@ -422,7 +422,7 @@ describe('Settings tab 切换', () => {
     },
   )
 
-  it('lays out Settings in the Typeless order', () => {
+  it('lays out Settings in the expected order', () => {
     renderSettings()
 
     const headings = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)

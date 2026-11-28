@@ -31,7 +31,6 @@ function canonicalKey(key: string): string {
   return lower
 }
 
-// Typeless `tf()`: shortcuts the system or every app already owns.
 const RESERVED = [
   'cmd+c',
   'cmd+v',
@@ -143,7 +142,6 @@ function hasConsecutive(values: number[]): boolean {
   return sorted.some((value, index) => index > 0 && value - sorted[index - 1] === 1)
 }
 
-/** Typeless shortcut validation (REA `Dx8DUWFx` `_0x2f7660`), first failing rule wins. */
 export function validateShortcut(
   binding: ShortcutBinding,
   inUse: ShortcutBinding[],

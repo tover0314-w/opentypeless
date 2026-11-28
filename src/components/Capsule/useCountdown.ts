@@ -3,7 +3,6 @@ import { useAppStore } from '../../stores/appStore'
 
 export type RecordingKind = 'dictation' | 'ask'
 
-// Typeless only shows a countdown in the final minute before the session limit.
 const COUNTDOWN_WINDOW_MS = 60_000
 
 /** Milliseconds left in the take while inside its final minute, otherwise null. */

@@ -9,11 +9,9 @@ interface TranslationTargetsProps {
   onChange: (value: TranslationConfig) => void
 }
 
-// The backend keeps up to five ordered targets; Typeless caps the same picker at three.
 const MAX_TRANSLATION_TARGETS = 5
 const ADD_PLACEHOLDER = '__add__'
 
-/** Typeless translation targets: one removable chip per language and an "Add language" picker. */
 export function TranslationTargets({ value, onChange }: TranslationTargetsProps) {
   const { t } = useTranslation()
   const selected = new Set(value.targets)

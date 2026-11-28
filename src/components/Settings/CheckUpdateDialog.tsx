@@ -56,7 +56,6 @@ export function CheckUpdateDialog({ onClose }: { onClose: () => void }) {
     })
   }
 
-  // Typeless restarts on its own three seconds after the download lands.
   useEffect(() => {
     if (phase !== 'downloaded' || restartFailed) return
     const timer = window.setTimeout(restart, AUTO_RESTART_MS)

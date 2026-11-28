@@ -44,7 +44,6 @@ function roundTo(value: number, digits: number) {
   return Math.round(value * factor) / factor
 }
 
-/** Typeless compact count: 999, 1.2K, 120K, 1.5M, 2B. */
 export function formatCompactCount(value: number) {
   const rounded = Math.round(value)
   if (rounded < 1_000) return String(rounded)

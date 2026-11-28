@@ -842,7 +842,6 @@ export async function retryHistoryTranscription(id: number): Promise<string> {
   return invoke('retry_history_transcription', { id })
 }
 
-/** Typeless Undo (cancelled take) and Retry (failed take): re-run it and write it into the app. */
 export async function recoverUnfinishedTake(id: number): Promise<void> {
   while (historyRetryCancellation) {
     await historyRetryCancellation
@@ -1071,7 +1070,6 @@ export async function loadOnboardingCompleted(): Promise<boolean> {
 
 export async function saveOnboardingCompleted(): Promise<void> {
   await invoke('save_onboarding_completed')
-  // Typeless greets a newly onboarded user from the floating bar with the dictation key.
   try {
     const { emit } = await import('@tauri-apps/api/event')
     await emit('capsule:alert', { kind: 'ready' })

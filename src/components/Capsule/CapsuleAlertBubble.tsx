@@ -164,7 +164,6 @@ function SwitchTranslationMode() {
   )
 }
 
-/** Typeless "Transcript cancelled": Undo re-runs the stored take into the focused app. */
 function TranscriptCancelled({ alertId, historyId }: { alertId: number; historyId?: number }) {
   const { t } = useTranslation()
   const idle = useAppStore((s) => s.pipelineState === 'idle')
@@ -224,7 +223,6 @@ function TranscriptCancelled({ alertId, historyId }: { alertId: number; historyI
   )
 }
 
-/** Typeless learned a word from the user's edit; Undo removes it again. */
 function DictionaryAutoAdded({
   alertId,
   term,
@@ -358,7 +356,6 @@ function LastMinute() {
   )
 }
 
-/** Typeless "Transcription session ended": the take hit its limit and was submitted as is. */
 function InputDurationExceeded({ duration, seconds }: { duration: string; seconds?: number }) {
   const { t } = useTranslation()
   const localizedDuration =

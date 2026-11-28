@@ -11,7 +11,6 @@ function toKey(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
-/** Typeless activity levels: none, light, moderate, high, power usage. */
 export function activityLevel(words: number): HeatmapCell['level'] {
   if (words <= 0) return 0
   if (words < 100) return 1

@@ -18,7 +18,6 @@ import {
 import { ShortcutCaptureState } from '../../lib/shortcutCaptureState'
 import { useFnShortcutCapture } from '../../hooks/useFnShortcutCapture'
 
-// Typeless allows up to four bindings per feature (`Ht = 4`).
 const MAX_BINDINGS = 4
 const SHORTCUT_EDITOR_STARTED = 'opentypeless:shortcut-editor-started'
 const MODIFIER_KEYS = ['Control', 'Shift', 'Alt', 'Meta']
@@ -57,7 +56,6 @@ interface Props {
   bindings: ShortcutBinding[]
   /** Bindings used by every other feature, for the "already in use" rule. */
   otherBindings: ShortcutBinding[]
-  /** The primary dictation shortcut cannot be removed (Typeless `disabledClearShortcut`). */
   required?: boolean
   /** macOS Fn presets offered while recording, since the browser cannot see the Fn key. */
   presets?: Array<{ value: string; label: string }>
@@ -66,7 +64,6 @@ interface Props {
   maxBindings?: number
 }
 
-/** Typeless shortcut input (REA `Dx8DUWFx` `So`/`Dt`): keycap boxes with × and "Add another". */
 export function ShortcutKeycapInput({
   bindings,
   otherBindings,
@@ -193,7 +190,6 @@ export function ShortcutKeycapInput({
   )
 }
 
-/** One recording box with Typeless validation, for editing a single binding in place. */
 export function ShortcutRecorderBox({
   binding,
   otherBindings,

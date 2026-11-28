@@ -4,7 +4,6 @@ export type CapsuleView = 'idle' | 'starting' | 'recording' | 'processing' | 'er
 
 export type CapsuleTone = 'dictate' | 'translate' | 'ask'
 
-/** Push-to-talk shows only the waveform; hands-free adds the ✕ and ✓ buttons (Typeless `Sa`). */
 export type CapsuleRecordingStyle = 'pushToTalk' | 'handsFree'
 
 export interface CapsuleSize {
@@ -12,9 +11,6 @@ export interface CapsuleSize {
   height: number
 }
 
-// Typeless floating bar geometry (REA: floating-bar chunk `Sa`/`Ra`): idle 40x6,
-// push-to-talk 70x34, hands-free 116x34, starting 54x12, thinking 92x34 (170 for web search).
-// A visible last-minute countdown widens the recording bar by 40px; errors use the 70px dotted bar.
 export const CAPSULE_SIZES = {
   idle: { width: 40, height: 6 },
   starting: { width: 54, height: 12 },
@@ -82,8 +78,6 @@ export function getCapsuleSize(
   return CAPSULE_SIZES[view]
 }
 
-// Typeless "Thinking" fake progress (REA: `Ke` keyframes): fast to 80% in 1s, then creeps
-// toward 99% so long waits never look finished.
 const PROGRESS_KEYFRAMES: ReadonlyArray<[seconds: number, percent: number]> = [
   [0, 0],
   [1, 80],
