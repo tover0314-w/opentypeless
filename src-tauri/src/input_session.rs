@@ -825,6 +825,16 @@ mod tests {
     use super::{InputBinding, InputMode, InputSession, SessionPhase, VoiceRole};
 
     #[test]
+    fn physical_observation_does_not_install_an_unknown_revision() {
+        let mut session = InputSession::default();
+        assert!(!session.installation_failed(1));
+        assert!(!session.monitor_lost(1));
+        session.suspend();
+        assert!(session.observe_physical_keys(Some(Vec::new())).is_empty());
+        assert!(session.resume());
+    }
+
+    #[test]
     fn edit_selection_session_preserves_mode_and_rejects_foreign_cancellation() {
         for mode in [InputMode::Auto, InputMode::Toggle, InputMode::Hold] {
             let mut session = InputSession::default();

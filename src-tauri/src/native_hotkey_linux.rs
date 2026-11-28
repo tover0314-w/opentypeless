@@ -18,7 +18,7 @@ pub struct PlatformNativeMonitor {
 impl PlatformNativeMonitor {
     pub fn start(
         bindings: Vec<NativeHotkeyBinding>,
-        mode: InputMode,
+        _mode: InputMode,
         handler: NativeHotkeyHandler,
         dispatch_gate: Arc<crate::native_dispatch_gate::NativeDispatchGate>,
     ) -> Result<Self, String> {
@@ -35,7 +35,8 @@ impl PlatformNativeMonitor {
         let observation = Arc::new(Mutex::new(Err("X11 observation is starting".into())));
         let observed = observation.clone();
         let state = Arc::new(Mutex::new(NativeComboState {
-            mode,
+            #[cfg(test)]
+            mode: _mode,
             ..Default::default()
         }));
         let worker_state = state.clone();

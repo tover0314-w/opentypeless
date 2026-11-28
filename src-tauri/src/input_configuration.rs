@@ -2,6 +2,21 @@ use crate::input_session::{InputAction, InputBinding, InputSession, VoiceRole};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::{Deref, DerefMut};
 
+#[cfg(test)]
+mod physical_observation_tests {
+    use super::InputConfiguration;
+
+    #[test]
+    fn observation_does_not_publish_an_unknown_installation() {
+        let mut configuration = InputConfiguration::<String, String>::default();
+        assert!(!configuration.monitor_lost(1));
+        assert!(configuration
+            .observe_physical_keys(Some(Vec::new()))
+            .is_empty());
+        assert!(configuration.snapshot(1).is_none());
+    }
+}
+
 #[derive(Clone)]
 struct Installation<Fingerprint> {
     generation: u64,
