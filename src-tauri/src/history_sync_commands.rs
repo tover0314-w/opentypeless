@@ -3098,7 +3098,7 @@ mod tests {
             let origin = if remote {
                 "https://example.invalid/"
             } else {
-                "tauri://localhost"
+                crate::test_ipc_origin()
             };
             let url = if remote {
                 tauri::WebviewUrl::External(origin.parse().unwrap())
@@ -3169,7 +3169,7 @@ mod tests {
             let origin = if remote {
                 "https://example.invalid/"
             } else {
-                "tauri://localhost"
+                crate::test_ipc_origin()
             };
             let url = if remote {
                 tauri::WebviewUrl::External(origin.parse().unwrap())
@@ -3224,7 +3224,7 @@ mod tests {
             let origin = if remote {
                 "https://example.invalid/"
             } else {
-                "tauri://localhost"
+                crate::test_ipc_origin()
             };
             let url = if remote {
                 tauri::WebviewUrl::External(origin.parse().unwrap())
@@ -3292,7 +3292,7 @@ mod tests {
                     url: if remote {
                         "https://example.invalid/"
                     } else {
-                        "tauri://localhost"
+                        crate::test_ipc_origin()
                     }
                     .parse()
                     .unwrap(),
@@ -3315,7 +3315,7 @@ mod tests {
                     url: if remote {
                         "https://example.invalid/"
                     } else {
-                        "tauri://localhost"
+                        crate::test_ipc_origin()
                     }
                     .parse()
                     .unwrap(),
@@ -3390,7 +3390,7 @@ mod tests {
                     url: if remote {
                         "https://example.invalid/"
                     } else {
-                        "tauri://localhost"
+                        crate::test_ipc_origin()
                     }
                     .parse()
                     .unwrap(),

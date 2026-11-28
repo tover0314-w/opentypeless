@@ -430,7 +430,7 @@ mod tests {
             let origin = if remote {
                 "https://example.invalid/"
             } else {
-                "tauri://localhost"
+                crate::test_ipc_origin()
             };
             let url = if remote {
                 tauri::WebviewUrl::External(origin.parse().unwrap())
@@ -778,8 +778,10 @@ mod tests {
             }
         }
         drop(main);
+        let history = app.unmanage::<storage::HistoryStore>().unwrap();
         drop(app);
         drop(connection);
+        drop(history);
         std::fs::remove_dir_all(directory).unwrap();
     }
 
