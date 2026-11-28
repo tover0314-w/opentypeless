@@ -1018,7 +1018,7 @@ mod scene_transaction_tests {
                         cmd: command.into(),
                         callback: tauri::ipc::CallbackFn(0),
                         error: tauri::ipc::CallbackFn(1),
-                        url: "tauri://localhost".parse().unwrap(),
+                        url: crate::test_ipc_origin().parse().unwrap(),
                         body: tauri::ipc::InvokeBody::Json(body),
                         headers: Default::default(),
                         invoke_key: tauri::test::INVOKE_KEY.to_string(),
@@ -2765,7 +2765,7 @@ mod tests {
                     cmd: "get_session_token".to_string(),
                     callback: tauri::ipc::CallbackFn(0),
                     error: tauri::ipc::CallbackFn(1),
-                    url: "tauri://localhost".parse().unwrap(),
+                    url: crate::test_ipc_origin().parse().unwrap(),
                     body: tauri::ipc::InvokeBody::default(),
                     headers: Default::default(),
                     invoke_key: tauri::test::INVOKE_KEY.to_string(),
@@ -2804,7 +2804,7 @@ mod tests {
                     cmd: "get_cloud_session_snapshot".to_string(),
                     callback: tauri::ipc::CallbackFn(0),
                     error: tauri::ipc::CallbackFn(1),
-                    url: "tauri://localhost".parse().unwrap(),
+                    url: crate::test_ipc_origin().parse().unwrap(),
                     body: tauri::ipc::InvokeBody::default(),
                     headers: Default::default(),
                     invoke_key: tauri::test::INVOKE_KEY.to_string(),
@@ -2852,7 +2852,7 @@ mod tests {
                         cmd: command.to_string(),
                         callback: tauri::ipc::CallbackFn(0),
                         error: tauri::ipc::CallbackFn(1),
-                        url: "tauri://localhost".parse().unwrap(),
+                        url: crate::test_ipc_origin().parse().unwrap(),
                         body: tauri::ipc::InvokeBody::Json(json!({ "token": token })),
                         headers: Default::default(),
                         invoke_key: tauri::test::INVOKE_KEY.to_string(),
@@ -3643,7 +3643,7 @@ mod tests {
                         cmd: command.into(),
                         callback: tauri::ipc::CallbackFn(0),
                         error: tauri::ipc::CallbackFn(1),
-                        url: "tauri://localhost".parse().unwrap(),
+                        url: crate::test_ipc_origin().parse().unwrap(),
                         body: tauri::ipc::InvokeBody::Json(body),
                         headers: Default::default(),
                         invoke_key: tauri::test::INVOKE_KEY.to_string(),
@@ -3927,7 +3927,10 @@ mod tests {
 
     #[test]
     fn config_patch_broadcasts_typed_and_legacy_shortcuts_without_credentials() {
-        let previous = storage::AppConfig::default();
+        let previous = storage::AppConfig {
+            hotkey_mode: "toggle".into(),
+            ..Default::default()
+        };
         let mut next = previous.clone();
         next.hotkey = "Ctrl+Shift+K".to_string();
         next.ask_hotkey = "Ctrl+Shift+J".to_string();

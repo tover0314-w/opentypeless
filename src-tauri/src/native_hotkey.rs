@@ -2423,7 +2423,7 @@ mod tests {
     }
 
     #[test]
-    fn windows_monitor_passes_selected_mode_into_native_state() {
+    fn windows_monitor_dispatches_the_selected_binding_without_a_macos_mode_barrier() {
         let windows = include_str!("native_hotkey.rs")
             .split("#[cfg(target_os = \"windows\")]\nmod platform")
             .nth(1)
@@ -2431,9 +2431,12 @@ mod tests {
             .split("#[cfg(target_os = \"linux\")]")
             .next()
             .unwrap();
-        assert!(!windows.contains("_mode: super::InputMode"));
         assert!(windows.contains("run_keyboard_hook_loop(bindings, mode,"));
-        assert!(windows.contains("NativeComboState {\n                    mode,"));
+        assert!(windows.contains("mode: _mode,"));
+        assert!(windows.contains("dispatch_native_base_edge("));
+        assert!(windows.contains("dispatch_native_combo_edge("));
+        assert!(include_str!("native_hotkey.rs")
+            .contains("#[cfg(any(target_os = \"macos\", test))]\n    mode: InputMode"));
     }
 
     #[test]

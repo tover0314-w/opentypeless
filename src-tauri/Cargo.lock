@@ -3384,7 +3384,7 @@ dependencies = [
 
 [[package]]
 name = "opentypeless"
-version = "1.1.90"
+version = "1.1.91"
 dependencies = [
  "anyhow",
  "arboard",

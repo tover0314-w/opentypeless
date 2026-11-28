@@ -1911,7 +1911,7 @@ mod tests {
                     cmd: "pause_hotkey".to_string(),
                     callback: tauri::ipc::CallbackFn(0),
                     error: tauri::ipc::CallbackFn(1),
-                    url: "tauri://localhost".parse().unwrap(),
+                    url: crate::test_ipc_origin().parse().unwrap(),
                     body: tauri::ipc::InvokeBody::Json(serde_json::json!({})),
                     headers: Default::default(),
                     invoke_key: tauri::test::INVOKE_KEY.to_string(),
@@ -2264,7 +2264,13 @@ mod tests {
         let status = hotkey_status_for_with_capability_and_supervisor(
             &config,
             Some("occupied".into()),
-            platform::capabilities(),
+            platform::PlatformCapabilities {
+                os: "macos".into(),
+                session_type: "unknown".into(),
+                global_hotkey_reliable: true,
+                keyboard_output_reliable: true,
+                clipboard_auto_paste_reliable: true,
+            },
             Some(supervisor.snapshot()),
         );
         let dictation = status
@@ -2497,7 +2503,10 @@ mod tests {
 
     #[test]
     fn diagnostics_marks_macos_accessibility_as_error_when_missing() {
-        let config = storage::AppConfig::default();
+        let config = storage::AppConfig {
+            insertion_strategy: "clipboardPaste".into(),
+            ..Default::default()
+        };
         let caps = platform::PlatformCapabilities {
             os: "macos".to_string(),
             session_type: "unknown".to_string(),

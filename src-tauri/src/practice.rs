@@ -1057,7 +1057,7 @@ mod tests {
                         cmd: command.into(),
                         callback: tauri::ipc::CallbackFn(0),
                         error: tauri::ipc::CallbackFn(1),
-                        url: "tauri://localhost".parse().unwrap(),
+                        url: crate::test_ipc_origin().parse().unwrap(),
                         body: tauri::ipc::InvokeBody::Json(serde_json::json!({
                             "session": session
                         })),
@@ -1122,7 +1122,7 @@ mod tests {
                     cmd: command.into(),
                     callback: tauri::ipc::CallbackFn(0),
                     error: tauri::ipc::CallbackFn(1),
-                    url: "tauri://localhost".parse().unwrap(),
+                    url: crate::test_ipc_origin().parse().unwrap(),
                     body: tauri::ipc::InvokeBody::Json(serde_json::json!({
                         "session": expected
                     })),

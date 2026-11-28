@@ -65,6 +65,15 @@ mod window_state;
 pub use hotkey::{default_ask_shortcut, default_shortcut, parse_hotkey};
 pub use tray::{refresh_tray, TrayHandle};
 
+#[cfg(test)]
+pub(crate) fn test_ipc_origin() -> &'static str {
+    if cfg!(target_os = "windows") {
+        "http://tauri.localhost"
+    } else {
+        "tauri://localhost"
+    }
+}
+
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{Emitter, Manager};
 use tauri_plugin_autostart::MacosLauncher;
@@ -464,7 +473,7 @@ mod ask_dismiss_tests {
                     cmd: "dismiss_ask_window".into(),
                     callback: tauri::ipc::CallbackFn(0),
                     error: tauri::ipc::CallbackFn(1),
-                    url: "tauri://localhost".parse().unwrap(),
+                    url: crate::test_ipc_origin().parse().unwrap(),
                     body: tauri::ipc::InvokeBody::Json(serde_json::json!({})),
                     headers: Default::default(),
                     invoke_key: tauri::test::INVOKE_KEY.into(),
@@ -799,7 +808,7 @@ mod tests {
                     cmd: "cancel_transcription_retry".into(),
                     callback: tauri::ipc::CallbackFn(0),
                     error: tauri::ipc::CallbackFn(1),
-                    url: "tauri://localhost".parse().unwrap(),
+                    url: crate::test_ipc_origin().parse().unwrap(),
                     body: tauri::ipc::InvokeBody::Json(serde_json::json!({})),
                     headers: Default::default(),
                     invoke_key: tauri::test::INVOKE_KEY.into(),
@@ -832,7 +841,7 @@ mod tests {
                     cmd: "recover_unfinished_take".into(),
                     callback: tauri::ipc::CallbackFn(0),
                     error: tauri::ipc::CallbackFn(1),
-                    url: "tauri://localhost".parse().unwrap(),
+                    url: crate::test_ipc_origin().parse().unwrap(),
                     body: tauri::ipc::InvokeBody::Json(serde_json::json!({ "id": 7 })),
                     headers: Default::default(),
                     invoke_key: tauri::test::INVOKE_KEY.into(),
@@ -865,7 +874,7 @@ mod tests {
                     cmd: "retry_transcription".into(),
                     callback: tauri::ipc::CallbackFn(0),
                     error: tauri::ipc::CallbackFn(1),
-                    url: "tauri://localhost".parse().unwrap(),
+                    url: crate::test_ipc_origin().parse().unwrap(),
                     body: tauri::ipc::InvokeBody::Json(serde_json::json!({})),
                     headers: Default::default(),
                     invoke_key: tauri::test::INVOKE_KEY.into(),
@@ -898,7 +907,7 @@ mod tests {
                     cmd: "retry_history_transcription".into(),
                     callback: tauri::ipc::CallbackFn(0),
                     error: tauri::ipc::CallbackFn(1),
-                    url: "tauri://localhost".parse().unwrap(),
+                    url: crate::test_ipc_origin().parse().unwrap(),
                     body: tauri::ipc::InvokeBody::Json(serde_json::json!({ "id": 7 })),
                     headers: Default::default(),
                     invoke_key: tauri::test::INVOKE_KEY.into(),

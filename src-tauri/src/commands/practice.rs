@@ -111,7 +111,7 @@ mod tests {
             let window = tauri::WebviewWindowBuilder::new(&app, label, Default::default())
                 .build()
                 .unwrap();
-            for origin in ["tauri://localhost", "https://untrusted.example.test/"] {
+            for origin in [crate::test_ipc_origin(), "https://untrusted.example.test/"] {
                 for command in ["stop_practice", "cancel_practice", "get_practice"] {
                     let result = tauri::test::get_ipc_response(
                         &window,
