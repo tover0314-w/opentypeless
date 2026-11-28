@@ -348,9 +348,16 @@ pub fn resolve_config_secret<V: CredentialSecretReader>(
     if !legacy_secret.trim().is_empty() {
         return Ok(legacy_secret.to_string());
     }
-    Ok(vault
-        .get_secret(namespace, provider)
-        .map_err(|_| anyhow!("Could not read provider credential from the system vault"))?
+    let stored = match vault.get_secret(namespace, provider) {
+        Ok(stored) => stored,
+        Err(_) if namespace == "llm" && !crate::llm::provider_requires_api_key(provider) => None,
+        Err(_) => {
+            return Err(anyhow!(
+                "Could not read provider credential from the system vault"
+            ))
+        }
+    };
+    Ok(stored
         .filter(|secret| !secret.trim().is_empty())
         .unwrap_or_default())
 }
@@ -670,6 +677,29 @@ mod tests {
                 ""
             );
         }
+    }
+
+    #[test]
+    fn keyless_local_model_does_not_require_an_available_system_vault() {
+        struct UnavailableVault;
+        impl CredentialSecretReader for UnavailableVault {
+            fn get_secret(&self, _namespace: &str, _provider: &str) -> Result<Option<String>> {
+                Err(anyhow!("synthetic vault unavailable"))
+            }
+        }
+        assert_eq!(
+            resolve_config_secret("", "llm", "ollama", &UnavailableVault).unwrap(),
+            ""
+        );
+        assert!(resolve_config_secret("", "llm", "openai", &UnavailableVault).is_err());
+        let vault = MemoryVault::default();
+        vault
+            .set_secret("llm", "ollama", "optional-local-key")
+            .unwrap();
+        assert_eq!(
+            resolve_config_secret("", "llm", "ollama", &vault).unwrap(),
+            "optional-local-key"
+        );
     }
 
     #[test]
