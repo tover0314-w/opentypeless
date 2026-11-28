@@ -1,9 +1,12 @@
+#[cfg(any(target_os = "macos", test))]
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 use tokio::sync::Notify;
 
+#[cfg(any(target_os = "macos", test))]
 static TARGET_EPOCH: AtomicU64 = AtomicU64::new(0);
 
+#[cfg(target_os = "macos")]
 pub(crate) fn target_epoch() -> u64 {
     TARGET_EPOCH.load(Ordering::SeqCst)
 }
@@ -14,6 +17,7 @@ pub(crate) struct SystemInputRecovery {
 }
 
 impl SystemInputRecovery {
+    #[cfg(any(target_os = "macos", test))]
     pub(crate) fn request(&self) {
         TARGET_EPOCH.fetch_add(1, Ordering::SeqCst);
         self.wake.notify_one();

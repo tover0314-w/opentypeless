@@ -343,7 +343,7 @@ impl OggOpusEncoder {
                 "managed PCM input must contain aligned 16-bit samples",
             ));
         }
-        for bytes in pcm.chunks_exact(2) {
+        for bytes in pcm.as_chunks::<2>().0 {
             if self.pending_samples.is_empty()
                 && u64::from(self.packet_count) >= self.max_audio_frames
             {

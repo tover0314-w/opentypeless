@@ -50,6 +50,7 @@ afterEach(async () => {
 async function prepareDisplayed() {
   fireEvent.click(screen.getByRole('button', { name: 'historySyncAuthorization.title' }))
   await waitFor(() => expect(screen.getByRole('checkbox')).toBeInTheDocument())
+  await act(async () => {})
 }
 
 it('blocks a remounted flow while the prior native confirmation is still pending', async () => {

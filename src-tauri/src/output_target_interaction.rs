@@ -1,20 +1,31 @@
+#[cfg(target_os = "macos")]
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
+#[cfg(target_os = "macos")]
 static OBSERVING: AtomicBool = AtomicBool::new(false);
+#[cfg(target_os = "macos")]
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 
+#[cfg(target_os = "macos")]
 pub(crate) fn snapshot() -> Option<u64> {
     OBSERVING
         .load(Ordering::SeqCst)
         .then(|| GENERATION.load(Ordering::SeqCst))
 }
 
+#[cfg(target_os = "macos")]
 pub(crate) fn invalidate() {
-    let _ = GENERATION
-        .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |generation| {
-            generation.checked_add(1)
-        })
-        .map_err(|_| OBSERVING.store(false, Ordering::SeqCst));
+    let mut generation = GENERATION.load(Ordering::SeqCst);
+    loop {
+        let Some(next) = generation.checked_add(1) else {
+            OBSERVING.store(false, Ordering::SeqCst);
+            return;
+        };
+        match GENERATION.compare_exchange(generation, next, Ordering::SeqCst, Ordering::SeqCst) {
+            Ok(_) => return,
+            Err(current) => generation = current,
+        }
+    }
 }
 
 #[cfg(target_os = "macos")]

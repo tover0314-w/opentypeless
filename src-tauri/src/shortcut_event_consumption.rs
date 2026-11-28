@@ -1,10 +1,13 @@
+#[cfg(any(target_os = "macos", target_os = "windows", test))]
 use std::collections::HashMap;
 
+#[cfg(any(target_os = "macos", target_os = "windows", test))]
 #[derive(Default)]
 pub(crate) struct ShortcutEventConsumption {
     held: HashMap<u16, bool>,
 }
 
+#[cfg(any(target_os = "macos", target_os = "windows", test))]
 impl ShortcutEventConsumption {
     #[cfg(test)]
     pub(crate) fn key_event(

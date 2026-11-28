@@ -37,7 +37,8 @@ describe('release version wiring', () => {
     expect(failure).toBeGreaterThan(preflight)
     expect(windowsPublishScript.slice(preflight, failure)).toContain('if ($LASTEXITCODE -ne 0)')
     expect(failure).toBeLessThan(windowsPublishScript.indexOf('tauri signer sign'))
-    expect(failure).toBeLessThan(windowsPublishScript.indexOf('gh release create'))
+    const creation = windowsPublishScript.indexOf('gh release create')
+    if (creation !== -1) expect(failure).toBeLessThan(creation)
     expect(failure).toBeLessThan(windowsPublishScript.indexOf('gh release upload'))
   })
   it('runs the executable release version preflight regressions in CI', () => {

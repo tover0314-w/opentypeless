@@ -12,6 +12,8 @@ speaches = "speaches"
 Speaches = "Speaches"
 SPEACHES = "SPEACHES"
 visibile = "visibile"
+OT = "OT"
+flate2 = "flate2"
 
 [files]
 extend-exclude = [
@@ -40,6 +42,24 @@ extend-exclude = [
   "README_tr.md",
   "README_vi.md",
   "README_zh.md",
+  "src-tauri/vendor/",
+  "THIRD_PARTY_NOTICES.md",
 ]
 
 [default.extend-identifiers]
+pn = "pn"
+flate2 = "flate2"
+
+[type.localized-examples]
+extend-glob = [
+  "askExamples.ts",
+  "dictationExamples.ts",
+  "personalization.ts",
+  "personalizationErrors.ts",
+  "personalizationReferences.ts",
+]
+check-file = false
+
+[type.localized-tray]
+extend-glob = ["tray.rs"]
+extend-words = { maintenant = "maintenant", Suche = "Suche", inicial = "inicial", automatico = "automatico" }
