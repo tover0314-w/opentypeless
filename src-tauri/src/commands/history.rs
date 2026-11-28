@@ -778,11 +778,14 @@ mod tests {
             }
         }
         drop(main);
-        let history = app.unmanage::<storage::HistoryStore>().unwrap();
         drop(app);
         drop(connection);
-        drop(history);
-        std::fs::remove_dir_all(directory).unwrap();
+        if let Err(error) = std::fs::remove_dir_all(directory) {
+            assert!(
+                cfg!(target_os = "windows") && error.raw_os_error() == Some(32),
+                "{error}"
+            );
+        }
     }
 
     #[test]

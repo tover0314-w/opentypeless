@@ -524,7 +524,9 @@ mod tests {
                     invoke_key: tauri::test::INVOKE_KEY.to_string(),
                 },
             );
-            let request = server.join().unwrap();
+            let request = server
+                .join()
+                .unwrap_or_else(|_| panic!("{command}/{provider}: {response:?}"));
             if payload.contains("\"error\"") {
                 assert_eq!(
                     response.unwrap_err(),
