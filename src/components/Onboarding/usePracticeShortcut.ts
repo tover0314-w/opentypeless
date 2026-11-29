@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Channel, invoke } from '@tauri-apps/api/core'
 import type { PracticeOptions } from '../../lib/tauri'
 
@@ -8,6 +8,7 @@ export function usePracticeShortcut(
   onBlur?: () => void,
   shortcutIdentity?: string | null,
 ) {
+  const [status, setStatus] = useState<'pending' | 'ready' | 'error'>('pending')
   const callback = useRef(onEdge)
   callback.current = onEdge
   const blurCallback = useRef(onBlur)
@@ -48,12 +49,29 @@ export function usePracticeShortcut(
       const identity = crypto.randomUUID()
       leaseId = identity
       ready = false
-      void invoke('register_practice_shortcut', { leaseId: identity, mode, channel })
+      setStatus('pending')
+      const prepare = async () => {
+        const status = await invoke<{ roles?: Array<{ role: string; state: string }> }>(
+          'get_hotkey_status',
+        )
+        const role = mode === 'dictate' ? 'dictation' : mode === 'translate' ? 'translate' : 'ask'
+        const registered = status?.roles?.some(
+          (entry) => entry.role === role && entry.state === 'installed',
+        )
+        if (!registered) await invoke('resume_hotkey')
+        if (!active || generation !== registration) return
+        await invoke('register_practice_shortcut', { leaseId: identity, mode, channel })
+      }
+      void prepare()
         .then(() => {
-          if (active && generation === registration) ready = true
-          else unregister(identity)
+          if (active && generation === registration) {
+            ready = true
+            setStatus('ready')
+          } else unregister(identity)
         })
-        .catch(() => {})
+        .catch(() => {
+          if (active && generation === registration) setStatus('error')
+        })
     }
     const blur = () => {
       generation += 1
@@ -72,4 +90,5 @@ export function usePracticeShortcut(
       unregister()
     }
   }, [mode, shortcutIdentity])
+  return status
 }

@@ -2425,6 +2425,8 @@ pub fn run() {
             commands::practice::stop_practice,
             commands::practice::cancel_practice,
             commands::practice::get_practice,
+            commands::practice::get_capsule_practice,
+            commands::practice::control_capsule_practice,
             practice_shortcut::register_practice_shortcut,
             practice_shortcut::unregister_practice_shortcut,
             commands::backup::restore_backup_data,

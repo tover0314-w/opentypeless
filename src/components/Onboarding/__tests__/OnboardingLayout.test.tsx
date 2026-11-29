@@ -267,7 +267,7 @@ describe('onboarding source-backed layout', () => {
     expect(section.className).toContain('@min-[988px]:w-[55%]')
     expect(container.querySelector('aside')?.className).toContain('@min-[988px]:flex')
     expect(section.className).toContain('px-16')
-    expect(section.className).toContain('py-8')
+    expect(section.className).toContain('py-5')
     expect(content.closest('[data-onboarding-text]')?.className).toContain('max-w-[600px]')
     expect(content.closest('[data-onboarding-text]')?.className).toContain('max-h-[630px]')
   })

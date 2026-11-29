@@ -9,7 +9,7 @@ describe('isolated native practice wiring', () => {
     const start = source.slice(source.indexOf('pub fn start('))
     expect(start.indexOf('task_cleanup(guard')).toBeGreaterThan(0)
     expect(start.indexOf('task_cleanup(guard')).toBeLessThan(
-      start.indexOf('tauri::async_runtime::spawn'),
+      start.indexOf('let _cleanup = cleanup'),
     )
   })
   it('validates polish configuration before microphone startup', () => {

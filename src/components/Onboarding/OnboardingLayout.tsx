@@ -23,6 +23,7 @@ interface Props {
   progressValue?: number
   activeStage?: OnboardingStage
   showHeading?: boolean
+  nextAlignment?: 'end' | 'center'
   onNext: () => void
   onBack: () => void
   onSkip?: () => void
@@ -45,6 +46,7 @@ export function OnboardingLayout({
   progressValue,
   activeStage,
   showHeading = true,
+  nextAlignment = 'end',
   onNext,
   onBack,
   onSkip,
@@ -127,13 +129,13 @@ export function OnboardingLayout({
       <div className="flex min-h-0 flex-1">
         <section
           style={layout === 'split' ? undefined : { background: radialBackground }}
-          className={`flex min-w-0 w-full flex-col overflow-y-auto px-16 py-8 ${
+          className={`flex min-h-0 min-w-0 w-full flex-col overflow-x-hidden px-16 ${layout === 'accountCard' ? 'py-2' : 'py-5'} ${
             layout === 'split' ? 'onboarding-split-panel @min-[988px]:w-[55%]' : ''
           }`}
         >
           <div
             data-onboarding-text
-            className={`m-auto flex h-full w-full flex-col ${
+            className={`m-auto flex h-full min-h-0 min-w-0 w-full flex-col ${
               layout === 'split'
                 ? 'max-w-[600px] max-h-[630px]'
                 : layout === 'accountCard'
@@ -142,7 +144,7 @@ export function OnboardingLayout({
             }`}
           >
             <div
-              className={`-ml-[14px] flex h-9 shrink-0 ${layout === 'accountCard' ? 'mb-3' : 'mb-6'}`}
+              className={`-ml-[14px] flex h-9 shrink-0 ${layout === 'accountCard' ? 'mb-0' : 'mb-6'}`}
             >
               <motion.button
                 type="button"
@@ -157,7 +159,7 @@ export function OnboardingLayout({
                 {t('onboarding.layout.back')}
               </motion.button>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
               {layout !== 'fullWidth' && showHeading && (
                 <h1 className="m-0 text-[30px] font-bold leading-[38px] text-text-primary">
                   {title}
@@ -166,13 +168,13 @@ export function OnboardingLayout({
               {layout !== 'fullWidth' && showHeading && subtitle && (
                 <p className="m-0 mt-3 text-[15px] leading-6 text-text-secondary">{subtitle}</p>
               )}
-              <div className={layout !== 'fullWidth' && showHeading ? 'mt-8' : 'h-full'}>
+              <div className={layout !== 'fullWidth' && showHeading ? 'mt-5' : 'h-full'}>
                 {children}
               </div>
             </div>
             {showNextButton && (
               <div
-                className={`mt-auto flex shrink-0 justify-end ${layout === 'accountCard' ? 'pt-3' : 'mb-8 pt-6'}`}
+                className={`mt-auto flex shrink-0 pt-3 ${nextAlignment === 'center' ? 'justify-center' : 'justify-end'}`}
               >
                 <motion.button
                   type="button"

@@ -76,13 +76,11 @@ afterEach(() => cleanup())
 describe('DoneStep', () => {
   it('uses a centered full-page summary while preserving usage tips', () => {
     const { container } = render(<DoneStep />)
-    expect(screen.getByRole('heading', { level: 1 }).className).toContain('text-[36px]')
+    expect(screen.getByRole('heading', { level: 1 }).className).toContain('text-[30px]')
     expect(container.querySelector('[data-shortcut-summary]')?.className).toContain('grid')
-    expect(container.querySelector('[data-shortcut-summary]')?.className).toContain(
-      'sm:grid-cols-2',
-    )
+    expect(container.querySelector('[data-shortcut-summary]')?.className).toContain('grid-cols-1')
     expect(container.querySelector('[data-shortcut-summary] > :first-child')?.className).toContain(
-      'sm:col-span-2',
+      'rounded-[10px]',
     )
     expect(screen.getByText('Drag to Reposition')).toBeInTheDocument()
   })

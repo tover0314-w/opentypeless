@@ -669,6 +669,25 @@ mod copy_only_default_tests {
     use super::*;
 
     #[test]
+    fn fresh_install_uses_minimal_cleanup_and_direct_input_without_migrating_existing_choices() {
+        let fresh = AppConfig::new_install_default();
+        assert_eq!(fresh.polish_style, "minimal");
+        assert_eq!(fresh.output_mode, "keyboard");
+        assert_eq!(fresh.insertion_strategy, "auto");
+        assert!(!fresh.personalization.enabled);
+        let saved = AppConfig::from_stored_value(serde_json::json!({
+            "polish_style": "clean",
+            "output_mode": "clipboard",
+            "insertion_strategy": "clipboardCopyOnly",
+            "personalization": { "enabled": true, "detail": "clean", "rules": "Keep names." }
+        }))
+        .unwrap();
+        assert_eq!(saved.polish_style, "clean");
+        assert_eq!(saved.insertion_strategy, "clipboardCopyOnly");
+        assert_eq!(saved.personalization.rules, "Keep names.");
+    }
+
+    #[test]
     fn new_config_defaults_to_copy_without_overwriting_explicit_strategy() {
         let config = AppConfig::default();
         assert_eq!(config.output_mode, "clipboard");
@@ -689,6 +708,9 @@ impl AppConfig {
         let mut config = Self {
             capsule_auto_hide: true,
             mute_background_audio: true,
+            polish_style: "minimal".into(),
+            output_mode: "keyboard".into(),
+            insertion_strategy: "auto".into(),
             ..Self::default()
         };
         // New installs get tap-to-talk with long-press guidance; existing users keep their mode.

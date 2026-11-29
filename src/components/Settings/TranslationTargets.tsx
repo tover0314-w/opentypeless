@@ -50,7 +50,14 @@ export function TranslationTargets({ value, onChange }: TranslationTargetsProps)
             data-testid={`translation-target-${code}`}
             className="flex h-10 items-center justify-between gap-2 rounded-[8px] border border-border px-3 text-[14px] text-text-primary"
           >
-            <span className="min-w-0 truncate">{label(code)}</span>
+            <button
+              type="button"
+              aria-pressed={value.active_target === code}
+              onClick={() => onChange({ ...value, active_target: code })}
+              className="min-w-0 flex-1 cursor-pointer truncate text-left"
+            >
+              {label(code)}
+            </button>
             {value.targets.length > 1 && (
               <button
                 type="button"

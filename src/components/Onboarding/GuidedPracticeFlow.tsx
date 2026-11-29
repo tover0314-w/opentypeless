@@ -111,15 +111,13 @@ export function GuidedPracticeFlow({
   useEffect(() => {
     onSurfaceChange?.(
       stage === 'microphone' ? (
-        <div className="w-full max-w-[400px] rounded-2xl border border-border bg-bg-elevated p-6">
-          <p className="mb-6 text-[18px] font-medium">{t('microphoneDialog.level')}</p>
-          <meter
-            min={0}
-            max={1}
-            value={microphoneLevel}
-            aria-label={t('microphoneDialog.level')}
-            className="h-6 w-full accent-accent"
-          />
+        <div className="w-full max-w-[400px] text-center">
+          <p className="text-[18px] font-medium">{t('microphoneDialog.level')}</p>
+          <p className="mt-3 text-[13px] text-text-secondary">
+            {i18n.language.startsWith('zh')
+              ? '声音反馈显示在底部胶囊中'
+              : 'Microphone levels appear in the capsule below'}
+          </p>
         </div>
       ) : stage === 'shortcut' ? (
         <ShortcutSurface shortcut={currentShortcut} pressed={shortcutPressed} />

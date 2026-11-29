@@ -14,8 +14,7 @@ export function ModeSelectStep() {
       {/* Cloud card */}
       <motion.button
         onClick={() => setOnboardingMode('cloud')}
-        whileHover={{ scale: 1.02 }}
-        whileTap={{ scaleX: 1.03, scaleY: 0.97 }}
+        whileTap={{ scale: 0.99 }}
         transition={spring.jellyGentle}
         className={`w-full text-left p-4 rounded-[10px] border cursor-pointer transition-all ${
           onboardingMode === 'cloud'
@@ -55,8 +54,7 @@ export function ModeSelectStep() {
       {/* BYOK card */}
       <motion.button
         onClick={() => setOnboardingMode('byok')}
-        whileHover={{ scale: 1.02 }}
-        whileTap={{ scaleX: 1.03, scaleY: 0.97 }}
+        whileTap={{ scale: 0.99 }}
         transition={spring.jellyGentle}
         className={`w-full text-left p-4 rounded-[10px] border cursor-pointer transition-all ${
           onboardingMode === 'byok'

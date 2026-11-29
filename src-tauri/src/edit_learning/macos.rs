@@ -220,6 +220,28 @@ pub fn focused_field() -> Option<FieldSnapshot> {
     )
 }
 
+pub(crate) fn focused_window_title(expected_pid: u32) -> Option<String> {
+    if !crate::pipeline::is_accessibility_trusted() {
+        return None;
+    }
+    let system = Owned::new(unsafe { AXUIElementCreateSystemWide() })?;
+    if unsafe { AXUIElementSetMessagingTimeout(system.as_ptr(), AX_MESSAGING_TIMEOUT_SECONDS) }
+        != AX_SUCCESS
+    {
+        return None;
+    }
+    let application = copy_attribute(system.as_ptr(), "AXFocusedApplication")?;
+    let mut process_id = 0;
+    if unsafe { AXUIElementGetPid(application.as_ptr(), &mut process_id) } != AX_SUCCESS
+        || process_id <= 0
+        || process_id as u32 != expected_pid
+    {
+        return None;
+    }
+    let window = copy_attribute(application.as_ptr(), "AXFocusedWindow")?;
+    copy_string(window.as_ptr(), "AXTitle")
+}
+
 pub(crate) fn focused_field_identity(expected_pid: u32) -> Option<u64> {
     if !crate::pipeline::is_accessibility_trusted() {
         return None;

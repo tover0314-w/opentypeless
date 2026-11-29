@@ -8,6 +8,8 @@ import {
   requestAccessibilityPermission,
   resumeHotkey,
   waitForAccessibilityPermission,
+  startMicrophonePreview,
+  stopMicrophonePreview,
 } from '../../lib/tauri'
 
 type PermissionState = 'ready' | 'needed' | 'later'
@@ -17,7 +19,7 @@ type PermissionRowModel = {
   title: string
   desc: string
   state: PermissionState | null
-  action?: 'accessibility' | null
+  action?: 'accessibility' | 'microphone' | null
 }
 
 export function PermissionsStep() {
@@ -26,6 +28,10 @@ export function PermissionsStep() {
   const [accessibilityTrusted, setAccessibilityTrusted] = useState<boolean | null>(null)
   const [requestFailed, setRequestFailed] = useState(false)
   const [requesting, setRequesting] = useState(false)
+  const [microphoneReady, setMicrophoneReady] = useState(false)
+  const [microphoneRequesting, setMicrophoneRequesting] = useState(false)
+  const [microphoneError, setMicrophoneError] = useState(false)
+  const microphoneGeneration = useRef(0)
   const pendingRequest = useRef(false)
   const requestGeneration = useRef(0)
   const textOutputNeedsPermission = needsMacAccessibility(config)
@@ -38,11 +44,19 @@ export function PermissionsStep() {
     let active = true
     setAccessibilityTrusted(null)
     checkAccessibilityPermission()
-      .then((trusted) => {
-        if (active) setAccessibilityTrusted(trusted === true)
+      .then(async (trusted) => {
+        if (!active) return
+        if (trusted === true) {
+          await resumeHotkey()
+          if (!active) return
+        }
+        setAccessibilityTrusted(trusted === true)
       })
       .catch(() => {
-        if (active) setAccessibilityTrusted(false)
+        if (active) {
+          setAccessibilityTrusted(false)
+          setRequestFailed(true)
+        }
       })
     return () => {
       active = false
@@ -56,7 +70,8 @@ export function PermissionsStep() {
         icon: Mic,
         title: t('onboarding.permissions.microphone'),
         desc: t('onboarding.permissions.microphoneDesc'),
-        state: 'later' as PermissionState,
+        state: microphoneReady ? 'ready' : 'needed',
+        action: microphoneReady ? null : 'microphone',
       },
       {
         id: 'textOutput',
@@ -94,7 +109,14 @@ export function PermissionsStep() {
       })
     }
     return items
-  }, [accessibilityTrusted, config.stt_provider, requestFailed, t, textOutputNeedsPermission])
+  }, [
+    accessibilityTrusted,
+    config.stt_provider,
+    requestFailed,
+    t,
+    textOutputNeedsPermission,
+    microphoneReady,
+  ])
 
   const handleAccessibility = async () => {
     if (pendingRequest.current) return
@@ -103,14 +125,15 @@ export function PermissionsStep() {
     setRequesting(true)
     setRequestFailed(false)
     try {
+      const currentPermission = await checkAccessibilityPermission()
       const trusted =
-        accessibilityTrusted === true
-          ? await checkAccessibilityPermission()
+        currentPermission === true
+          ? currentPermission
           : await requestAccessibilityPermission().then(() => waitForAccessibilityPermission())
       if (generation !== requestGeneration.current) return
       if (typeof trusted !== 'boolean') throw new Error('Invalid permission response')
-      setAccessibilityTrusted(trusted)
       if (trusted) await resumeHotkey()
+      setAccessibilityTrusted(trusted)
     } catch {
       if (generation === requestGeneration.current) setRequestFailed(true)
     } finally {
@@ -128,6 +151,28 @@ export function PermissionsStep() {
     }
   }, [textOutputNeedsPermission])
 
+  const handleMicrophone = async () => {
+    if (microphoneRequesting) return
+    const generation = ++microphoneGeneration.current
+    setMicrophoneError(false)
+    setMicrophoneRequesting(true)
+    try {
+      const session = await startMicrophonePreview(config.microphone_device)
+      await stopMicrophonePreview(session)
+      if (generation === microphoneGeneration.current) setMicrophoneReady(true)
+    } catch {
+      if (generation === microphoneGeneration.current) setMicrophoneError(true)
+    } finally {
+      if (generation === microphoneGeneration.current) setMicrophoneRequesting(false)
+    }
+  }
+  useEffect(
+    () => () => {
+      microphoneGeneration.current += 1
+    },
+    [],
+  )
+
   return (
     <div className="space-y-3">
       <p className="text-[13px] leading-relaxed text-text-secondary">
@@ -138,17 +183,24 @@ export function PermissionsStep() {
           {t('common.saveFailed')}
         </p>
       )}
+      {microphoneError && (
+        <p role="alert" className="text-[13px] text-error">
+          {t('microphoneDialog.previewError')}
+        </p>
+      )}
       <div className="space-y-2">
         {rows.map((row) => (
           <PermissionRow
             key={row.id}
+            id={row.id}
             icon={row.icon}
             title={row.title}
             desc={row.desc}
             state={row.state}
             action={row.action}
             onAccessibility={handleAccessibility}
-            requesting={requesting}
+            onMicrophone={handleMicrophone}
+            requesting={row.id === 'microphone' ? microphoneRequesting : requesting}
           />
         ))}
       </div>
@@ -157,20 +209,24 @@ export function PermissionsStep() {
 }
 
 function PermissionRow({
+  id,
   icon: Icon,
   title,
   desc,
   state,
   action,
   onAccessibility,
+  onMicrophone,
   requesting,
 }: {
+  id: string
   icon: React.ComponentType<{ size?: number; className?: string }>
   title: string
   desc: string
   state: PermissionState | null
   action?: string | null
   onAccessibility: () => void
+  onMicrophone: () => void
   requesting: boolean
 }) {
   const { t } = useTranslation()
@@ -184,6 +240,7 @@ function PermissionRow({
 
   return (
     <div
+      data-permission={id}
       aria-busy={state === null}
       className="flex items-start gap-4 rounded-[12px] bg-fill-thin p-6"
     >
@@ -194,14 +251,16 @@ function PermissionRow({
         <p className="text-[16px] leading-5 font-medium text-text-primary">{title}</p>
         <p className="mt-4 text-[14px] leading-[22px] text-text-tertiary">{desc}</p>
       </div>
-      {action === 'accessibility' ? (
+      {action === 'accessibility' || action === 'microphone' ? (
         <button
           type="button"
-          onClick={onAccessibility}
+          onClick={action === 'microphone' ? onMicrophone : onAccessibility}
           disabled={requesting}
           className="shrink-0 rounded-[18px] border border-border bg-bg-primary px-3 py-1.5 text-[14px] leading-5 font-normal text-text-secondary hover:text-text-primary disabled:opacity-40"
         >
-          {t('onboarding.permissions.fix')}
+          {action === 'microphone'
+            ? t('onboarding.permissions.microphone')
+            : t('onboarding.permissions.fix')}
         </button>
       ) : state !== null ? (
         <span

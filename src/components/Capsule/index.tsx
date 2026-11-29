@@ -1,4 +1,5 @@
 import { useRef, useCallback, useEffect, useState, useId } from 'react'
+import { invoke } from '@tauri-apps/api/core'
 import { useTranslation } from 'react-i18next'
 import { X, Check, AlertTriangle, CircleAlert } from 'lucide-react'
 import { isMacPlatform, useAppStore } from '../../stores/appStore'
@@ -51,6 +52,7 @@ export function Capsule() {
     [],
   )
   const pipelineState = useAppStore((s) => s.pipelineState)
+  const practiceSession = useAppStore((s) => s.capsulePracticeSession)
   const pipelineError = useAppStore((s) => s.pipelineError)
   const activeVoiceMode = useAppStore((s) => s.activeVoiceMode)
   const recordingStyle = useAppStore((s) => s.recordingStyle)
@@ -116,6 +118,12 @@ export function Capsule() {
 
   const finish = useCallback(
     (hintId?: number) => {
+      if (practiceSession) {
+        void invoke('control_capsule_practice', { session: practiceSession, cancel: false }).catch(
+          () => console.error('Could not finish practice'),
+        )
+        return
+      }
       if (
         useAppStore.getState().pipelineState !== pipelineState ||
         currentRecordingSessionKey() !== processingSessionKey
@@ -149,7 +157,7 @@ export function Capsule() {
         })
       }
     },
-    [isRecording, pipelineState, processingSessionKey, stopRecording],
+    [isRecording, pipelineState, processingSessionKey, stopRecording, practiceSession],
   )
 
   const handlePointerUp = useCallback(
@@ -234,6 +242,13 @@ export function Capsule() {
                 finish(hintId)
               }}
               onCancel={() => {
+                if (practiceSession) {
+                  void invoke('control_capsule_practice', {
+                    session: practiceSession,
+                    cancel: true,
+                  }).catch(() => console.error('Could not cancel practice'))
+                  return
+                }
                 if (currentRecordingSessionKey() !== processingSessionKey) return
                 const currentState = useAppStore.getState().pipelineState
                 const cancellable = isAsk

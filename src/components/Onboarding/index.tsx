@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAppStore, type AppConfig } from '../../stores/appStore'
 import { useAuthStore } from '../../stores/authStore'
@@ -11,7 +11,7 @@ import { ModeSelectStep } from './ModeSelectStep'
 import { SttSetupStep } from './SttSetupStep'
 import { LlmSetupStep } from './LlmSetupStep'
 import { PermissionsStep } from './PermissionsStep'
-import { GuidedPracticeFlow } from './GuidedPracticeFlow'
+import { DesktopPracticeStep } from './DesktopPracticeStep'
 import { DoneStep } from './DoneStep'
 import { slideRight } from '../../lib/animations'
 import type { OnboardingStage } from './stages'
@@ -25,14 +25,11 @@ export function Onboarding() {
   const [saveFailed, setSaveFailed] = useState(false)
   const [saving, setSaving] = useState(false)
   const [practiceCompleted, setPracticeCompleted] = useState(false)
-  const [practiceLayout, setPracticeLayout] = useState<'split' | 'fullWidth'>('fullWidth')
+  const [practiceLayout] = useState<'split' | 'fullWidth'>('split')
   const [practiceSurface, setPracticeSurface] = useState<React.ReactNode>(null)
-  const [practiceProgressValue, setPracticeProgressValue] = useState(50)
-  const [practiceStage, setPracticeStage] = useState<OnboardingStage>('setUp')
+  const [practiceProgressValue] = useState(85)
+  const [practiceStage] = useState<OnboardingStage>('tryIt')
   const practiceBack = useRef<(() => void) | null>(null)
-  const registerPracticeBack = useCallback((handler: (() => void) | null) => {
-    practiceBack.current = handler
-  }, [])
   const navigationPending = useRef(false)
   const mounted = useRef(true)
   useEffect(() => {
@@ -255,6 +252,7 @@ export function Onboarding() {
                 : 'split'
       }
       showNextButton={step !== 6 || practiceCompleted}
+      nextAlignment={step === 7 ? 'center' : 'end'}
       showHeading={step !== 0 && step !== 1 && step !== 6}
       progressValue={step === 6 ? practiceProgressValue : undefined}
       activeStage={step === 6 ? practiceStage : undefined}
@@ -297,15 +295,9 @@ export function Onboarding() {
           {step === 4 && <LlmSetupStep />}
           {step === 5 && <PermissionsStep />}
           {step === 6 && (
-            <GuidedPracticeFlow
-              onComplete={() => setPracticeCompleted(true)}
-              onReset={() => setPracticeCompleted(false)}
-              onLayoutChange={setPracticeLayout}
+            <DesktopPracticeStep
+              onCompleted={setPracticeCompleted}
               onSurfaceChange={setPracticeSurface}
-              onProgressChange={setPracticeProgressValue}
-              onStageChange={setPracticeStage}
-              onBackChange={registerPracticeBack}
-              onExitBack={() => void navigate(handleBack)}
             />
           )}
           {step === 7 && <DoneStep />}

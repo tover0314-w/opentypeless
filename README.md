@@ -50,15 +50,16 @@
   <strong>Dictate anywhere</strong> · <strong>Rewrite selected text</strong> · <strong>Ask one-shot voice questions</strong> · <strong>Bring your own keys or use managed cloud words</strong>
 </p>
 
-## What's New in 1.1.91
+## What's New in 1.1.92
 
-These changes are in the current development build, not a published stable release.
+This version refines onboarding and writing preferences. Download availability is listed on [Releases](https://github.com/tover0314-w/opentypeless/releases).
 
-- **A dedicated Personalization page** for cleanup, tone, structure and editable application-scene instructions, with reference examples and model-powered test writing.
+- **Simpler Personalization** with one polish-style selector, optional personal instructions, editable application scenes, and compact advanced language settings. Provider connections remain in Models.
+- **A shorter first-run practice** using the app's existing floating capsule and live microphone feedback, with three consistently grouped permission rows.
 - **A clearer voice workspace** with Home, Models, History, Personalization and Dictionary navigation, editable shortcuts and quick output settings.
 - **A more consistent account experience** with centered sign-in in Settings, visible email/password fields, a cleaner onboarding layout and a direct, clearly labeled browser-registration action.
 - **Shortcut and cancellation fixes** for switching bindings and voice modes, closing Ask with Esc, and cancelling from the capsule.
-- **Clipboard-first output** for new configurations, with direct insertion available as an optional setting.
+- **Light-edit defaults** for new installations, with automatic keyboard insertion and clipboard fallback. Existing preferences are preserved.
 - **Cloud personalization fixes** for scene-preview metadata and manual backup/restore of expression preferences.
 - **Safer update handling** with bounded downloads, archive preflight and version-bound signature checks, plus a Linux GLib upstream safety backport.
 
@@ -74,7 +75,7 @@ OpenTypeless understands more of the workflow around your voice, not only the wo
 - **Switchable translation targets** make it faster to move between the languages you use instead of keeping one fixed output language.
 - **A stronger local dictionary** adds correction rules plus dictionary import/export, so recurring names, terminology, and transcription mistakes stay under your control.
 - **Per-app style mappings** let you override the built-in app category when a detected app needs a different writing style.
-- **Personalization you control** lets you set cleanup, tone, and structure, and edit each scene's instructions without changing your model provider.
+- **Personalization you control** lets you choose a polish style, add personal requirements, and edit each scene's instructions without changing your model provider.
 
 Application detection, mappings, dictionary entries, and correction rules are stored locally. Automatic app detection supplies only reviewed category and style metadata, not raw window titles or surrounding documents. Your transcription, instructions, and explicitly selected text may be sent to the model you configure; enabled history stores the corresponding results locally.
 
@@ -107,7 +108,7 @@ Linux keeps conservative Ctrl-based defaults because global Right Alt handling i
 
 ### Personalization and app-aware scenes
 
-Set cleanup, tone and structure globally, then edit scene instructions for email, work chat, personal chat, documents, project management, developer collaboration, prompts/code, support and social writing. Review before/after reference examples, test instructions with your configured model, restore defaults, or use custom scenes and mappings. Reference examples are not generated test results; automatic learning is not included.
+Choose Off, Minimal, Clean, Structured, Professional, or Custom polishing, optionally add personal requirements, then edit scene instructions for email, work chat, personal chat, documents, project management, developer collaboration, prompts/code, support and social writing. Review before/after reference examples, test instructions with your configured model, restore defaults, or use custom scenes and mappings. Reference examples are not generated test results; automatic learning is not included.
 
 The current screenshots use real UI components in isolated browser previews. They do not show live model results or certify desktop permissions.
 
@@ -270,7 +271,7 @@ Release signing differs by platform while distribution is being improved. Always
 
 ### Windows
 
-The 1.1.91 Windows installers do not have an Authenticode publisher signature. Updater signatures and checksums are provided, but do not replace Windows publisher verification.
+The Windows installers in the unsigned release mode do not have an Authenticode publisher signature. Updater signatures and checksums are provided, but do not replace Windows publisher verification.
 
 If Windows SmartScreen or publisher validation blocks the installer, stop and
 verify the artifact's source, published checksum and signing status. Report the
@@ -348,7 +349,7 @@ Open **Models** below Home in the sidebar for speech recognition and AI polish c
 - **General** — manage multiple Dictation, Ask Anything, and Translation shortcuts, output mode, auto-start, and idle capsule visibility; primary shortcuts can also be edited directly on Home
 - **Dictionary** — add or import custom terms, export your dictionary, and create local correction rules for recurring transcription mistakes
 - **Scenes** — built-in and local prompt templates with import/export for reusable writing styles
-- **Personalization** — cleanup, tone, structure, and editable application-scene instructions
+- **Personalization** — polish style, personal requirements, and editable application-scene instructions
 - **Account / Upgrade** — sign in, check cloud words, manage Pro or Lifetime Starter access
 
 API keys are stored locally in the OS credential vault where available, with a local fallback for unsupported environments. No BYOK keys are sent to OpenTypeless servers — STT/LLM requests go directly to the provider you configure.

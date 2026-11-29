@@ -13,6 +13,7 @@ const authStartup = vi.hoisted(() => ({ initialize: vi.fn() }))
 vi.mock('@tauri-apps/api/event', () => ({ listen: vi.fn() }))
 
 vi.mock('../../hooks/useTauriEvents', () => ({ useTauriEvents: () => {} }))
+vi.mock('../../hooks/useCapsulePractice', () => ({ useCapsulePractice: () => {} }))
 vi.mock('../../hooks/useUpdateEvents', () => ({ useMainUpdateEvents: () => {} }))
 vi.mock('../../hooks/useInteractionSounds', () => ({ useInteractionSounds: () => {} }))
 vi.mock('../../lib/deep-link', () => ({ initDeepLinkListener: vi.fn(() => vi.fn()) }))
@@ -298,7 +299,7 @@ describe('main startup persisted configuration', () => {
             else fail(new Error('Synthetic failure'))
           })
         }
-        if (outcome !== 'success') expect(release).toHaveBeenCalledOnce()
+        if (outcome !== 'success') await waitFor(() => expect(release).toHaveBeenCalledOnce())
         else expect(release).not.toHaveBeenCalled()
         if (outcome === 'unmount') await act(async () => finish(baseline))
         unmount()

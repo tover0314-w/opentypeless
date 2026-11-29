@@ -208,25 +208,8 @@ impl ContextSignalSource for MacOsContextSource {
     }
 
     fn collect(&self) -> Option<ContextSignals> {
-        let output = run_context_script(FRONT_APP_SCRIPT).ok()?;
-        if !output.status.success() {
-            return None;
-        }
-
-        let value = String::from_utf8(output.stdout).ok()?;
-        let mut fields = value.trim_end().split('\u{1f}');
-        let app_name = fields.next()?.trim().to_string();
-        let process_id = fields.next().and_then(|value| value.trim().parse().ok());
-        let native_identity = fields
-            .next()
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
-            .map(str::to_string);
-        let window_title = fields
-            .next()
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
-            .map(str::to_string);
+        let (app_name, process_id, native_identity) = foreground_application()?;
+        let window_title = crate::edit_learning::macos::focused_window_title(process_id);
 
         let browser = supported_browser(native_identity.as_deref(), &app_name);
         let (browser_host, browser_access_status) = match browser {
@@ -247,7 +230,7 @@ impl ContextSignalSource for MacOsContextSource {
         };
 
         Some(ContextSignals {
-            process_id,
+            process_id: Some(process_id),
             native_identity,
             process_alias: Some(app_name),
             window_title,
@@ -268,24 +251,44 @@ fn target_capture_is_consistent(
     initial_pid > 0 && initial_pid == current_pid && interaction_before == interaction_after
 }
 
-const FRONT_APP_SCRIPT: &str = r#"
-tell application "System Events"
-    set frontProcess to first application process whose frontmost is true
-    set appName to name of frontProcess
-    set appPid to unix id of frontProcess
-    try
-        set bundleId to bundle identifier of frontProcess
-    on error
-        set bundleId to ""
-    end try
-    try
-        set windowName to name of front window of frontProcess
-    on error
-        set windowName to ""
-    end try
-    return appName & ASCII character 31 & (appPid as text) & ASCII character 31 & bundleId & ASCII character 31 & windowName
-end tell
-"#;
+fn foreground_application() -> Option<(String, u32, Option<String>)> {
+    use objc2::msg_send;
+    use objc2::runtime::{AnyClass, AnyObject};
+    use std::ffi::CStr;
+    objc2::rc::autoreleasepool(|_| unsafe {
+        let workspace_class = AnyClass::get("NSWorkspace")?;
+        let workspace: *mut AnyObject = msg_send![workspace_class, sharedWorkspace];
+        if workspace.is_null() {
+            return None;
+        }
+        let application: *mut AnyObject = msg_send![workspace, frontmostApplication];
+        if application.is_null() {
+            return None;
+        }
+        let process_id: i32 = msg_send![application, processIdentifier];
+        if process_id <= 0 {
+            return None;
+        }
+        let name: *mut AnyObject = msg_send![application, localizedName];
+        let identifier: *mut AnyObject = msg_send![application, bundleIdentifier];
+        let read_string = |value: *mut AnyObject| {
+            if value.is_null() {
+                return None;
+            }
+            let bytes: *const std::os::raw::c_char = msg_send![value, UTF8String];
+            if bytes.is_null() {
+                None
+            } else {
+                CStr::from_ptr(bytes).to_str().ok().map(str::to_owned)
+            }
+        };
+        Some((
+            read_string(name)?,
+            process_id as u32,
+            read_string(identifier),
+        ))
+    })
+}
 
 fn supported_browser(identity: Option<&str>, app_name: &str) -> Option<SupportedBrowser> {
     let identity = identity.unwrap_or_default();
@@ -423,6 +426,19 @@ fn read_browser_host(browser_name: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn foreground_collection_does_not_spawn_system_events_polling() {
+        let source = include_str!("macos.rs");
+        let collection = source
+            .split("fn collect(&self)")
+            .nth(1)
+            .unwrap()
+            .split("\nconst ")
+            .next()
+            .unwrap();
+        assert!(!collection.contains("run_context_script(FRONT_APP_SCRIPT)"));
+        assert!(collection.contains("foreground_application()"));
+    }
     #[test]
     fn production_target_capture_rechecks_field_and_application_after_reading_metadata() {
         let source = include_str!("macos.rs");

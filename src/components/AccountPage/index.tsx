@@ -78,16 +78,10 @@ function desktopAuthErrorMessage(
 }
 
 export function AccountPage({ embedded = false }: { embedded?: boolean } = {}) {
-  const { user, loading } = useAuthStore()
+  const { user } = useAuthStore()
 
   let content: React.ReactNode
-  if (loading && !user) {
-    content = (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 size={20} className="animate-spin text-text-tertiary" />
-      </div>
-    )
-  } else if (!user) {
+  if (!user) {
     content = <AuthForm />
   } else {
     content = <AccountDetails key={user.id} embedded={embedded} />

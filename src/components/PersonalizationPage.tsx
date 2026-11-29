@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { ChevronDown, RotateCcw } from 'lucide-react'
 import { AppLogo } from './AppLogo'
 import { PageContainer, PageHeader } from './shared/Page'
-import { SettingsRow } from './Settings/shared/SettingsRow'
 import { PersonalizationSettings } from './PersonalizationSettings'
 import { Toggle } from './Settings/shared/Toggle'
 import type { ContextFamily } from '../stores/appStore'
@@ -109,12 +108,15 @@ export function PersonalizationPage({ browserPreview = false }: { browserPreview
   const sceneOverrides = useAppStore((state) => state.config.system_scene_overrides)
   const [previewPrompts, setPreviewPrompts] = useState<Record<string, string>>({})
   const [automatic, setAutomatic] = useState(true)
+  const [previewGeneration, setPreviewGeneration] = useState(0)
   const [expanded, setExpanded] = useState<string | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
   const [enabled, setEnabled] = useState(scenes.map((scene) => scene.title))
+  const [scenesOpen, setScenesOpen] = useState(true)
   const sceneAutomatic = browserPreview ? automatic : config.context_adaptation_enabled
 
   const reset = () => {
+    setPreviewGeneration((generation) => generation + 1)
     setAutomatic(true)
     setEnabled(scenes.map((scene) => scene.title))
     setExpanded(null)
@@ -125,179 +127,167 @@ export function PersonalizationPage({ browserPreview = false }: { browserPreview
     <PageContainer>
       <div className="personalization-config">
         <PageHeader title={t('nav.personalization')} />
-        <PersonalizationSettings browserPreview={browserPreview} />
+        <PersonalizationSettings
+          key={browserPreview ? previewGeneration : 'saved'}
+          browserPreview={browserPreview}
+          onContextAdaptationChange={setAutomatic}
+        />
 
         <section aria-label={t('personalization.scenes')} className="mb-6">
-          <div className="mb-4">
-            <SettingsRow title={t('personalization.automatic')}>
-              <div className="flex justify-end">
-                <Toggle
-                  checked={sceneAutomatic}
-                  onChange={(checked) =>
-                    browserPreview
-                      ? setAutomatic(checked)
-                      : updateConfig({ context_adaptation_enabled: checked })
-                  }
-                  ariaLabel={t('personalization.automatic')}
-                />
-              </div>
-            </SettingsRow>
-          </div>
-          <ul
-            aria-label={t('personalization.sceneList')}
-            className="m-0 list-none overflow-hidden rounded-[16px] border border-border-thin divide-y divide-border-thin p-0"
+          <button
+            type="button"
+            aria-expanded={scenesOpen}
+            onClick={() => setScenesOpen(!scenesOpen)}
+            className="mb-3 flex min-h-11 w-full cursor-pointer items-center justify-between text-left text-[14px] text-text-secondary hover:text-text-primary"
           >
-            {scenes.map((scene, index) => {
-              const sceneTitle = i18n.language.startsWith('zh')
-                ? scene.title
-                : t(`scenes.systemModes.${scene.family}`)
-              const open = expanded === scene.title
-              const sceneId = `system_${scene.family}`
-              const defaultPrompt = SYSTEM_SCENE_PROMPTS[sceneId]
-              return (
-                <li key={scene.title}>
-                  <div className="flex items-center gap-3 pr-5">
-                    <button
-                      type="button"
-                      aria-label={sceneTitle}
-                      aria-expanded={open}
-                      aria-controls={`scene-detail-${index}`}
-                      onClick={() => {
-                        setExpanded(open ? null : scene.title)
-                        setEditing(null)
-                      }}
-                      className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 px-5 py-4 text-left transition-colors hover:bg-fill-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-                    >
-                      <span className="flex shrink-0 gap-1">
-                        {scene.apps.map((app) => (
-                          <span
-                            key={app.key}
-                            role="img"
-                            aria-label={app.name}
-                            className="grid h-7 w-7 place-items-center rounded-[6px] bg-bg-tertiary/70"
-                          >
-                            <AppLogo iconKey={app.key} family={scene.family} />
-                          </span>
-                        ))}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-[14px] font-medium leading-5">
-                          {sceneTitle}
-                        </span>
-                        <span className="mt-1 block text-[12px] leading-5 text-text-tertiary">
-                          {scene.apps.map((app) => app.name).join(' / ')}
-                        </span>
-                      </span>
-                      <ChevronDown
-                        size={14}
-                        className={`shrink-0 text-text-tertiary ${open ? 'rotate-180' : ''}`}
-                      />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`${t('personalization.edit')}${sceneTitle}`}
-                      onClick={() => {
-                        setExpanded(scene.title)
-                        setEditing(editing === scene.title ? null : scene.title)
-                      }}
-                      className="btn-ghost h-8 shrink-0 cursor-pointer px-2 text-[13px]"
-                    >
-                      {editing === scene.title
-                        ? t('personalization.collapseEdit')
-                        : t('personalization.edit')}
-                    </button>
-                    <Toggle
-                      checked={
-                        browserPreview
-                          ? enabled.includes(scene.title)
-                          : !config.personalization.disabled_families.includes(scene.family)
-                      }
-                      disabled={!sceneAutomatic}
-                      ariaLabel={t('personalization.sceneEnabled', { scene: sceneTitle })}
-                      onChange={(checked) =>
-                        browserPreview
-                          ? setEnabled((previous) =>
-                              checked
-                                ? [...previous, scene.title]
-                                : previous.filter((title) => title !== scene.title),
-                            )
-                          : updateConfig({
-                              personalization: {
-                                ...config.personalization,
-                                disabled_families: checked
-                                  ? config.personalization.disabled_families.filter(
-                                      (family) => family !== scene.family,
-                                    )
-                                  : [...config.personalization.disabled_families, scene.family],
-                              },
-                            })
-                      }
-                    />
-                  </div>
-                  {open && (
-                    <div
-                      id={`scene-detail-${index}`}
-                      className="border-t border-border-thin bg-fill-thin px-5 py-4"
-                    >
-                      <SceneReferencePreview family={scene.family} />
+            {i18n.language.startsWith('zh') ? '查看与编辑场景' : 'View and edit app scenes'}
+            <ChevronDown size={15} className={scenesOpen ? 'rotate-180' : ''} />
+          </button>
+          {scenesOpen && (
+            <ul
+              aria-label={t('personalization.sceneList')}
+              className="m-0 list-none overflow-hidden rounded-[16px] border border-border-thin divide-y divide-border-thin p-0"
+            >
+              {scenes.map((scene, index) => {
+                const sceneTitle = i18n.language.startsWith('zh')
+                  ? scene.title
+                  : t(`scenes.systemModes.${scene.family}`)
+                const open = expanded === scene.title
+                const sceneId = `system_${scene.family}`
+                const defaultPrompt = SYSTEM_SCENE_PROMPTS[sceneId]
+                return (
+                  <li key={scene.title}>
+                    <div className="flex items-center gap-3 pr-5">
                       <button
                         type="button"
-                        aria-expanded={editing === scene.title}
-                        onClick={() => setEditing(editing === scene.title ? null : scene.title)}
-                        className="mt-3 flex min-h-9 w-full cursor-pointer items-center justify-between text-left text-[13px] text-text-secondary hover:text-text-primary"
+                        aria-label={sceneTitle}
+                        aria-expanded={open}
+                        aria-controls={`scene-detail-${index}`}
+                        onClick={() => {
+                          setExpanded(open ? null : scene.title)
+                          setEditing(null)
+                        }}
+                        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 px-5 py-4 text-left transition-colors hover:bg-fill-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
                       >
-                        {t('personalization.editRules')}
+                        <span className="flex shrink-0 gap-1">
+                          {scene.apps.map((app) => (
+                            <span
+                              key={app.key}
+                              role="img"
+                              aria-label={app.name}
+                              className="grid h-7 w-7 place-items-center rounded-[6px] bg-bg-tertiary/70"
+                            >
+                              <AppLogo iconKey={app.key} family={scene.family} />
+                            </span>
+                          ))}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[14px] font-medium leading-5">
+                            {sceneTitle}
+                          </span>
+                          <span className="mt-1 block text-[12px] leading-5 text-text-tertiary">
+                            {scene.apps.map((app) => app.name).join(' / ')}
+                          </span>
+                        </span>
                         <ChevronDown
                           size={14}
-                          className={editing === scene.title ? 'rotate-180' : ''}
+                          className={`shrink-0 text-text-tertiary ${open ? 'rotate-180' : ''}`}
                         />
                       </button>
-                      {editing === scene.title && (
-                        <div className="mt-3 border-t border-border-thin pt-4">
-                          <ScenePromptPanel
-                            key={sceneId}
-                            sceneTitle={sceneTitle}
-                            initialPrompt={
-                              browserPreview
-                                ? (previewPrompts[sceneId] ?? defaultPrompt)
-                                : (sceneOverrides.find((override) => override.id === sceneId)
-                                    ?.prompt_template ?? defaultPrompt)
-                            }
-                            defaultPrompt={defaultPrompt}
-                            onSave={
-                              browserPreview
-                                ? async (prompt) => {
-                                    setPreviewPrompts((previous) => ({
-                                      ...previous,
-                                      [sceneId]: prompt ?? defaultPrompt,
-                                    }))
-                                  }
-                                : async (prompt) => {
-                                    if (!(await enqueueConfigSave())) {
-                                      throw new Error(t('personalization.saveFailed'))
-                                    }
-                                    await saveScenePrompt(sceneId, prompt)
-                                  }
-                            }
-                            onTest={
-                              browserPreview
-                                ? undefined
-                                : async (text, prompt) => {
-                                    if (!(await enqueueConfigSave())) {
-                                      throw new Error(t('personalization.saveFailed'))
-                                    }
-                                    return testScenePrompt(sceneId, text, prompt)
-                                  }
-                            }
-                          />
-                        </div>
-                      )}
+                      <button
+                        type="button"
+                        aria-label={`${t('personalization.edit')}${sceneTitle}`}
+                        onClick={() => {
+                          setExpanded(scene.title)
+                          setEditing(editing === scene.title ? null : scene.title)
+                        }}
+                        className="btn-ghost h-8 shrink-0 cursor-pointer px-2 text-[13px]"
+                      >
+                        {editing === scene.title
+                          ? t('personalization.collapseEdit')
+                          : t('personalization.edit')}
+                      </button>
+                      <Toggle
+                        checked={
+                          browserPreview
+                            ? enabled.includes(scene.title)
+                            : !config.personalization.disabled_families.includes(scene.family)
+                        }
+                        disabled={!sceneAutomatic}
+                        ariaLabel={t('personalization.sceneEnabled', { scene: sceneTitle })}
+                        onChange={(checked) =>
+                          browserPreview
+                            ? setEnabled((previous) =>
+                                checked
+                                  ? [...previous, scene.title]
+                                  : previous.filter((title) => title !== scene.title),
+                              )
+                            : updateConfig({
+                                personalization: {
+                                  ...config.personalization,
+                                  disabled_families: checked
+                                    ? config.personalization.disabled_families.filter(
+                                        (family) => family !== scene.family,
+                                      )
+                                    : [...config.personalization.disabled_families, scene.family],
+                                },
+                              })
+                        }
+                      />
                     </div>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
+                    {open && (
+                      <div
+                        id={`scene-detail-${index}`}
+                        className="border-t border-border-thin bg-fill-thin px-5 py-4"
+                      >
+                        <SceneReferencePreview family={scene.family} />
+                        {editing === scene.title && (
+                          <div className="mt-3 border-t border-border-thin pt-4">
+                            <ScenePromptPanel
+                              key={sceneId}
+                              sceneTitle={sceneTitle}
+                              initialPrompt={
+                                browserPreview
+                                  ? (previewPrompts[sceneId] ?? defaultPrompt)
+                                  : (sceneOverrides.find((override) => override.id === sceneId)
+                                      ?.prompt_template ?? defaultPrompt)
+                              }
+                              defaultPrompt={defaultPrompt}
+                              onSave={
+                                browserPreview
+                                  ? async (prompt) => {
+                                      setPreviewPrompts((previous) => ({
+                                        ...previous,
+                                        [sceneId]: prompt ?? defaultPrompt,
+                                      }))
+                                    }
+                                  : async (prompt) => {
+                                      if (!(await enqueueConfigSave())) {
+                                        throw new Error(t('personalization.saveFailed'))
+                                      }
+                                      await saveScenePrompt(sceneId, prompt)
+                                    }
+                              }
+                              onTest={
+                                browserPreview
+                                  ? undefined
+                                  : async (text, prompt) => {
+                                      if (!(await enqueueConfigSave())) {
+                                        throw new Error(t('personalization.saveFailed'))
+                                      }
+                                      return testScenePrompt(sceneId, text, prompt)
+                                    }
+                              }
+                            />
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
         </section>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-thin pt-4 text-[12px] text-text-tertiary">
           <span>

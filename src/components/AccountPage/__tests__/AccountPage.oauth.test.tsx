@@ -34,6 +34,11 @@ vi.mock('../../../lib/desktop-auth-callback', async (importOriginal) => ({
 }))
 
 describe('AccountPage cancelled OAuth requests', () => {
+  it('keeps the sign-in entrance visible when signed out during an authentication refresh', () => {
+    useAuthStore.setState({ user: null, loading: true })
+    render(<AccountPage />)
+    expect(screen.getByRole('textbox', { name: /email/i })).toBeInTheDocument()
+  })
   it('ignores an obsolete waiting timeout after a new login attempt starts', async () => {
     vi.useFakeTimers()
     const timers = vi.spyOn(globalThis, 'setTimeout')

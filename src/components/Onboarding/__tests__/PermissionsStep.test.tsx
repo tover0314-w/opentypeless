@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PermissionsStep } from '../PermissionsStep'
-import { checkAccessibilityPermission } from '../../../lib/tauri'
+import { checkAccessibilityPermission, resumeHotkey as tauriResume } from '../../../lib/tauri'
 
 const mockConfig = {
   hotkey: 'Fn',
@@ -28,6 +28,7 @@ vi.mock('react-i18next', () => ({
         'onboarding.permissions.appleSpeech': 'Apple Speech',
         'onboarding.permissions.appleSpeechDesc': 'Use local macOS transcription.',
         'onboarding.permissions.fix': 'Fix',
+        'onboarding.permissions.allowMicrophone': 'Allow microphone',
         'onboarding.permissions.status.ready': 'Ready',
         'onboarding.permissions.status.needed': 'Needed',
         'onboarding.permissions.status.later': 'Later',
@@ -47,9 +48,13 @@ vi.mock('../../../lib/tauri', () => ({
   requestAccessibilityPermission: vi.fn().mockResolvedValue(true),
   waitForAccessibilityPermission: vi.fn().mockResolvedValue(true),
   resumeHotkey: vi.fn().mockResolvedValue(undefined),
+  startMicrophonePreview: vi.fn().mockResolvedValue(1),
+  stopMicrophonePreview: vi.fn().mockResolvedValue(undefined),
 }))
 
 beforeEach(() => {
+  vi.mocked(checkAccessibilityPermission).mockReset().mockResolvedValue(false)
+  vi.mocked(tauriResume).mockReset().mockResolvedValue(undefined)
   Object.assign(mockConfig, {
     hotkey: 'Fn',
     output_mode: 'keyboard',
@@ -142,7 +147,7 @@ describe('PermissionsStep', () => {
   it('shows compact relevant permissions without a settings-style dashboard', async () => {
     render(<PermissionsStep />)
 
-    expect(screen.getByText('Microphone')).toBeInTheDocument()
+    expect(screen.getAllByText('Microphone').length).toBeGreaterThan(0)
     expect(screen.getByText('Text output')).toBeInTheDocument()
     expect(screen.getByText('Browser apps')).toBeInTheDocument()
     expect(screen.queryByText('Apple Speech')).not.toBeInTheDocument()

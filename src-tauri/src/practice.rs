@@ -116,6 +116,21 @@ pub struct PracticeState {
 }
 
 impl PracticeState {
+    pub fn capsule_snapshot(&self) -> Option<PracticeCapsuleSnapshot> {
+        let current = self
+            .current
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        current
+            .as_ref()
+            .filter(|session| is_active(&session.snapshot.phase))
+            .map(|session| PracticeCapsuleSnapshot {
+                session: session.snapshot.session.clone(),
+                phase: session.snapshot.phase.clone(),
+                level: session.snapshot.level,
+            })
+    }
+
     pub(crate) fn is_busy(&self) -> bool {
         if self
             .task
@@ -338,6 +353,14 @@ impl PracticeState {
             .map(|session| session.control.subscribe())
             .ok_or_else(|| "practice_stopped".into())
     }
+}
+
+#[derive(Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PracticeCapsuleSnapshot {
+    pub session: String,
+    pub phase: String,
+    pub level: f32,
 }
 
 fn cancel_session(session: &mut Session) {
@@ -581,6 +604,28 @@ pub fn start_with_options(
         return Err("practice_busy".into());
     }
     let session = state.reserve()?;
+    crate::escape_cancel::on_ask_changed(&app, crate::pipeline::PipelineState::AskRecording);
+    let capsule_app = app.clone();
+    let capsule_session = session.clone();
+    tauri::async_runtime::spawn(async move {
+        let mut interval = tokio::time::interval(Duration::from_millis(100));
+        loop {
+            interval.tick().await;
+            let state = capsule_app.state::<PracticeState>();
+            let snapshot = state.capsule_snapshot();
+            if snapshot
+                .as_ref()
+                .is_some_and(|snapshot| snapshot.session != capsule_session)
+            {
+                break;
+            }
+            let done = snapshot.is_none();
+            let _ = tauri::Emitter::emit(&capsule_app, "practice:capsule", snapshot);
+            if done {
+                break;
+            }
+        }
+    });
     let control = state.subscribe(&session)?;
     state.claim_task(&session);
     crate::edit_learning::cancel(&app);
@@ -614,6 +659,7 @@ pub fn start_with_options(
                 );
             });
         }
+        crate::escape_cancel::on_ask_changed(&app, crate::pipeline::PipelineState::Idle);
     });
     Ok(session)
 }

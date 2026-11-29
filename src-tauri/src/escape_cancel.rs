@@ -226,6 +226,12 @@ pub fn handle_shortcut(app: &tauri::AppHandle, shortcut: &Shortcut, state: Short
     if close_visible_ask_result(app) {
         return true;
     }
+    if let Some(practice) = app.try_state::<crate::practice::PracticeState>() {
+        if practice.capsule_snapshot().is_some() {
+            practice.cancel_current();
+            return true;
+        }
+    }
     let pipeline = app.state::<PipelineHandle>();
     let ask = app.state::<crate::commands::ask::AskDictationState>();
     let Some(target) = cancel_target(pipeline.current_state(), ask.is_busy()) else {

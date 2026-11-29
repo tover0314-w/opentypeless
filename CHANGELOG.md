@@ -4,6 +4,22 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.92] - 2026-11-29
+
+### Changed
+- Shortened onboarding to one dictation practice using the existing floating capsule and live microphone feedback.
+- Grouped microphone, text output, and browser access in a consistent permission layout.
+- Consolidated writing preferences in Personalization while keeping provider and connection settings in Models.
+- Added a single polish-style selector, scene instructions, and compact advanced language settings.
+- New installations use Minimal polishing and automatic keyboard insertion with clipboard fallback; existing preferences are preserved.
+
+### Fixed
+- Keep the sign-in form accessible after signing out while account initialization is pending.
+- Check native shortcut registration before enabling onboarding practice and expose registration failures.
+- Apply the configured polish style to scene previews and avoid combining multiple competing expression-instruction sources.
+- Replace foreground-app and focused-window System Events polling on macOS with native lookups.
+- Strengthen Korean punctuation and factual-preservation instructions.
+
 ## [1.1.48] - 2026-07-08
 
 ### Added

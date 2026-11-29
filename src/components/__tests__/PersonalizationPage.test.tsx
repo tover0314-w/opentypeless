@@ -10,7 +10,7 @@ beforeEach(async () => {
 
 it('uses the shared muted settings surface and one divided scene list', () => {
   render(<PersonalizationPage browserPreview />)
-  expect(screen.getByRole('region', { name: '表达习惯' })).toHaveClass('surface-muted')
+  expect(screen.getByRole('region', { name: '文字表达' })).toHaveClass('surface-muted')
   const sceneList = screen.getByRole('list', { name: '应用场景' })
   expect(sceneList).toHaveClass('divide-y', 'divide-border-thin')
   expect(sceneList.querySelectorAll(':scope > li')).toHaveLength(9)
@@ -24,15 +24,15 @@ it('keeps only the page heading without extra group subtitles or introductory co
   expect(
     screen.queryByText('设置默认表达习惯，并按使用场景调整。只整理表达，不补充你没说过的内容。'),
   ).not.toBeInTheDocument()
-  expect(screen.getByRole('switch', { name: '按场景整理表达' })).toBeInTheDocument()
+  expect(screen.getByRole('switch', { name: '按场景调整' })).toBeInTheDocument()
 })
 
 it('makes personalization an explicit interactive preview without claiming learning is active', () => {
   render(<PersonalizationPage browserPreview />)
   expect(screen.getByRole('heading', { name: '个性化' })).toBeInTheDocument()
   expect(screen.getByText('交互预览 · 不保存设置，不调用模型')).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: '保留原话' }))
-  expect(screen.getByRole('button', { name: '保留原话' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.queryByRole('button', { name: '保留原话' })).toBeNull()
+  expect(screen.queryByRole('button', { name: '专业克制' })).toBeNull()
   expect(screen.queryByText('你说的话')).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: '工作沟通' }))
   expect(screen.getByRole('button', { name: '工作沟通' })).toHaveAttribute('aria-expanded', 'true')
@@ -78,13 +78,10 @@ it('shows existing application logos and opens only one scene detail at a time',
 
 it('disables scene switches when automatic adaptation is off and resets preview preferences', () => {
   render(<PersonalizationPage browserPreview />)
-  fireEvent.click(screen.getByRole('switch', { name: '按场景整理表达' }))
+  fireEvent.click(screen.getByRole('switch', { name: '按场景调整' }))
   expect(screen.getByRole('switch', { name: '启用工作沟通场景' })).toBeDisabled()
-  fireEvent.click(screen.getByRole('button', { name: '保留原话' }))
+  expect(screen.queryByRole('button', { name: '保留原话' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: '恢复默认' }))
-  expect(screen.getByRole('switch', { name: '按场景整理表达' })).toHaveAttribute(
-    'aria-checked',
-    'true',
-  )
-  expect(screen.getByRole('button', { name: '保留原话' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('switch', { name: '按场景调整' })).toHaveAttribute('aria-checked', 'true')
+  expect(screen.queryByRole('button', { name: '保留原话' })).toBeNull()
 })

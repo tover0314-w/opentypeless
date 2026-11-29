@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { act, render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react'
-import { LlmPane } from '../LlmPane'
+import { LlmPane as ConnectionPane } from '../LlmPane'
+const LlmPane = ConnectionPane
 import { chooseOption, selectedValue } from '../../shared/__tests__/selectTestUtils'
 import * as tauri from '../../../lib/tauri'
 
@@ -154,6 +155,13 @@ vi.mock('../../../stores/authStore', () => ({
 }))
 
 describe('LlmPane', () => {
+  it('keeps connection configuration separate from personalization controls', () => {
+    render(<ConnectionPane grouped />)
+    expect(screen.getByRole('combobox', { name: 'Provider' })).toBeInTheDocument()
+    expect(screen.queryByRole('switch', { name: 'AI cleanup for dictation' })).toBeNull()
+    expect(screen.queryByRole('combobox', { name: 'Polish style' })).toBeNull()
+    expect(screen.queryByRole('textbox', { name: 'Custom polish instructions' })).toBeNull()
+  })
   it('preserves connection feedback when confirming the current model', () => {
     mockAppStore.llmTestStatus = 'success'
     mockAppStore.llmLatencyMs = 187
@@ -682,8 +690,6 @@ describe('LlmPane', () => {
       mockAppStore.config.llm_model = 'llama3.2'
 
       render(<LlmPane />)
-      // Keyless providers test from the Base URL row inside the advanced section.
-      fireEvent.click(screen.getByRole('button', { name: /advanced polish settings/i }))
       const button = screen.getByRole('button', { name: /test/i })
 
       expect(screen.queryByPlaceholderText('Enter API Key')).not.toBeInTheDocument()
@@ -727,7 +733,6 @@ describe('LlmPane', () => {
         mockAppStore.config.llm_provider = 'ollama'
         mockAppStore.config.llm_base_url = '   '
         render(<LlmPane />)
-        fireEvent.click(screen.getByRole('button', { name: /advanced polish settings/i }))
         expect(screen.getByTitle('Fetch models')).toBeDisabled()
         expect(screen.getByRole('button', { name: /test/i })).toBeDisabled()
         await vi.advanceTimersByTimeAsync(500)
@@ -830,6 +835,10 @@ describe('LlmPane', () => {
   })
 
   describe('AI polish behavior settings', () => {
+    const ProcessingPane = ConnectionPane
+    const LlmPane = ({ grouped = false }: { grouped?: boolean }) => (
+      <ProcessingPane grouped={grouped} section="processing" />
+    )
     it('opens migrated translation controls from the capsule deep link', () => {
       const previousHash = window.location.hash
       window.location.hash = '#/models?section=translation'
@@ -845,26 +854,21 @@ describe('LlmPane', () => {
       }
     })
 
-    it('keeps app examples visible but dimmed in the grouped page without coverage counts', () => {
+    it('avoids duplicating application logos above the personalization scene list', () => {
       mockAppStore.config.polish_enabled = false
       render(<LlmPane grouped />)
-      const examples = screen.getByLabelText('Apps adapted by context')
-      expect(examples).toHaveAttribute('aria-disabled', 'true')
-      expect(within(examples).getByLabelText('Gmail')).toBeInTheDocument()
-      expect(within(examples).queryByText('+63')).toBeNull()
-      expect(within(examples).queryByText('+65')).toBeNull()
+      expect(screen.queryByLabelText('Apps adapted by context')).toBeNull()
     })
 
     it('keeps the connection address in the model group instead of text processing', () => {
       mockAppStore.config.llm_provider = 'ollama'
       mockAppStore.config.llm_base_url = 'http://localhost:11434/v1'
-      render(<LlmPane grouped />)
+      render(<ConnectionPane grouped />)
       const models = screen.getByRole('region', { name: 'modelsPage.aiModel' })
-      const processing = screen.getByRole('region', { name: 'modelsPage.textProcessing' })
       expect(within(models).getByRole('textbox', { name: 'Base URL' })).toHaveValue(
         'http://localhost:11434/v1',
       )
-      expect(within(processing).queryByRole('textbox', { name: 'Base URL' })).toBeNull()
+      expect(screen.queryByRole('region', { name: 'modelsPage.textProcessing' })).toBeNull()
     })
 
     it('does not replace an existing translation target when all five slots are occupied', () => {
@@ -873,17 +877,14 @@ describe('LlmPane', () => {
         active_target: 'en',
       }
       render(<LlmPane grouped />)
-      fireEvent.click(screen.getByRole('combobox', { name: 'settings.translationTarget' }))
-      const option = screen.getByRole('option', { name: 'Português' })
-      expect(option).toHaveAttribute('aria-disabled', 'true')
-      fireEvent.click(option)
+      expect(screen.queryByRole('combobox', { name: 'translationTargets.addLanguage' })).toBeNull()
       expect(mockAppStore.updateConfig).not.toHaveBeenCalled()
     })
 
     it('selects the active translation language without enabling always-translate', () => {
       mockAppStore.config.translation = { targets: ['en', 'ja'], active_target: 'en' }
       render(<LlmPane grouped />)
-      chooseOption(screen.getByRole('combobox', { name: 'settings.translationTarget' }), 'ja')
+      fireEvent.click(screen.getByRole('button', { name: '日本語' }))
       expect(mockAppStore.updateConfig).toHaveBeenCalledWith({
         translation: { targets: ['en', 'ja'], active_target: 'ja' },
       })
@@ -912,9 +913,9 @@ describe('LlmPane', () => {
     it('updates the selected polish style without opening advanced settings', () => {
       render(<LlmPane />)
 
-      chooseOption(screen.getByRole('combobox', { name: 'Polish style' }), 'structured')
+      chooseOption(screen.getByRole('combobox', { name: 'Polish style' }), 'minimal')
 
-      expect(mockAppStore.updateConfig).toHaveBeenCalledWith({ polish_style: 'structured' })
+      expect(mockAppStore.updateConfig).toHaveBeenCalledWith({ polish_style: 'minimal' })
       expect(screen.queryByText('Custom polish instructions')).not.toBeInTheDocument()
     })
 
@@ -1024,14 +1025,16 @@ describe('LlmPane', () => {
   })
 
   describe('Base URL input', () => {
-    it('keeps the base URL inside advanced settings', () => {
+    it('keeps the base URL in advanced connection settings', () => {
       render(<LlmPane />)
-      expect(screen.queryByPlaceholderText('https://api.openai.com/v1')).not.toBeInTheDocument()
+      expect(
+        screen.getByPlaceholderText('https://api.openai.com/v1').closest('details'),
+      ).not.toHaveAttribute('open')
     })
 
     it('updates config when base URL changes', () => {
       render(<LlmPane />)
-      fireEvent.click(screen.getByRole('button', { name: /advanced polish settings/i }))
+      fireEvent.click(screen.getByText('modelsPage.advanced'))
       const input = screen.getByPlaceholderText('https://api.openai.com/v1')
 
       fireEvent.change(input, { target: { value: 'https://custom.api.com/v1' } })
@@ -1043,6 +1046,9 @@ describe('LlmPane', () => {
   })
 
   describe('Feature toggles', () => {
+    const LlmPane = ({ grouped = false }: { grouped?: boolean }) => (
+      <ConnectionPane grouped={grouped} section="processing" />
+    )
     it('keeps context adaptation adjacent to AI polish and disables it when polish is off', () => {
       mockAppStore.config.polish_enabled = false
       render(<LlmPane />)

@@ -850,7 +850,37 @@ textarea.field-control {
 .account-auth-onboarding {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 6px;
+}
+.account-auth-onboarding [data-auth-heading] img {
+  width: 36px;
+  height: 36px;
+}
+.account-auth-onboarding [data-auth-heading] h1 {
+  font-size: 26px;
+  line-height: 30px;
+}
+.account-auth-onboarding [data-auth-heading] p {
+  font-size: 13px;
+}
+.account-auth-onboarding .account-provider-actions {
+  width: 100%;
+  flex-wrap: wrap;
+}
+.account-auth-onboarding .account-provider-actions button {
+  white-space: normal;
+}
+.account-auth-onboarding .account-provider-actions {
+  flex-direction: row;
+  gap: 10px;
+}
+.account-auth-onboarding > .account-provider-actions > button {
+  width: auto;
+  min-width: 0;
+  flex: 1 1 0;
+  padding-left: 8px;
+  padding-right: 8px;
+  font-size: 12px;
 }
 .account-auth-onboarding > * + * {
   margin-top: 0;

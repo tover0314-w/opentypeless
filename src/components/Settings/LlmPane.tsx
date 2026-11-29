@@ -3,12 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useAppStore } from '../../stores/appStore'
 import type { PolishStyle } from '../../stores/appStore'
 import { hasManagedCloudAccess, useAuthStore } from '../../stores/authStore'
-import {
-  LLM_PROVIDERS,
-  LLM_DEFAULT_CONFIG,
-  TARGET_LANGUAGES,
-  llmProviderRequiresApiKey,
-} from '../../lib/constants'
+import { LLM_PROVIDERS, LLM_DEFAULT_CONFIG, llmProviderRequiresApiKey } from '../../lib/constants'
 import {
   benchLlmConnection,
   fetchLlmModels,
@@ -64,9 +59,27 @@ function ModelGroup({
   )
 }
 
-export function LlmPane({ grouped = false }: { grouped?: boolean }) {
-  const config = useAppStore((s) => s.config)
-  const updateConfig = useAppStore((s) => s.updateConfig)
+export function LlmPane({
+  grouped = false,
+  section = 'connection',
+  browserPreview = false,
+  onContextAdaptationChange,
+}: {
+  grouped?: boolean
+  section?: 'connection' | 'processing'
+  browserPreview?: boolean
+  onContextAdaptationChange?: (enabled: boolean) => void
+}) {
+  const savedConfig = useAppStore((s) => s.config)
+  const persistConfig = useAppStore((s) => s.updateConfig)
+  const [previewConfig, setPreviewConfig] = useState(
+    browserPreview ? { ...savedConfig, polish_style: 'minimal' as PolishStyle } : savedConfig,
+  )
+  const config = browserPreview ? previewConfig : savedConfig
+  const updateConfig = (patch: Partial<typeof config>) => {
+    if (browserPreview) setPreviewConfig((previous) => ({ ...previous, ...patch }))
+    else persistConfig(patch)
+  }
   const llmTestStatus = useAppStore((s) => s.llmTestStatus)
   const setLlmTestStatus = useAppStore((s) => s.setLlmTestStatus)
   const llmLatencyMs = useAppStore((s) => s.llmLatencyMs)
@@ -153,7 +166,7 @@ export function LlmPane({ grouped = false }: { grouped?: boolean }) {
     'llm',
     config.llm_provider,
     config.llm_api_key,
-    !isCloud && requiresApiKey,
+    section === 'connection' && !browserPreview && !isCloud && requiresApiKey,
   )
   const [mappingCandidate, setMappingCandidate] = useState<MappingCandidateView | null>(null)
   const [appMappings, setAppMappings] = useState<CustomAppMappingView[]>([])
@@ -179,7 +192,7 @@ export function LlmPane({ grouped = false }: { grouped?: boolean }) {
   }, [])
 
   useEffect(() => {
-    if (!lastContext) {
+    if (section !== 'processing' || browserPreview || !lastContext) {
       setMappingCandidate(null)
       setAppMappings([])
       return
@@ -199,7 +212,7 @@ export function LlmPane({ grouped = false }: { grouped?: boolean }) {
     return () => {
       cancelled = true
     }
-  }, [lastContext])
+  }, [lastContext, section, browserPreview])
 
   const closeAppStyleMenu = useCallback((restoreFocus = false) => {
     setAppStyleMenuOpen(false)
@@ -275,7 +288,7 @@ export function LlmPane({ grouped = false }: { grouped?: boolean }) {
 
   // Auto-fetch when API key or base URL changes (debounced); skips if models already cached
   useEffect(() => {
-    if (isCloud) return
+    if (isCloud || section !== 'connection' || browserPreview) return
     if ((requiresApiKey && !llmApiKey.trim()) || !config.llm_base_url.trim()) return
     if (models.length > 0) return
     if (debounceRef.current) clearTimeout(debounceRef.current)
@@ -296,6 +309,8 @@ export function LlmPane({ grouped = false }: { grouped?: boolean }) {
     llmApiKey,
     models.length,
     requiresApiKey,
+    section,
+    browserPreview,
   ])
 
   const handleTest = async () => {
@@ -396,443 +411,401 @@ export function LlmPane({ grouped = false }: { grouped?: boolean }) {
 
   return (
     <div>
-      <ModelGroup enabled={grouped}>
-        <SettingsRow
-          title={t('settings.provider')}
-          description={t('modelsPage.polishProviderDesc')}
-        >
-          <Select
-            aria-label={t('settings.provider')}
-            value={config.llm_provider}
-            options={[...LLM_PROVIDERS]
-              .sort(
-                (left, right) => Number(right.value === 'cloud') - Number(left.value === 'cloud'),
-              )
-              .map((provider) => ({
-                value: provider.value,
-                label:
-                  provider.value === 'cloud'
-                    ? `${t(provider.labelKey)} · ${t('modelsPage.recommended')}`
-                    : t(provider.labelKey),
-                leading: <ProviderLogo provider={provider.value} />,
-              }))}
-            onChange={(next) => {
-              const provider = next as typeof config.llm_provider
-              const defaults = LLM_DEFAULT_CONFIG[provider]
-              updateConfig({
-                llm_provider: provider,
-                llm_base_url: defaults?.baseUrl ?? config.llm_base_url,
-                llm_model: defaults?.model ?? config.llm_model,
-              })
-              resetTest()
-              setModels([])
-            }}
-          />
-          {isCloud && (
-            <div className="flex flex-col items-start gap-1.5 text-[12px] leading-[18px]">
-              <span className="flex items-center gap-1.5 font-medium text-text-primary">
-                <Crown size={13} className="text-accent" />
-                {t('settings.cloudLlmPro')}
-              </span>
-              {!user ? (
-                <span className="text-text-tertiary">{t('settings.llmSignInHint')}</span>
-              ) : !hasCloudAccess ? (
-                <>
-                  <span className="text-text-tertiary">{t('settings.llmUpgradeHint')}</span>
-                  <button
-                    type="button"
-                    onClick={goUpgrade}
-                    className="btn-accent cursor-pointer px-3 py-1 text-[12px] font-medium"
-                  >
-                    {t('nav.upgrade')}
-                  </button>
-                </>
-              ) : (
-                <span className="text-success">{t('settings.llmProActive')}</span>
-              )}
-            </div>
-          )}
-        </SettingsRow>
-
-        {!isCloud && requiresApiKey && (
-          <SettingsRow title={t('settings.apiKey')} description={t('modelsPage.apiKeyDesc')}>
-            <SettingsControlGroup
-              action={testButton(!llmApiKey.trim() || !config.llm_base_url.trim())}
-            >
-              <input
-                type="password"
-                aria-label={t('settings.apiKey')}
-                value={llmApiKey}
-                onChange={(e) => {
-                  editCredential(e.target.value)
-                  resetTest()
-                }}
-                onBlur={() => void flushCredential()}
-                placeholder={t('settings.enterApiKey')}
-                className="field-control"
-              />
-            </SettingsControlGroup>
-            {connectionFeedback}
-            {credentialErrorMessage && (
-              <p className="m-0 text-[11px] text-error">
-                {credentialErrorMessage === 'Could not read credential from the system vault'
-                  ? t('common.loadFailed')
-                  : t('settings.credentialSaveFailed', {
-                      details: credentialErrorDetails(credentialErrorMessage),
-                    })}
-              </p>
-            )}
-          </SettingsRow>
-        )}
-
-        {!isCloud && (
-          <SettingsRow title={t('settings.model')} description={t('modelsPage.modelDesc')}>
-            <SettingsControlGroup
-              action={
-                <button
-                  type="button"
-                  onClick={() => doFetchModels(llmApiKey, config.llm_provider, config.llm_base_url)}
-                  disabled={
-                    fetchingModels ||
-                    !config.llm_base_url.trim() ||
-                    (requiresApiKey && !llmApiKey.trim())
-                  }
-                  className="btn-outline grid h-10 w-10 shrink-0 cursor-pointer place-items-center text-text-secondary disabled:cursor-not-allowed disabled:opacity-40"
-                  title={t('settings.fetchModels')}
-                  aria-label={t('settings.fetchModels')}
-                >
-                  <RefreshCw size={14} className={fetchingModels ? 'animate-spin' : ''} />
-                </button>
-              }
-            >
-              <ModelInput
-                label={t('settings.model')}
-                value={config.llm_model}
-                models={models}
-                onChange={(model) => {
-                  updateConfig({ llm_model: model })
-                  resetTest()
-                }}
-                placeholder={t('settings.llmModelPlaceholder')}
-              />
-            </SettingsControlGroup>
-            {models.length > 0 && (
-              <p className="m-0 text-[11px] text-text-tertiary">
-                {t('settings.modelsAvailable', { count: models.length })}
-              </p>
-            )}
-          </SettingsRow>
-        )}
-
-        {grouped &&
-          !isCloud &&
-          (requiresApiKey ? (
-            <details className="mt-3 border-t border-border-thin pt-4">
-              <summary className="w-fit cursor-pointer text-[13px] text-text-secondary">
-                {t('modelsPage.advanced')}
-              </summary>
-              {connectionAddress}
-            </details>
-          ) : (
-            connectionAddress
-          ))}
-      </ModelGroup>
-      <ModelGroup enabled={grouped} processing>
-        <SettingsRow title={t('settings.enableAiPolish')} description={t('modelsPage.polishDesc')}>
-          <div className="flex justify-end">
-            <Toggle
-              checked={config.polish_enabled}
-              onChange={(checked) => updateConfig({ polish_enabled: checked })}
-              ariaLabel={t('settings.enableAiPolish')}
-            />
-          </div>
-        </SettingsRow>
-
-        {config.polish_enabled && (
+      {section === 'connection' && (
+        <ModelGroup enabled={grouped}>
           <SettingsRow
-            title={t('settings.polishStyle')}
-            description={t('modelsPage.polishStyleDesc')}
+            title={t('settings.provider')}
+            description={t('modelsPage.polishProviderDesc')}
           >
             <Select
-              aria-label={t('settings.polishStyle')}
-              value={config.polish_style}
-              options={[
-                { value: 'minimal', label: t('settings.polishStyleMinimal') },
-                { value: 'clean', label: t('settings.polishStyleClean') },
-                { value: 'structured', label: t('settings.polishStyleStructured') },
-                { value: 'professional', label: t('settings.polishStyleProfessional') },
-                { value: 'custom', label: t('recordingLimits.custom') },
-              ]}
-              onChange={(next) => updateConfig({ polish_style: next as PolishStyle })}
-            />
-            {config.polish_style === 'custom' && (
-              <>
-                <p className="m-0 text-[12px] leading-5 text-text-tertiary">
-                  {t('settings.customPolishInstructionsCount', { count: polishPromptLength })}
-                </p>
-                <textarea
-                  aria-label={t('settings.customPolishInstructions')}
-                  value={config.polish_custom_prompt}
-                  onChange={(event) => updateConfig({ polish_custom_prompt: event.target.value })}
-                  maxLength={2000}
-                  rows={4}
-                  placeholder={t('settings.customPolishInstructionsPlaceholder')}
-                  className="field-control resize-y"
-                />
-              </>
-            )}
-          </SettingsRow>
-        )}
-
-        <SettingsRow
-          title={t('settings.contextAdaptation')}
-          description={
-            <>
-              {t('modelsPage.contextDesc')}
-              {(grouped || (config.polish_enabled && config.context_adaptation_enabled)) && (
-                <ContextAdaptationApps
-                  disabled={!config.polish_enabled || !config.context_adaptation_enabled}
-                  showCounts={!grouped}
-                />
-              )}
-              {lastContext && (
-                <div className="mt-2 min-w-0">
-                  <p className="m-0 text-[12px] leading-relaxed text-text-tertiary">
-                    {t('settings.lastDictationContext')}
-                  </p>
-                  <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[12px] text-text-secondary">
-                    <AppLogo iconKey={lastContext.iconKey} family={lastContext.family} />
-                    <span className="min-w-0 truncate">{lastContext.appLabel}</span>
-                    {(mappingCandidate || appMappings.length > 0) && (
-                      <div className="relative flex-none">
-                        <button
-                          ref={appStyleMenuButtonRef}
-                          type="button"
-                          aria-label={t('settings.appStyleMenu')}
-                          title={t('settings.appStyleMenu')}
-                          aria-expanded={appStyleMenuOpen}
-                          onClick={() => setAppStyleMenuOpen((open) => !open)}
-                          className="btn-ghost grid h-7 w-7 cursor-pointer place-items-center"
-                        >
-                          <MoreHorizontal size={15} />
-                        </button>
-                        {appStyleMenuOpen && (
-                          <>
-                            <div
-                              className="fixed inset-0 z-30"
-                              onClick={() => closeAppStyleMenu(true)}
-                            />
-                            <div className="surface-popover absolute left-0 top-8 z-40 min-w-[210px] py-1">
-                              {mappingCandidate && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    closeAppStyleMenu()
-                                    setEditingMapping(null)
-                                    setAppStyleDialogOpen(true)
-                                  }}
-                                  className="block w-full border-none bg-transparent px-3 py-2 text-left text-[12px] text-text-secondary hover:bg-fill-hover hover:text-text-primary"
-                                >
-                                  {t('settings.useDifferentWritingStyle')}
-                                </button>
-                              )}
-                              {appMappings.length > 0 && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    closeAppStyleMenu()
-                                    setManageMappingsOpen(true)
-                                  }}
-                                  className="block w-full border-none bg-transparent px-3 py-2 text-left text-[12px] text-text-secondary hover:bg-fill-hover hover:text-text-primary"
-                                >
-                                  {t('settings.manageAppMappings')}
-                                </button>
-                              )}
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                  {showBrowserAccessHint && (
-                    <p className="mt-1 text-[12px] leading-relaxed text-warning">
-                      {t('settings.browserAccessHint')}
-                    </p>
-                  )}
-                </div>
-              )}
-            </>
-          }
-        >
-          <div className="flex justify-end">
-            <Toggle
-              checked={config.context_adaptation_enabled}
-              disabled={!config.polish_enabled}
-              onChange={(checked) => updateConfig({ context_adaptation_enabled: checked })}
-              ariaLabel={t('settings.contextAdaptation')}
-            />
-          </div>
-        </SettingsRow>
-
-        {grouped ? (
-          <SettingsRow
-            title={t('settings.translationTarget')}
-            description={t('modelsPage.translationLanguageDesc')}
-          >
-            <Select
-              aria-label={t('settings.translationTarget')}
-              value={config.translation.active_target}
-              options={TARGET_LANGUAGES.map((language) => ({
-                value: language.value,
-                label: language.labelKey ? t(language.labelKey) : language.label,
-                disabled:
-                  config.translation.targets.length >= 5 &&
-                  !config.translation.targets.includes(language.value),
-              }))}
-              onChange={(activeTarget) => {
-                if (
-                  config.translation.targets.length >= 5 &&
-                  !config.translation.targets.includes(activeTarget)
+              aria-label={t('settings.provider')}
+              value={config.llm_provider}
+              options={[...LLM_PROVIDERS]
+                .sort(
+                  (left, right) => Number(right.value === 'cloud') - Number(left.value === 'cloud'),
                 )
-                  return
+                .map((provider) => ({
+                  value: provider.value,
+                  label:
+                    provider.value === 'cloud'
+                      ? `${t(provider.labelKey)} · ${t('modelsPage.recommended')}`
+                      : t(provider.labelKey),
+                  leading: <ProviderLogo provider={provider.value} />,
+                }))}
+              onChange={(next) => {
+                const provider = next as typeof config.llm_provider
+                const defaults = LLM_DEFAULT_CONFIG[provider]
                 updateConfig({
-                  translation: {
-                    targets: config.translation.targets.includes(activeTarget)
-                      ? config.translation.targets
-                      : [...config.translation.targets, activeTarget],
-                    active_target: activeTarget,
-                  },
+                  llm_provider: provider,
+                  llm_base_url: defaults?.baseUrl ?? config.llm_base_url,
+                  llm_model: defaults?.model ?? config.llm_model,
                 })
+                resetTest()
+                setModels([])
               }}
             />
+            {isCloud && (
+              <div className="flex flex-col items-start gap-1.5 text-[12px] leading-[18px]">
+                <span className="flex items-center gap-1.5 font-medium text-text-primary">
+                  <Crown size={13} className="text-accent" />
+                  {t('settings.cloudLlmPro')}
+                </span>
+                {!user ? (
+                  <span className="text-text-tertiary">{t('settings.llmSignInHint')}</span>
+                ) : !hasCloudAccess ? (
+                  <>
+                    <span className="text-text-tertiary">{t('settings.llmUpgradeHint')}</span>
+                    <button
+                      type="button"
+                      onClick={goUpgrade}
+                      className="btn-accent cursor-pointer px-3 py-1 text-[12px] font-medium"
+                    >
+                      {t('nav.upgrade')}
+                    </button>
+                  </>
+                ) : (
+                  <span className="text-success">{t('settings.llmProActive')}</span>
+                )}
+              </div>
+            )}
           </SettingsRow>
-        ) : (
+
+          {!isCloud && requiresApiKey && (
+            <SettingsRow title={t('settings.apiKey')} description={t('modelsPage.apiKeyDesc')}>
+              <SettingsControlGroup
+                action={testButton(!llmApiKey.trim() || !config.llm_base_url.trim())}
+              >
+                <input
+                  type="password"
+                  aria-label={t('settings.apiKey')}
+                  value={llmApiKey}
+                  onChange={(e) => {
+                    editCredential(e.target.value)
+                    resetTest()
+                  }}
+                  onBlur={() => void flushCredential()}
+                  placeholder={t('settings.enterApiKey')}
+                  className="field-control"
+                />
+              </SettingsControlGroup>
+              {connectionFeedback}
+              {credentialErrorMessage && (
+                <p className="m-0 text-[11px] text-error">
+                  {credentialErrorMessage === 'Could not read credential from the system vault'
+                    ? t('common.loadFailed')
+                    : t('settings.credentialSaveFailed', {
+                        details: credentialErrorDetails(credentialErrorMessage),
+                      })}
+                </p>
+              )}
+            </SettingsRow>
+          )}
+
+          {!isCloud && (
+            <SettingsRow title={t('settings.model')} description={t('modelsPage.modelDesc')}>
+              <SettingsControlGroup
+                action={
+                  <button
+                    type="button"
+                    onClick={() =>
+                      doFetchModels(llmApiKey, config.llm_provider, config.llm_base_url)
+                    }
+                    disabled={
+                      fetchingModels ||
+                      !config.llm_base_url.trim() ||
+                      (requiresApiKey && !llmApiKey.trim())
+                    }
+                    className="btn-outline grid h-10 w-10 shrink-0 cursor-pointer place-items-center text-text-secondary disabled:cursor-not-allowed disabled:opacity-40"
+                    title={t('settings.fetchModels')}
+                    aria-label={t('settings.fetchModels')}
+                  >
+                    <RefreshCw size={14} className={fetchingModels ? 'animate-spin' : ''} />
+                  </button>
+                }
+              >
+                <ModelInput
+                  label={t('settings.model')}
+                  value={config.llm_model}
+                  models={models}
+                  onChange={(model) => {
+                    updateConfig({ llm_model: model })
+                    resetTest()
+                  }}
+                  placeholder={t('settings.llmModelPlaceholder')}
+                />
+              </SettingsControlGroup>
+              {models.length > 0 && (
+                <p className="m-0 text-[11px] text-text-tertiary">
+                  {t('settings.modelsAvailable', { count: models.length })}
+                </p>
+              )}
+            </SettingsRow>
+          )}
+
+          {!isCloud &&
+            (requiresApiKey ? (
+              <details className="mt-3 border-t border-border-thin pt-4">
+                <summary className="w-fit cursor-pointer text-[13px] text-text-secondary">
+                  {t('modelsPage.advanced')}
+                </summary>
+                {connectionAddress}
+              </details>
+            ) : (
+              connectionAddress
+            ))}
+        </ModelGroup>
+      )}
+      {section === 'processing' && (
+        <ModelGroup enabled={grouped} processing>
           <SettingsRow
-            title={t('settings.translationMode')}
-            description={t('modelsPage.translateDesc')}
+            title={t('settings.enableAiPolish')}
+            description={t('modelsPage.polishDesc')}
           >
             <div className="flex justify-end">
               <Toggle
-                checked={config.translate_enabled}
-                onChange={(checked) => updateConfig({ translate_enabled: checked })}
-                ariaLabel={t('settings.translationMode')}
+                checked={config.polish_enabled}
+                onChange={(checked) => updateConfig({ polish_enabled: checked })}
+                ariaLabel={t('settings.enableAiPolish')}
               />
             </div>
           </SettingsRow>
-        )}
 
-        <div className="pt-2">
-          <button
-            type="button"
-            aria-expanded={polishAdvancedOpen}
-            onClick={() => setPolishAdvancedOpen((open) => !open)}
-            className="flex cursor-pointer items-center gap-1 border-none bg-transparent p-0 text-[14px] font-medium text-text-secondary hover:text-text-primary"
-          >
-            {t('settings.advancedPolishSettings')}
-            <ChevronDown
-              size={15}
-              className={`transition-transform ${polishAdvancedOpen ? 'rotate-180' : ''}`}
-            />
-          </button>
-
-          {polishAdvancedOpen && (
-            <div className="mt-2">
-              {grouped && (
-                <SettingsRow
-                  title={t('generalPane.translationTargets')}
-                  description={t('generalPane.translationTargetsDesc')}
-                >
-                  <TranslationTargets
-                    value={config.translation}
-                    onChange={(translation) => updateConfig({ translation })}
-                  />
-                </SettingsRow>
-              )}
-              {grouped && (
-                <SettingsRow
-                  title={t('languageVariants.title')}
-                  description={t('languageVariants.description')}
-                >
-                  <LanguageVariants />
-                </SettingsRow>
-              )}
-              {grouped && (
-                <SettingsRow
-                  title={t('settings.translationMode')}
-                  description={t('modelsPage.translateDesc')}
-                >
-                  <div className="flex justify-end">
-                    <Toggle
-                      checked={config.translate_enabled}
-                      onChange={(checked) => updateConfig({ translate_enabled: checked })}
-                      ariaLabel={t('settings.translationMode')}
-                    />
-                  </div>
-                </SettingsRow>
-              )}
-              {!grouped && !isCloud && (
-                <SettingsRow
-                  title={t('settings.baseUrl')}
-                  description={t('modelsPage.baseUrlDesc')}
-                >
-                  <SettingsControlGroup
-                    action={!requiresApiKey && testButton(!config.llm_base_url.trim())}
-                  >
-                    <input
-                      aria-label={t('settings.baseUrl')}
-                      value={config.llm_base_url}
-                      onChange={(e) => {
-                        updateConfig({ llm_base_url: e.target.value })
-                        resetTest()
-                      }}
-                      placeholder={
-                        LLM_DEFAULT_CONFIG[config.llm_provider]?.baseUrl ??
-                        'https://api.openai.com/v1'
-                      }
-                      className="field-control"
-                    />
-                  </SettingsControlGroup>
-                  {!requiresApiKey && connectionFeedback}
-                </SettingsRow>
-              )}
-
-              <SettingsRow
-                title={t('settings.selectedTextContext')}
-                description={t('settings.selectedTextContextDesc')}
-              >
-                <div className="flex justify-end">
-                  <Toggle
-                    checked={config.selected_text_enabled}
-                    onChange={(checked) => updateConfig({ selected_text_enabled: checked })}
-                    ariaLabel={t('settings.selectedTextContext')}
-                  />
-                </div>
-              </SettingsRow>
-
-              {config.polish_enabled && config.polish_style !== 'custom' && (
-                <SettingsRow
-                  stacked
-                  title={t('settings.customPolishInstructions')}
-                  description={t('settings.customPolishInstructionsCount', {
-                    count: polishPromptLength,
-                  })}
-                >
+          {config.polish_enabled && (
+            <SettingsRow
+              title={t('settings.polishStyle')}
+              description={t('modelsPage.polishStyleDesc')}
+            >
+              <Select
+                aria-label={t('settings.polishStyle')}
+                value={config.polish_style}
+                options={[
+                  { value: 'minimal', label: t('settings.polishStyleMinimal') },
+                  { value: 'clean', label: t('settings.polishStyleClean') },
+                  ...(config.polish_style === 'structured'
+                    ? [{ value: 'structured', label: t('settings.polishStyleStructured') }]
+                    : []),
+                  ...(config.polish_style === 'professional'
+                    ? [{ value: 'professional', label: t('settings.polishStyleProfessional') }]
+                    : []),
+                  ...(config.polish_style === 'custom'
+                    ? [{ value: 'custom', label: t('recordingLimits.custom') }]
+                    : []),
+                ]}
+                onChange={(next) => updateConfig({ polish_style: next as PolishStyle })}
+              />
+              {config.polish_style === 'custom' && (
+                <>
+                  <p className="m-0 text-[12px] leading-5 text-text-tertiary">
+                    {t('settings.customPolishInstructionsCount', { count: polishPromptLength })}
+                  </p>
                   <textarea
                     aria-label={t('settings.customPolishInstructions')}
                     value={config.polish_custom_prompt}
-                    onChange={(e) => updateConfig({ polish_custom_prompt: e.target.value })}
+                    onChange={(event) => updateConfig({ polish_custom_prompt: event.target.value })}
                     maxLength={2000}
                     rows={4}
                     placeholder={t('settings.customPolishInstructionsPlaceholder')}
                     className="field-control resize-y"
                   />
-                </SettingsRow>
+                </>
               )}
-            </div>
+            </SettingsRow>
           )}
-        </div>
-      </ModelGroup>
-      {appStyleDialogOpen && lastContext && (
+
+          <SettingsRow
+            title={t('settings.contextAdaptation')}
+            description={
+              <>
+                {t('modelsPage.contextDesc')}
+                {!grouped && config.polish_enabled && config.context_adaptation_enabled && (
+                  <ContextAdaptationApps
+                    disabled={!config.polish_enabled || !config.context_adaptation_enabled}
+                    showCounts={!grouped}
+                  />
+                )}
+                {lastContext && (
+                  <div className="mt-2 min-w-0">
+                    <p className="m-0 text-[12px] leading-relaxed text-text-tertiary">
+                      {t('settings.lastDictationContext')}
+                    </p>
+                    <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[12px] text-text-secondary">
+                      <AppLogo iconKey={lastContext.iconKey} family={lastContext.family} />
+                      <span className="min-w-0 truncate">{lastContext.appLabel}</span>
+                      {(mappingCandidate || appMappings.length > 0) && (
+                        <div className="relative flex-none">
+                          <button
+                            ref={appStyleMenuButtonRef}
+                            type="button"
+                            aria-label={t('settings.appStyleMenu')}
+                            title={t('settings.appStyleMenu')}
+                            aria-expanded={appStyleMenuOpen}
+                            onClick={() => setAppStyleMenuOpen((open) => !open)}
+                            className="btn-ghost grid h-7 w-7 cursor-pointer place-items-center"
+                          >
+                            <MoreHorizontal size={15} />
+                          </button>
+                          {appStyleMenuOpen && (
+                            <>
+                              <div
+                                className="fixed inset-0 z-30"
+                                onClick={() => closeAppStyleMenu(true)}
+                              />
+                              <div className="surface-popover absolute left-0 top-8 z-40 min-w-[210px] py-1">
+                                {mappingCandidate && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      closeAppStyleMenu()
+                                      setEditingMapping(null)
+                                      setAppStyleDialogOpen(true)
+                                    }}
+                                    className="block w-full border-none bg-transparent px-3 py-2 text-left text-[12px] text-text-secondary hover:bg-fill-hover hover:text-text-primary"
+                                  >
+                                    {t('settings.useDifferentWritingStyle')}
+                                  </button>
+                                )}
+                                {appMappings.length > 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      closeAppStyleMenu()
+                                      setManageMappingsOpen(true)
+                                    }}
+                                    className="block w-full border-none bg-transparent px-3 py-2 text-left text-[12px] text-text-secondary hover:bg-fill-hover hover:text-text-primary"
+                                  >
+                                    {t('settings.manageAppMappings')}
+                                  </button>
+                                )}
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    {showBrowserAccessHint && (
+                      <p className="mt-1 text-[12px] leading-relaxed text-warning">
+                        {t('settings.browserAccessHint')}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </>
+            }
+          >
+            <div className="flex justify-end">
+              <Toggle
+                checked={config.context_adaptation_enabled}
+                disabled={!config.polish_enabled}
+                onChange={(checked) => {
+                  updateConfig({ context_adaptation_enabled: checked })
+                  onContextAdaptationChange?.(checked)
+                }}
+                ariaLabel={t('settings.contextAdaptation')}
+              />
+            </div>
+          </SettingsRow>
+
+          {grouped ? (
+            <SettingsRow
+              title={t('settings.translationTarget')}
+              description={t('modelsPage.translationLanguageDesc')}
+            >
+              <TranslationTargets
+                value={config.translation}
+                onChange={(translation) => updateConfig({ translation })}
+              />
+            </SettingsRow>
+          ) : (
+            <SettingsRow
+              title={t('settings.translationMode')}
+              description={t('modelsPage.translateDesc')}
+            >
+              <div className="flex justify-end">
+                <Toggle
+                  checked={config.translate_enabled}
+                  onChange={(checked) => updateConfig({ translate_enabled: checked })}
+                  ariaLabel={t('settings.translationMode')}
+                />
+              </div>
+            </SettingsRow>
+          )}
+
+          <div className="pt-2">
+            <button
+              type="button"
+              aria-expanded={polishAdvancedOpen}
+              onClick={() => setPolishAdvancedOpen((open) => !open)}
+              className="flex cursor-pointer items-center gap-1 border-none bg-transparent p-0 text-[14px] font-medium text-text-secondary hover:text-text-primary"
+            >
+              {t('settings.advancedPolishSettings')}
+              <ChevronDown
+                size={15}
+                className={`transition-transform ${polishAdvancedOpen ? 'rotate-180' : ''}`}
+              />
+            </button>
+
+            {polishAdvancedOpen && (
+              <div className="mt-2">
+                {grouped && (
+                  <SettingsRow
+                    title={t('languageVariants.title')}
+                    description={t('languageVariants.description')}
+                  >
+                    <LanguageVariants />
+                  </SettingsRow>
+                )}
+                {grouped && (
+                  <SettingsRow
+                    title={t('settings.translationMode')}
+                    description={t('modelsPage.translateDesc')}
+                  >
+                    <div className="flex justify-end">
+                      <Toggle
+                        checked={config.translate_enabled}
+                        onChange={(checked) => updateConfig({ translate_enabled: checked })}
+                        ariaLabel={t('settings.translationMode')}
+                      />
+                    </div>
+                  </SettingsRow>
+                )}
+                <SettingsRow
+                  title={t('settings.selectedTextContext')}
+                  description={t('settings.selectedTextContextDesc')}
+                >
+                  <div className="flex justify-end">
+                    <Toggle
+                      checked={config.selected_text_enabled}
+                      onChange={(checked) => updateConfig({ selected_text_enabled: checked })}
+                      ariaLabel={t('settings.selectedTextContext')}
+                    />
+                  </div>
+                </SettingsRow>
+
+                {config.polish_enabled && config.polish_style !== 'custom' && (
+                  <SettingsRow
+                    stacked
+                    title={t('settings.customPolishInstructions')}
+                    description={t('settings.customPolishInstructionsCount', {
+                      count: polishPromptLength,
+                    })}
+                  >
+                    <textarea
+                      aria-label={t('settings.customPolishInstructions')}
+                      value={config.polish_custom_prompt}
+                      onChange={(e) => updateConfig({ polish_custom_prompt: e.target.value })}
+                      maxLength={2000}
+                      rows={4}
+                      placeholder={t('settings.customPolishInstructionsPlaceholder')}
+                      className="field-control resize-y"
+                    />
+                  </SettingsRow>
+                )}
+              </div>
+            )}
+          </div>
+        </ModelGroup>
+      )}
+      {section === 'processing' && appStyleDialogOpen && lastContext && (
         <AppStyleMappingDialog
           candidate={editingMapping ? null : mappingCandidate}
           mapping={editingMapping}
@@ -850,7 +823,7 @@ export function LlmPane({ grouped = false }: { grouped?: boolean }) {
         />
       )}
 
-      {manageMappingsOpen && (
+      {section === 'processing' && manageMappingsOpen && (
         <ManageAppMappingsDialog
           mappings={appMappings}
           onCancel={() => setManageMappingsOpen(false)}

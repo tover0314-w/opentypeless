@@ -1020,13 +1020,15 @@ mod tests {
                             .unwrap();
                     if matches!(scenario, CloudStreamScenario::Completed) {
                         let system_prompt = request["messages"][0]["content"].as_str().unwrap();
-                        for expected in [
+                        for excluded in [
                             "Synthetic preference: 保留 API 名称。",
                             "Synthetic mapped scene: keep short paragraphs.",
-                            "Synthetic active scene: do not add greetings.",
                         ] {
-                            assert!(system_prompt.contains(expected));
+                            assert!(!system_prompt.contains(excluded));
                         }
+                        assert!(
+                            system_prompt.contains("Synthetic active scene: do not add greetings.")
+                        );
                         assert_eq!(request["contextMetadata"]["profileId"], "general.native");
                         assert_eq!(request["contextMetadata"]["family"], "general");
                     }

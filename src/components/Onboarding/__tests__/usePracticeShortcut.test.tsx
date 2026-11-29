@@ -18,7 +18,13 @@ vi.mock('@tauri-apps/api/core', () => ({
 }))
 
 beforeEach(() => {
-  mocks.invoke.mockReset().mockResolvedValue(undefined)
+  mocks.invoke
+    .mockReset()
+    .mockImplementation(async (command) =>
+      command === 'get_hotkey_status'
+        ? { roles: ['dictation', 'translate', 'ask'].map((role) => ({ role, state: 'installed' })) }
+        : undefined,
+    )
   mocks.channels.length = 0
 })
 
@@ -67,14 +73,18 @@ it('accepts only its registered lease and stops handling input after unmount', a
 
 it('does not revoke the focused replacement lease when a blurred registration resolves late', async () => {
   let finishRegistration: (() => void) | undefined
-  mocks.invoke.mockImplementationOnce(
-    () =>
-      new Promise<void>((resolve) => {
+  let registrationsStarted = 0
+  mocks.invoke.mockImplementation(async (command) => {
+    if (command === 'get_hotkey_status') return { roles: [{ role: 'ask', state: 'installed' }] }
+    if (command === 'register_practice_shortcut' && ++registrationsStarted === 1) {
+      await new Promise<void>((resolve) => {
         finishRegistration = resolve
-      }),
-  )
+      })
+    }
+  })
   const edge = vi.fn()
   renderHook(() => usePracticeShortcut('ask', edge))
+  await act(async () => {})
   act(() => window.dispatchEvent(new Event('blur')))
   act(() => window.dispatchEvent(new Event('focus')))
   await act(async () => {})
@@ -88,4 +98,32 @@ it('does not revoke the focused replacement lease when a blurred registration re
     ([command]) => command === 'unregister_practice_shortcut',
   )
   expect(unregisters.every(([, args]) => args.leaseId !== registrations[1][1].leaseId)).toBe(true)
+})
+
+it('recovers a missing native registration before accepting practice edges', async () => {
+  mocks.invoke.mockImplementation(async (command) =>
+    command === 'get_hotkey_status'
+      ? { roles: [{ role: 'dictation', state: 'failed' }] }
+      : undefined,
+  )
+  const { result } = renderHook(() => usePracticeShortcut('dictate', vi.fn()))
+  await act(async () => {})
+  const commands = mocks.invoke.mock.calls.map(([command]) => command)
+  expect(commands.indexOf('resume_hotkey')).toBeLessThan(
+    commands.indexOf('register_practice_shortcut'),
+  )
+  expect(result.current).toBe('ready')
+})
+
+it('reports registration failure instead of silently accepting an unusable shortcut', async () => {
+  mocks.invoke.mockImplementation(async (command) => {
+    if (command === 'get_hotkey_status') return { roles: [] }
+    if (command === 'resume_hotkey') throw new Error('Synthetic recovery failure')
+  })
+  const { result } = renderHook(() => usePracticeShortcut('dictate', vi.fn()))
+  await act(async () => {})
+  expect(result.current).toBe('error')
+  expect(
+    mocks.invoke.mock.calls.some(([command]) => command === 'register_practice_shortcut'),
+  ).toBe(false)
 })

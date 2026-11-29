@@ -33,8 +33,10 @@ import { AccountPage } from './components/AccountPage'
 import { AskPanel } from './components/AskPanel'
 import { ToastContainer } from './components/Toast'
 import { UpdatePrompt } from './components/UpdatePrompt'
+import { useCapsulePractice } from './hooks/useCapsulePractice'
 
 function CapsuleApp() {
+  useCapsulePractice()
   useConfigSync()
   useTauriEvents({ legacyConfigEvents: false })
   useTheme()

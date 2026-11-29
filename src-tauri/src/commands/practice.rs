@@ -10,6 +10,45 @@ fn ensure_main(label: &str) -> Result<(), String> {
 }
 
 #[tauri::command]
+pub fn get_capsule_practice<R: tauri::Runtime>(
+    window: tauri::Window<R>,
+    app: tauri::AppHandle<R>,
+) -> Result<Option<crate::practice::PracticeCapsuleSnapshot>, String> {
+    if window.label() != "capsule" {
+        return Err("Practice capsule state is only available in the capsule window".into());
+    }
+    Ok(app
+        .try_state::<PracticeState>()
+        .and_then(|state| state.capsule_snapshot()))
+}
+
+#[tauri::command]
+pub fn control_capsule_practice<R: tauri::Runtime>(
+    window: tauri::Window<R>,
+    app: tauri::AppHandle<R>,
+    session: String,
+    cancel: bool,
+) -> Result<(), String> {
+    if window.label() != "capsule" {
+        return Err("Practice capsule controls are only available in the capsule window".into());
+    }
+    let state = app
+        .try_state::<PracticeState>()
+        .ok_or("Practice state is unavailable")?;
+    if !state
+        .capsule_snapshot()
+        .is_some_and(|snapshot| snapshot.session == session)
+    {
+        return Err("Practice session is no longer active".into());
+    }
+    if cancel {
+        state.cancel(&session)
+    } else {
+        state.stop(&session)
+    }
+}
+
+#[tauri::command]
 pub async fn start_practice(
     window: tauri::Window,
     app: tauri::AppHandle,
@@ -62,6 +101,37 @@ pub fn get_practice<R: tauri::Runtime>(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn capsule_controls_only_the_current_practice_without_exposing_text() {
+        let app = tauri::test::mock_builder()
+            .manage(crate::practice::PracticeState::default())
+            .build(tauri::test::mock_context(tauri::test::noop_assets()))
+            .unwrap();
+        let window = tauri::WebviewWindowBuilder::new(&app, "capsule", Default::default())
+            .build()
+            .unwrap();
+        assert!(super::get_capsule_practice(
+            window.as_ref().window().clone(),
+            app.handle().clone()
+        )
+        .unwrap()
+        .is_none());
+        assert!(super::control_capsule_practice(
+            window.as_ref().window().clone(),
+            app.handle().clone(),
+            "stale-session".into(),
+            true
+        )
+        .is_err());
+        let main = tauri::WebviewWindowBuilder::new(&app, "main", Default::default())
+            .build()
+            .unwrap();
+        assert!(
+            super::get_capsule_practice(main.as_ref().window().clone(), app.handle().clone())
+                .is_err()
+        );
+    }
+
     #[test]
     fn missing_practice_state_returns_an_error_without_panicking() {
         let app = tauri::test::mock_builder()
@@ -146,13 +216,12 @@ mod tests {
     fn practice_start_does_not_wait_for_session_locks_on_the_command_thread() {
         let source = include_str!("practice.rs");
         let body = source
-            .split("#[tauri::command]")
+            .split("pub async fn start_practice")
             .nth(1)
             .unwrap()
             .split("\n}\n")
             .next()
             .unwrap();
-        assert!(body.contains("pub async fn start_practice"));
         assert!(body.contains("spawn_blocking"));
         assert!(
             body.find("ensure_main(window.label())?").unwrap()

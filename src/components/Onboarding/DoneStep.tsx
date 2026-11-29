@@ -19,7 +19,7 @@ export function DoneStep() {
     config.hotkey_mode === 'hold' ? t('onboarding.test.hold') : t('onboarding.test.press')
 
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-5 py-2">
+    <div className="mx-auto flex h-full w-full max-w-[600px] flex-col items-center justify-center gap-5 py-2">
       {/* Success animation */}
       <motion.div
         className="w-16 h-16 rounded-full bg-success/10 flex items-center justify-center"
@@ -37,7 +37,7 @@ export function DoneStep() {
       </motion.div>
 
       <div className="text-center">
-        <h1 className="text-[36px] leading-[40px] font-semibold text-text-primary">
+        <h1 className="text-[30px] leading-[38px] font-semibold text-text-primary">
           {t('onboarding.done.title')}
         </h1>
         <p className="text-[13px] text-text-secondary mt-1">
@@ -46,12 +46,8 @@ export function DoneStep() {
       </div>
 
       {/* Usage tips */}
-      <div
-        data-shortcut-summary
-        className="grid w-full max-w-[660px] grid-cols-1 gap-5 sm:grid-cols-2"
-      >
+      <div data-shortcut-summary className="grid w-full grid-cols-1 gap-3">
         <Tip
-          className="sm:col-span-2 sm:mx-auto sm:w-[320px]"
           icon={Keyboard}
           title={
             <>
@@ -84,7 +80,7 @@ export function DoneStep() {
           />
         )}
       </div>
-      <div className="grid w-full max-w-[760px] grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
         <Tip
           icon={GripHorizontal}
           title={t('onboarding.done.dragToReposition')}
@@ -113,12 +109,12 @@ function Tip({
 }) {
   return (
     <div
-      className={`flex items-center gap-3 px-3 py-2.5 bg-bg-secondary rounded-[16px] ${className}`}
+      className={`flex min-w-0 items-center gap-3 px-4 py-3 bg-bg-secondary rounded-[10px] ${className}`}
     >
       <div className="p-1.5 rounded-[8px] bg-bg-tertiary text-text-tertiary shrink-0">
         <Icon size={14} />
       </div>
-      <div>
+      <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-1 text-[13px] font-medium text-text-primary">
           {title}
         </p>

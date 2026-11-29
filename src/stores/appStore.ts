@@ -289,6 +289,8 @@ export interface RecordingDeadlineSnapshot {
 }
 
 interface AppState {
+  capsulePracticeSession: string | null
+  setCapsulePracticeSession: (session: string | null) => void
   // Pipeline
   pipelineState: PipelineState
   setPipelineState: (state: PipelineState) => void
@@ -930,6 +932,8 @@ const defaultConfig: AppConfig = {
 }
 
 export const useAppStore = create<AppState>((set) => ({
+  capsulePracticeSession: null,
+  setCapsulePracticeSession: (capsulePracticeSession) => set({ capsulePracticeSession }),
   pipelineState: 'idle',
   setPipelineState: (pipelineState) => set({ pipelineState }),
   activeVoiceMode: null,

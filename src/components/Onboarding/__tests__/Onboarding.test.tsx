@@ -73,6 +73,7 @@ vi.mock('../SttSetupStep', () => ({ SttSetupStep: () => <div>STT</div> }))
 vi.mock('../LlmSetupStep', () => ({ LlmSetupStep: () => <div>LLM</div> }))
 vi.mock('../PermissionsStep', () => ({ PermissionsStep: () => <div>Permissions</div> }))
 vi.mock('../GuidedPracticeFlow', () => ({ GuidedPracticeFlow: () => <div>Quick Test</div> }))
+vi.mock('../DesktopPracticeStep', () => ({ DesktopPracticeStep: () => <div>Quick Test</div> }))
 vi.mock('../DoneStep', () => ({ DoneStep: () => <div>Done</div> }))
 
 vi.mock('../../../stores/appStore', () => ({

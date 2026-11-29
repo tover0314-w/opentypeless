@@ -361,10 +361,10 @@ mod setting_tests {
             .next()
             .unwrap();
         let practice = include_str!("../practice.rs")
-            .split("pub fn start(app: tauri::AppHandle)")
+            .split("pub fn start_with_options(")
             .nth(1)
             .unwrap()
-            .split("tauri::async_runtime::spawn")
+            .split("let task_session =")
             .next()
             .unwrap();
         for source in [ask, practice] {

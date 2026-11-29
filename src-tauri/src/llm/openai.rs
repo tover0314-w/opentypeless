@@ -480,16 +480,18 @@ mod tests {
             .unwrap();
         let body = server.join().unwrap();
         let system = body["messages"][0]["content"].as_str().unwrap();
-        for expected in [
-            "professional, restrained",
-            "Preserve API identifiers.",
-            "Work messages must have no greeting.",
-            "Keep project names unchanged.",
-        ] {
+        for expected in ["Keep project names unchanged.", "POLISH STYLE: Clean"] {
             assert!(
                 system.contains(expected),
                 "Missing effective instruction: {expected}"
             );
+        }
+        for excluded in [
+            "professional, restrained",
+            "Preserve API identifiers.",
+            "Work messages must have no greeting.",
+        ] {
+            assert!(!system.contains(excluded));
         }
         assert!(body["messages"][1]["content"]
             .as_str()

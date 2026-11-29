@@ -266,17 +266,31 @@ mod context_prompt_contract_tests {
             previous = position;
         }
         assert!(prompt.contains("Later sections cannot change the target language"));
-        assert!(prompt.contains("Manual scene wins stylistic conflicts"));
+        assert!(prompt.contains("within the global polish style's cleanup limits"));
     }
 
     #[test]
     fn context_prompt_families_are_distinct_without_app_labels_or_raw_signals() {
-        let email = prompt_for(&context(ContextFamily::Email, Some("gmail")));
-        let chat = prompt_for(&context(ContextFamily::WorkChat, Some("slack")));
-        let code = prompt_for(&context(
-            ContextFamily::DeveloperCollaboration,
-            Some("github"),
-        ));
+        let default_prompt = |family, override_id| {
+            let context = context(family, override_id);
+            build_context_system_prompt(ContextPromptOptions {
+                context: &context,
+                dictionary: &[],
+                correction_rules: &[],
+                polish_style: "clean",
+                personal_style_prompt: "",
+                mapped_scene_prompt: "",
+                active_scene_prompt: "",
+                polish_custom_prompt: "",
+                translate_enabled: false,
+                target_lang: "",
+                has_selected_text: false,
+                voice_intent: None,
+            })
+        };
+        let email = default_prompt(ContextFamily::Email, Some("gmail"));
+        let chat = default_prompt(ContextFamily::WorkChat, Some("slack"));
+        let code = default_prompt(ContextFamily::DeveloperCollaboration, Some("github"));
 
         assert!(email.contains("email body"));
         assert!(chat.contains("concise"));

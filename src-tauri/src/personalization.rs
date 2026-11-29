@@ -61,11 +61,7 @@ impl PersonalizationConfig {
         let mut prompt = String::from(
             "User expression preferences. Preserve facts, names, technical identifiers and explicit constraints. Never invent information. Explicit user instructions and dedicated translation or selected-text operations take priority.",
         );
-        prompt.push_str(if self.detail == "minimal" {
-            "\nMinimal cleanup: preserve wording and order; remove only filler, repeated words and obvious transcription errors. Do not expand or impose a template."
-        } else {
-            "\nLightly organize wording and structure for readability without adding content."
-        });
+        prompt.push_str("\nThese preferences do not select cleanup intensity. Respect the globally selected polish style and its wording, ordering and expansion limits.");
         prompt.push_str(if self.tone == "professional" {
             "\nUse a professional, restrained tone without ceremonial greetings or unnecessary politeness."
         } else {
@@ -87,6 +83,20 @@ impl PersonalizationConfig {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn legacy_detail_does_not_inject_a_second_cleanup_instruction() {
+        let mut preferences = super::PersonalizationConfig {
+            enabled: true,
+            rules: "Preserve project names.".into(),
+            ..Default::default()
+        };
+        let organized = preferences.prompt();
+        preferences.detail = "minimal".into();
+        assert_eq!(organized, preferences.prompt());
+        assert!(!organized.contains("Lightly organize"));
+        assert!(!organized.contains("Minimal cleanup"));
+    }
+
+    #[test]
     fn defaults_do_not_change_existing_dictation() {
         assert!(super::PersonalizationConfig::default().prompt().is_empty());
     }
@@ -107,7 +117,7 @@ mod tests {
         };
         let prompt = config.personalization.prompt();
         for expected in [
-            "Minimal cleanup",
+            "do not select cleanup intensity",
             "professional",
             "paragraphs",
             "API identifiers",

@@ -8,13 +8,16 @@ export function PracticeSurface({
   text,
   complete,
   mode = 'dictate',
+  sample = false,
 }: {
   example: number
   text: string
   complete: boolean
   mode?: PracticeOptions['mode']
+  sample?: boolean
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const chinese = i18n.language.startsWith('zh')
   const Icon =
     mode === 'translate'
       ? Languages
@@ -26,11 +29,16 @@ export function PracticeSurface({
             ? Mail
             : List
   return (
-    <div className="w-full max-w-[620px] min-w-[320px]">
-      <div className="overflow-hidden rounded-xl border border-border bg-bg-elevated shadow-lg">
-        <header className="flex items-center gap-2 border-b border-border px-4 py-3">
-          <Icon size={18} className="text-accent" aria-hidden="true" />
-          <span className="text-[14px] font-medium">
+    <div className="w-full min-w-0 max-w-[440px]">
+      <div className="overflow-hidden rounded-[12px] border border-border bg-bg-primary shadow-[0_12px_32px_rgba(0,0,0,0.08)]">
+        <header className="relative flex h-11 items-center justify-center border-b border-border bg-fill-thin px-4">
+          <div className="absolute left-4 flex gap-[6px]" aria-hidden="true">
+            <span className="size-[10px] rounded-full bg-[#ff6058]" />
+            <span className="size-[10px] rounded-full bg-[#ffbd2e]" />
+            <span className="size-[10px] rounded-full bg-[#28c840]" />
+          </div>
+          <span className="flex items-center gap-1.5 text-[12px] font-medium text-text-secondary">
+            <Icon size={13} aria-hidden="true" />
             {mode !== 'dictate'
               ? t(`home.modes.${mode}.title`)
               : example === 0
@@ -40,25 +48,40 @@ export function PracticeSurface({
                   : t('onboarding.test.result')}
           </span>
         </header>
-        <div className="p-3">
-          <textarea
-            readOnly
-            rows={mode === 'dictate' && example === 0 ? 6 : 10}
+        <div className="flex min-h-[250px] flex-col px-6 py-7">
+          <div
+            role="textbox"
+            aria-readonly="true"
             aria-label={t('onboarding.test.result')}
-            placeholder={t('onboarding.test.press')}
-            value={text}
-            className="w-full resize-none rounded-lg border border-border bg-bg-primary p-3 text-[14px] leading-6 text-text-primary outline-none"
-          />
+            className={`flex-1 whitespace-pre-wrap text-[15px] leading-7 ${text ? 'text-text-primary' : 'text-text-tertiary'}`}
+          >
+            {text ||
+              (chinese ? '说完后，文字会出现在这里。' : 'Your text appears here when you finish.')}
+          </div>
+          <div className="mt-8 flex items-center justify-between border-t border-border pt-3 text-[11px] text-text-tertiary">
+            <span>{chinese ? '体验窗口' : 'Practice window'}</span>
+            <span>
+              {text
+                ? sample
+                  ? chinese
+                    ? '示例结果'
+                    : 'Sample output'
+                  : t('onboarding.test.result')
+                : chinese
+                  ? '等待输入'
+                  : 'Ready for input'}
+            </span>
+          </div>
         </div>
       </div>
-      {text && (
+      {text && complete && (
         <motion.p
           initial={{ opacity: 0, height: 0 }}
           animate={{ opacity: 1, height: 'auto' }}
           transition={{ duration: 0.5 }}
           className="mt-4 text-[14px] text-text-secondary"
         >
-          {t(complete ? 'onboarding.test.result' : 'onboarding.test.polished')}
+          {sample ? (chinese ? '示例结果' : 'Sample output') : t('onboarding.test.result')}
         </motion.p>
       )}
     </div>

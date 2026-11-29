@@ -114,7 +114,7 @@ pub async fn preview_scene_text<R: tauri::Runtime>(
         },
         dictionary: vec![],
         correction_rules: vec![],
-        polish_style: "clean".into(),
+        polish_style: config.polish_style.clone(),
         mapped_scene_prompt: prompt,
         active_scene_prompt: String::new(),
         polish_custom_prompt: config.polish_custom_prompt.clone(),
@@ -282,6 +282,14 @@ mod tests {
         ] {
             assert_eq!(super::scene_preview_profile_id(scene_id).unwrap(), expected);
         }
+    }
+
+    #[test]
+    fn scene_preview_uses_the_saved_cleanup_intensity() {
+        let source = include_str!("scene_preview.rs");
+        let production = source.split("#[cfg(test)]").next().unwrap();
+        assert!(production.contains("polish_style: config.polish_style.clone()"));
+        assert!(!production.contains("polish_style: \"clean\".into()"));
     }
 
     #[test]
