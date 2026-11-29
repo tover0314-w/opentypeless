@@ -35,9 +35,9 @@ pub fn control_capsule_practice<R: tauri::Runtime>(
     let state = app
         .try_state::<PracticeState>()
         .ok_or("Practice state is unavailable")?;
-    if !state
+    if state
         .capsule_snapshot()
-        .is_some_and(|snapshot| snapshot.session == session)
+        .is_none_or(|snapshot| snapshot.session != session)
     {
         return Err("Practice session is no longer active".into());
     }
