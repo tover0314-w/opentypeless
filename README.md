@@ -251,7 +251,7 @@ The app offers ten interface languages: English, Chinese, Japanese, Korean, Fren
 2. Choose **BYOK** for full provider control or **Cloud** if you want managed quota without API keys.
 3. Pick speech recognition and AI polish providers on the **Models** page.
 4. Set one or more shortcuts for Dictation, Ask Anything, and Translation.
-5. Open your app, press the hotkey, and speak. New configurations copy the result to the clipboard by default; automatic insertion is an optional output setting.
+5. Open your app, press the hotkey, and speak. New installations use Minimal polishing and automatic keyboard insertion with clipboard fallback; existing preferences are preserved.
 
 ## Download
 
@@ -259,11 +259,17 @@ Download the latest version for your platform:
 
 **[Download the latest release](https://github.com/tover0314-w/opentypeless/releases/latest)**
 
-| Platform | File                                         |
+| Your system | Recommended installer |
 | -------- | -------------------------------------------- |
-| Windows  | `.msi` installer or `.exe` setup             |
-| macOS    | `.dmg`; check each artifact's CPU architecture |
-| Linux    | `.AppImage` / `.deb` / `.rpm`                |
+| Windows 10/11 x64 | `OpenTypeless_<version>_x64-setup.exe`; use `.msi` for managed installation |
+| macOS Apple Silicon or Intel | `OpenTypeless_<version>_universal.dmg` |
+| Linux x86_64 | `OpenTypeless_<version>_amd64.AppImage`, or `_amd64.deb` / `.x86_64.rpm` |
+| Linux ARM64 | `OpenTypeless_<version>_aarch64.AppImage`, or `_arm64.deb` / `.aarch64.rpm` |
+
+Choose the stable release marked **Latest**; **Pre-release** builds are for testing.
+Source code archives, `latest.json`, signatures (`.sig` / `.asc`), and provenance files are not installers. Signatures and provenance are for verification.
+On Windows, choose either EXE or MSI, not both.
+For one-click version-aware downloads, use the [official download page](https://www.opentypeless.com/en/download). Do not combine a new release tag with an old versioned filename.
 
 ## Installation Notes
 

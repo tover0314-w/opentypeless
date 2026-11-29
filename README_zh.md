@@ -244,11 +244,17 @@ Linux 暂时保持 `Ctrl+/` 和 `Ctrl+.` 作为默认热键，因为不同桌面
 
 **[下载最新正式版](https://github.com/tover0314-w/opentypeless/releases/latest)**
 
-| 平台 | 文件 |
+| 你的系统 | 推荐安装包 |
 |------|------|
-| Windows | `.msi` 安装包或 `.exe` 安装程序 |
-| macOS | `.dmg`；请核对具体产物的 CPU 架构 |
-| Linux | `.AppImage` / `.deb` / `.rpm` |
+| Windows 10/11 x64 | `OpenTypeless_<version>_x64-setup.exe`；集中管理安装时可选 `.msi` |
+| macOS Apple Silicon 或 Intel | `OpenTypeless_<version>_universal.dmg` |
+| Linux x86_64 | `OpenTypeless_<version>_amd64.AppImage`，或 `_amd64.deb` / `.x86_64.rpm` |
+| Linux ARM64 | `OpenTypeless_<version>_aarch64.AppImage`，或 `_arm64.deb` / `.aarch64.rpm` |
+
+选择标有 **Latest** 的正式版；**Pre-release** 是测试版本。
+Source code、`latest.json`、签名文件（`.sig` / `.asc`）和 provenance 文件不是安装包；签名与来源记录用于校验。
+Windows 的 EXE 和 MSI 二选一，不要重复安装。
+需要直接下载当前版本时，使用[官网下载页](https://www.opentypeless.com/zh/download)。不要把新版本标签与旧版本文件名拼在一起。
 
 ## 安装说明
 
