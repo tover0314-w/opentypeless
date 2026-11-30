@@ -1,4 +1,4 @@
-use anyhow::Result;
+use anyhow::{Context, Result};
 use cpal::traits::{DeviceTrait, StreamTrait};
 use cpal::Sample;
 use std::sync::{Arc, Mutex};
@@ -69,6 +69,41 @@ fn start_capture_stream(
     play()?;
     *current = CaptureState::Recording;
     Ok(())
+}
+
+fn retry_capture_startup(
+    pending_stop: &std::sync::mpsc::Receiver<()>,
+    mut capture: impl FnMut() -> Result<()>,
+    retry_device_busy: bool,
+) -> Result<()> {
+    use std::sync::mpsc::RecvTimeoutError;
+    use std::time::Duration;
+
+    let mut result = capture();
+    if !retry_device_busy {
+        return result;
+    }
+    for delay_ms in [80, 200] {
+        let device_busy = result
+            .as_ref()
+            .err()
+            .and_then(|error| error.downcast_ref::<cpal::Error>())
+            .is_some_and(|error| error.kind() == cpal::ErrorKind::DeviceBusy);
+        if !device_busy {
+            break;
+        }
+        tracing::debug!(
+            delay_ms,
+            "Retrying WASAPI input startup after a busy device"
+        );
+        if pending_stop.recv_timeout(Duration::from_millis(delay_ms))
+            != Err(RecvTimeoutError::Timeout)
+        {
+            return Err(anyhow::anyhow!("Audio capture startup cancelled"));
+        }
+        result = capture();
+    }
+    result
 }
 
 #[derive(Debug, Clone)]
@@ -231,18 +266,27 @@ impl AudioCaptureHandle {
 
         // Audio capture must run on a dedicated OS thread because cpal::Stream is !Send
         std::thread::spawn(move || {
-            if let Err(e) = run_capture(
-                config,
-                audio_tx,
-                stop_rx,
-                vol_clone,
-                status_clone,
-                &mut startup_notifier,
-                captured_device_name,
-            ) {
-                mark_capture_failed(&failed_status, &failed_volume, e.to_string());
-                startup_notifier.failed(e.to_string());
-                tracing::error!("Audio capture thread error: {}", e);
+            let result = retry_capture_startup(
+                &stop_rx,
+                || {
+                    run_capture(
+                        &config,
+                        audio_tx.clone(),
+                        &stop_rx,
+                        vol_clone.clone(),
+                        status_clone.clone(),
+                        &mut startup_notifier,
+                        captured_device_name.clone(),
+                    )
+                },
+                cfg!(target_os = "windows"),
+            );
+            if let Err(e) = result {
+                let error_kind = e.downcast_ref::<cpal::Error>().map(cpal::Error::kind);
+                let message = format!("{e:#}");
+                mark_capture_failed(&failed_status, &failed_volume, message.clone());
+                startup_notifier.failed(message.clone());
+                tracing::error!(?error_kind, "Audio capture thread error: {message}");
             }
         });
 
@@ -382,6 +426,20 @@ fn mark_capture_failed(status: &CaptureStatus, volume: &Mutex<f32>, message: Str
     }
     *state = CaptureState::Idle;
     *volume.lock().unwrap_or_else(|error| error.into_inner()) = 0.0;
+}
+
+fn handle_input_stream_error(
+    status: &CaptureStatus,
+    volume: &Mutex<f32>,
+    error: cpal::Error,
+    wasapi: bool,
+) {
+    if wasapi && error.kind() == cpal::ErrorKind::Xrun {
+        tracing::debug!("WASAPI input reported a recoverable buffer discontinuity");
+        return;
+    }
+    mark_capture_failed(status, volume, error.to_string());
+    tracing::error!(kind = ?error.kind(), "Audio capture error: {error}");
 }
 
 fn normalized_rms(data: &[f32]) -> f32 {
@@ -539,17 +597,21 @@ where
             process_input_samples(&samples, &context);
         },
         move |error| {
-            mark_capture_failed(&failure_status, &failure_volume, error.to_string());
-            tracing::error!("Audio capture error: {}", error);
+            handle_input_stream_error(
+                &failure_status,
+                &failure_volume,
+                error,
+                cfg!(target_os = "windows"),
+            );
         },
         None,
     )
 }
 
 fn run_capture(
-    config: AudioConfig,
+    config: &AudioConfig,
     sender: mpsc::Sender<Vec<u8>>,
-    stop_rx: std::sync::mpsc::Receiver<()>,
+    stop_rx: &std::sync::mpsc::Receiver<()>,
     volume: Arc<Mutex<f32>>,
     status: CaptureStatus,
     startup_notifier: &mut CaptureStartupNotifier,
@@ -574,7 +636,9 @@ fn run_capture(
         .map(|description| description.name().to_string());
 
     // Use the device's default config instead of forcing 16kHz mono
-    let default_config = device.default_input_config()?;
+    let default_config = device
+        .default_input_config()
+        .context("Could not read the microphone input format")?;
     let device_sample_rate = default_config.sample_rate();
     let device_channels = default_config.channels();
     let device_sample_format = default_config.sample_format();
@@ -658,9 +722,11 @@ fn run_capture(
                 "Unsupported input sample format: {device_sample_format}"
             ));
         }
-    }?;
+    }
+    .context("Could not open the microphone input stream")?;
 
-    start_capture_stream(&status.state, || stream.play().map_err(anyhow::Error::from))?;
+    start_capture_stream(&status.state, || stream.play().map_err(anyhow::Error::from))
+        .context("Could not start the microphone input stream")?;
     let capture_ready_at = crate::recording_deadline::CaptureReadyAt::now();
     startup_notifier.ready(capture_ready_at);
     tracing::info!(
@@ -761,6 +827,89 @@ mod tests {
         assert_eq!(meter.fresh_level(), None);
         *meter.last_input.lock().unwrap() = Some(std::time::Instant::now());
         assert_eq!(meter.fresh_level(), Some(0.5));
+    }
+
+    #[test]
+    fn wasapi_discontinuity_does_not_stop_capture_but_invalidation_does() {
+        let status = CaptureStatus::new();
+        *status.state.lock().unwrap() = CaptureState::Recording;
+        let volume = Mutex::new(0.5);
+
+        handle_input_stream_error(&status, &volume, cpal::ErrorKind::Xrun.into(), true);
+        assert!(status.error().is_none());
+        assert!(*status.state.lock().unwrap() == CaptureState::Recording);
+        assert_eq!(*volume.lock().unwrap(), 0.5);
+
+        handle_input_stream_error(
+            &status,
+            &volume,
+            cpal::ErrorKind::StreamInvalidated.into(),
+            true,
+        );
+        assert!(status.error().is_some());
+        assert!(*status.state.lock().unwrap() == CaptureState::Idle);
+        assert_eq!(*volume.lock().unwrap(), 0.0);
+    }
+
+    #[test]
+    fn capture_startup_retries_a_transient_busy_device() {
+        let (_stop_tx, stop_rx) = std::sync::mpsc::channel();
+        let mut attempts = 0;
+        retry_capture_startup(
+            &stop_rx,
+            || {
+                attempts += 1;
+                if attempts == 1 {
+                    Err(
+                        anyhow::Error::from(cpal::Error::from(cpal::ErrorKind::DeviceBusy))
+                            .context("Could not open the microphone input stream"),
+                    )
+                } else {
+                    Ok(())
+                }
+            },
+            true,
+        )
+        .unwrap();
+        assert_eq!(attempts, 2);
+    }
+
+    #[test]
+    fn capture_startup_does_not_retry_a_permanently_unavailable_device() {
+        let (_stop_tx, stop_rx) = std::sync::mpsc::channel();
+        let mut attempts = 0;
+        let error = retry_capture_startup(
+            &stop_rx,
+            || {
+                attempts += 1;
+                Err(cpal::Error::from(cpal::ErrorKind::DeviceNotAvailable).into())
+            },
+            true,
+        )
+        .unwrap_err();
+        assert_eq!(attempts, 1);
+        assert_eq!(
+            error.downcast_ref::<cpal::Error>().unwrap().kind(),
+            cpal::ErrorKind::DeviceNotAvailable
+        );
+    }
+
+    #[test]
+    fn cancelling_capture_startup_prevents_busy_device_retry() {
+        let (stop_tx, stop_rx) = std::sync::mpsc::channel();
+        drop(stop_tx);
+        let mut attempts = 0;
+        let error = retry_capture_startup(
+            &stop_rx,
+            || {
+                attempts += 1;
+                Err(cpal::Error::from(cpal::ErrorKind::DeviceBusy).into())
+            },
+            true,
+        )
+        .unwrap_err();
+        assert_eq!(attempts, 1);
+        assert_eq!(error.to_string(), "Audio capture startup cancelled");
     }
 
     #[test]

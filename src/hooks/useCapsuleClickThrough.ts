@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from 'react'
+import { invoke } from '@tauri-apps/api/core'
 import { useAppStore } from '../stores/appStore'
 
 const POLL_MS = 100
@@ -31,10 +32,10 @@ export function useCapsuleClickThrough(rootRef: RefObject<HTMLElement | null>) {
           void win.setCursorIcon('default').catch(() => {})
         }
         const setIgnore = async (ignore: boolean) => {
-          if (ignoring === ignore) return
+          if (cancelled || ignoring === ignore) return
           try {
-            await win.setIgnoreCursorEvents(ignore)
-            if (!cancelled) ignoring = ignore
+            const applied = await invoke<boolean>('set_capsule_click_through', { ignore })
+            if (!cancelled) ignoring = applied ? ignore : null
           } catch {
             if (!cancelled) ignoring = null
           }

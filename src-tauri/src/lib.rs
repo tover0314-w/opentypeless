@@ -2381,6 +2381,7 @@ pub fn run() {
             dismiss_ask_window,
             commands::misc::check_accessibility_permission,
             commands::misc::quit_from_capsule,
+            commands::misc::set_capsule_click_through,
             commands::misc::request_accessibility_permission,
             commands::misc::request_browser_access,
             commands::config::get_config,

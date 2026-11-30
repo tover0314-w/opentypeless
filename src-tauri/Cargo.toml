@@ -1,6 +1,6 @@
 [package]
 name = "opentypeless"
-version = "1.1.92"
+version = "1.1.93"
 description = "AI-powered speech-to-text and text polishing desktop app"
 authors = ["OpenTypeless Contributors"]
 license = "MIT"
@@ -73,6 +73,7 @@ block2 = "0.5"
 objc2 = { version = "0.5", features = ["exception"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.18.2"
 x11rb = { version = "=0.13.2", features = ["xinput"] }
 keyring = { version = "3.6.3", default-features = false, features = ["linux-native-sync-persistent", "crypto-rust"] }
 libloading = "0.8"

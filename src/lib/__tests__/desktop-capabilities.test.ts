@@ -70,14 +70,13 @@ describe('native capsule permissions', () => {
     expect(capabilities.permissions).toContain('core:window:allow-set-focusable')
   })
 
-  it('preserves cursor pass-through and bottom-anchored placement permissions', () => {
-    for (const permission of [
-      'core:window:allow-set-ignore-cursor-events',
-      'core:window:allow-set-size',
-      'core:window:allow-set-position',
-    ]) {
+  it('preserves capsule placement and reserves input-shape changes for the guarded command', () => {
+    for (const permission of ['core:window:allow-set-size', 'core:window:allow-set-position']) {
       expect(capabilities.permissions).toContain(permission)
     }
     expect(capabilities.permissions).toContain('core:window:default')
+    expect(
+      Object.values(capabilityFiles).flatMap((capability) => capability.permissions),
+    ).not.toContain('core:window:allow-set-ignore-cursor-events')
   })
 })

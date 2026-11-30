@@ -18,7 +18,6 @@
     "core:window:allow-set-decorations",
     "core:window:allow-set-resizable",
     "core:window:allow-set-skip-taskbar",
-    "core:window:allow-set-ignore-cursor-events",
     "core:window:allow-set-cursor-icon",
     "core:window:allow-current-monitor",
     "clipboard-manager:default",

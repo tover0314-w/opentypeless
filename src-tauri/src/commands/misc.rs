@@ -14,6 +14,76 @@ use std::sync::Arc;
 use tauri::Manager;
 use tauri_plugin_global_shortcut::GlobalShortcutExt;
 
+#[tauri::command]
+pub async fn set_capsule_click_through<R: tauri::Runtime>(
+    window: tauri::WebviewWindow<R>,
+    ignore: bool,
+) -> Result<bool, String> {
+    if window.label() != "capsule" {
+        return Err("This action is only available from the capsule".to_string());
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        let (send, receive) = tokio::sync::oneshot::channel();
+        let capsule = window.clone();
+        window
+            .run_on_main_thread(move || {
+                let result = capsule
+                    .gtk_window()
+                    .map(|window| apply_gtk_input_shape(&window, ignore))
+                    .map_err(|error| error.to_string());
+                let _ = send.send(result);
+            })
+            .map_err(|error| error.to_string())?;
+        receive.await.map_err(|error| error.to_string())?
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        window
+            .set_ignore_cursor_events(ignore)
+            .map(|()| true)
+            .map_err(|error| error.to_string())
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn apply_gtk_input_shape(window: &impl gtk::prelude::IsA<gtk::Widget>, ignore: bool) -> bool {
+    use gtk::prelude::WidgetExt;
+
+    // GTK has no GDK window until the capsule is realized. Apply the shape in
+    // the same main-thread operation as the check to avoid Tao's queued unwrap.
+    let Some(native_window) = window.window() else {
+        return false;
+    };
+    if ignore {
+        let region =
+            gtk::cairo::Region::create_rectangle(&gtk::cairo::RectangleInt::new(0, 0, 1, 1));
+        native_window.input_shape_combine_region(&region, 0, 0);
+    } else {
+        window.input_shape_combine_region(None);
+    }
+    true
+}
+
+#[cfg(all(test, target_os = "linux"))]
+#[test]
+#[ignore = "requires a GTK display; run under xvfb-run"]
+fn capsule_input_shape_waits_for_realization() {
+    use gtk::prelude::WidgetExt;
+
+    gtk::init().expect("GTK display");
+    let window = gtk::Window::new(gtk::WindowType::Toplevel);
+    assert!(window.window().is_none());
+    assert!(!apply_gtk_input_shape(&window, true));
+    assert!(!apply_gtk_input_shape(&window, false));
+
+    window.show();
+    assert!(window.window().is_some());
+    assert!(apply_gtk_input_shape(&window, true));
+    assert!(apply_gtk_input_shape(&window, false));
+}
+
 fn request_capsule_exit(window_label: &str, busy: bool, exit: impl FnOnce()) -> Result<(), String> {
     if window_label != "capsule" {
         return Err("This exit action is only available from the capsule".to_string());

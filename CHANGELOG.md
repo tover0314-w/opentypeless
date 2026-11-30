@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.93] - 2026-11-30
+
+### Fixed
+- Prevent a Linux startup crash when a hidden capsule receives a mouse click-through request before GTK realizes it.
+- Keep Windows microphone preview and dictation running through recoverable WASAPI buffer discontinuities.
+- Retry microphone startup briefly when Windows reports that the device is busy and log the stage and audio error category if startup fails.
+
 ## [1.1.92] - 2026-11-29
 
 ### Changed

@@ -4,7 +4,7 @@ import { useCapsuleClickThrough } from '../useCapsuleClickThrough'
 import { useAppStore } from '../../stores/appStore'
 
 const native = vi.hoisted(() => ({
-  setIgnoreCursorEvents: vi.fn().mockResolvedValue(undefined),
+  invoke: vi.fn().mockResolvedValue(true),
   setCursorIcon: vi.fn().mockResolvedValue(undefined),
   outerPosition: vi.fn().mockResolvedValue({ x: 0, y: 0 }),
   scaleFactor: vi.fn().mockResolvedValue(1),
@@ -16,9 +16,12 @@ vi.mock('@tauri-apps/api/window', () => ({
   cursorPosition: native.cursorPosition,
 }))
 
+vi.mock('@tauri-apps/api/core', () => ({ invoke: native.invoke }))
+
 beforeEach(() => {
   native.setCursorIcon.mockReset().mockResolvedValue(undefined)
-  native.setIgnoreCursorEvents.mockReset().mockResolvedValue(undefined)
+  native.invoke.mockReset().mockResolvedValue(true)
+  native.cursorPosition.mockReset().mockResolvedValue({ x: 20, y: 20 })
 })
 
 afterEach(() => {
@@ -48,13 +51,13 @@ describe('capsule native cursor feedback', () => {
       await vi.advanceTimersByTimeAsync(100)
     })
     expect(native.setCursorIcon).toHaveBeenCalledWith('hand')
-    expect(native.setIgnoreCursorEvents).toHaveBeenCalledWith(false)
+    expect(native.invoke).toHaveBeenCalledWith('set_capsule_click_through', { ignore: false })
     hit.mockReturnValue(root)
     await act(async () => {
       await vi.advanceTimersByTimeAsync(100)
     })
     expect(native.setCursorIcon).toHaveBeenLastCalledWith('default')
-    expect(native.setIgnoreCursorEvents).toHaveBeenLastCalledWith(true)
+    expect(native.invoke).toHaveBeenLastCalledWith('set_capsule_click_through', { ignore: true })
     hit.mockReturnValue(icon)
     native.setCursorIcon.mockRejectedValueOnce(new Error('temporary cursor failure'))
     await act(async () => {
@@ -66,5 +69,25 @@ describe('capsule native cursor feedback', () => {
     root.remove()
     if (previousHitTest) Object.defineProperty(document, 'elementFromPoint', previousHitTest)
     else Reflect.deleteProperty(document, 'elementFromPoint')
+  })
+
+  it('retries click-through until the native window accepts it', async () => {
+    vi.useFakeTimers()
+    native.cursorPosition.mockResolvedValue({ x: -1, y: -1 })
+    native.invoke.mockResolvedValueOnce(false)
+    const root = document.createElement('div')
+    renderHook(() => useCapsuleClickThrough({ current: root }))
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(native.invoke).toHaveBeenCalledTimes(1)
+    expect(native.invoke).toHaveBeenLastCalledWith('set_capsule_click_through', { ignore: true })
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300)
+    })
+    expect(native.invoke).toHaveBeenCalledTimes(2)
+    expect(native.invoke).toHaveBeenLastCalledWith('set_capsule_click_through', { ignore: true })
   })
 })
