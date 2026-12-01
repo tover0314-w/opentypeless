@@ -5455,12 +5455,9 @@ mod tests {
         let old = state.reserve_startup().unwrap();
         state.abort_starting_or_recording();
         let current = state.reserve_startup().unwrap();
-        let mut constructed = false;
         assert!(!state.commit_startup(old, || {
-            constructed = true;
             panic!("Stale session must not be constructed");
         }));
-        assert!(!constructed);
         assert!(state.owns_startup(current));
         assert!(state.request_stop_after_start());
         let cleanup = state.startup_cleanup(current);
