@@ -50,7 +50,13 @@
   <strong>Dictate anywhere</strong> · <strong>Rewrite selected text</strong> · <strong>Ask one-shot voice questions</strong> · <strong>Bring your own keys or use managed cloud words</strong>
 </p>
 
-## What's New in 1.1.92
+## What's New in 1.1.94
+
+- **Multilingual dictation** uses one localized core polish template, with language- and mode-specific practice examples and a visible translation target.
+- **Microphone preview** refreshes the device list without restarting an unchanged input, and distinguishes normal expiry from capture failure.
+- **Startup and packaging** add a bounded startup retry and explicit Debian runtime dependencies.
+
+### Highlights from 1.1.92
 
 This version refines onboarding and writing preferences. Download availability is listed on [Releases](https://github.com/tover0314-w/opentypeless/releases).
 

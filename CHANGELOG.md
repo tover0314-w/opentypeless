@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.94] - 2026-12-02
+
+### Changed
+- Ordinary dictation uses one core polishing template for the preferred language, with localized examples for all ten interface languages. Explicit translation still uses its selected target.
+- Onboarding examples follow both the selected language and practice mode, and translation practice displays its target language.
+
+### Fixed
+- Refreshing the microphone list preserves an active preview when the input device has not changed.
+- A microphone preview that reaches its two-minute limit reports that it ended instead of showing a permission error.
+- Initial app data loading retries once without reloading the window.
+- Debian packages declare their WebKitGTK and other runtime dependencies.
+
 ## [1.1.93] - 2026-11-30
 
 ### Fixed
