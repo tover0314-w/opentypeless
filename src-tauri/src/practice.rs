@@ -501,6 +501,7 @@ fn polish_request(
     session: &str,
 ) -> crate::llm::PolishRequest {
     crate::llm::PolishRequest {
+        preferred_language: config.ui_language.clone(),
         personal_style_prompt: config.personalization.prompt(),
         language_variants: config.language_variants.clone(),
         raw_text: text.into(),

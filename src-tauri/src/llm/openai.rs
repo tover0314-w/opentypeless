@@ -4,9 +4,7 @@ use reqwest::Client;
 
 use crate::error::AppError;
 
-use super::{
-    prompt, protocol, ChunkCallback, LlmConfig, LlmProvider, PolishRequest, PolishResponse,
-};
+use super::{protocol, ChunkCallback, LlmConfig, LlmProvider, PolishRequest, PolishResponse};
 
 pub struct OpenAiProvider {
     client: Client,
@@ -43,21 +41,7 @@ impl LlmProvider for OpenAiProvider {
             .as_ref()
             .is_some_and(|s| !s.trim().is_empty());
 
-        let mut system_prompt = prompt::build_context_system_prompt(prompt::ContextPromptOptions {
-            context: &req.context,
-            dictionary: &req.dictionary,
-            correction_rules: &req.correction_rules,
-            polish_style: &req.polish_style,
-            personal_style_prompt: &req.personal_style_prompt,
-            mapped_scene_prompt: &req.mapped_scene_prompt,
-            active_scene_prompt: &req.active_scene_prompt,
-            polish_custom_prompt: &req.polish_custom_prompt,
-            translate_enabled: req.translation_enabled(),
-            target_lang: &req.target_lang,
-            has_selected_text,
-            voice_intent: Some(&req.voice_intent),
-        });
-        req.apply_language_variants(&mut system_prompt);
+        let system_prompt = req.system_prompt();
 
         let mut messages = vec![serde_json::json!({ "role": "system", "content": system_prompt })];
         if has_selected_text {
@@ -440,6 +424,7 @@ mod tests {
         settings.personalization.tone = "professional".into();
         settings.personalization.rules = "Preserve API identifiers.".into();
         let request = PolishRequest {
+            preferred_language: "ko".into(),
             language_variants: Default::default(),
             raw_text: "Check the login event, do not refactor.".into(),
             context: crate::app_detector::types::ContextProfile::general_native().summary(),
@@ -480,12 +465,13 @@ mod tests {
             .unwrap();
         let body = server.join().unwrap();
         let system = body["messages"][0]["content"].as_str().unwrap();
-        for expected in ["Keep project names unchanged.", "POLISH STYLE: Clean"] {
-            assert!(
-                system.contains(expected),
-                "Missing effective instruction: {expected}"
-            );
-        }
+        assert!(system.contains("당신은 음성 받아쓰기 편집 도우미입니다."));
+        assert!(system.contains("다듬기 강도: 정리."));
+        assert!(!system.contains("You are a voice-to-text assistant."));
+        assert!(!system.contains("POLISH STYLE: Clean"));
+        assert!(system.contains("내일 회의를 세 시 반으로 바꿔 주세요."));
+        assert!(!system.contains("我觉得这个方案"));
+        assert!(system.contains("Keep project names unchanged."));
         for excluded in [
             "professional, restrained",
             "Preserve API identifiers.",
@@ -1329,6 +1315,7 @@ mod tests {
             ..LlmConfig::default()
         };
         let request = PolishRequest {
+            preferred_language: "en".into(),
             personal_style_prompt: String::new(),
             language_variants: Default::default(),
             raw_text: "Artificial transcription".into(),
@@ -1676,6 +1663,7 @@ mod tests {
             ..Default::default()
         };
         let mut request = PolishRequest {
+            preferred_language: "en".into(),
             personal_style_prompt: String::new(),
             language_variants: Default::default(),
             raw_text: "请明天把会议记录发给我。".into(),

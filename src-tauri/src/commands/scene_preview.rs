@@ -100,6 +100,7 @@ pub async fn preview_scene_text<R: tauri::Runtime>(
         return Err("Configure the language model credential before trying this scene".into());
     }
     let request = crate::llm::PolishRequest {
+        preferred_language: config.ui_language.clone(),
         personal_style_prompt: config.personalization.prompt(),
         language_variants: config.language_variants.clone(),
         raw_text: text,
@@ -189,6 +190,7 @@ mod tests {
             "Native credential vault returned no key"
         );
         let request = crate::llm::PolishRequest {
+            preferred_language: config.ui_language.clone(),
             personal_style_prompt: "Keep a natural direct voice. Preserve constraints.".into(),
             language_variants: config.language_variants.clone(),
             raw_text: "嗯，检查登录事件，不要重构。".into(),

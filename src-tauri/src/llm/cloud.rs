@@ -178,21 +178,7 @@ impl LlmProvider for CloudLlmProvider {
             .as_ref()
             .is_some_and(|s| !s.trim().is_empty());
 
-        let mut system_prompt = prompt::build_context_system_prompt(prompt::ContextPromptOptions {
-            context: &req.context,
-            dictionary: &req.dictionary,
-            correction_rules: &req.correction_rules,
-            polish_style: &req.polish_style,
-            personal_style_prompt: &req.personal_style_prompt,
-            mapped_scene_prompt: &req.mapped_scene_prompt,
-            active_scene_prompt: &req.active_scene_prompt,
-            polish_custom_prompt: &req.polish_custom_prompt,
-            translate_enabled: req.translation_enabled(),
-            target_lang: &req.target_lang,
-            has_selected_text,
-            voice_intent: Some(&req.voice_intent),
-        });
-        req.apply_language_variants(&mut system_prompt);
+        let system_prompt = req.system_prompt();
 
         let mut messages = vec![serde_json::json!({ "role": "system", "content": system_prompt })];
         if has_selected_text {
@@ -411,6 +397,7 @@ mod tests {
     #[tokio::test]
     async fn blank_cloud_tokens_are_rejected_before_model_requests() {
         let request = PolishRequest {
+            preferred_language: "en".into(),
             personal_style_prompt: String::new(),
             language_variants: Default::default(),
             raw_text: "Synthetic dictation".into(),
@@ -822,6 +809,7 @@ mod tests {
                     .unwrap(),
             );
             let request = PolishRequest {
+                preferred_language: "ko".into(),
                 personal_style_prompt: if matches!(scenario, CloudStreamScenario::Completed) {
                     "Synthetic preference: 保留 API 名称。".into()
                 } else {
@@ -1020,6 +1008,9 @@ mod tests {
                             .unwrap();
                     if matches!(scenario, CloudStreamScenario::Completed) {
                         let system_prompt = request["messages"][0]["content"].as_str().unwrap();
+                        assert!(system_prompt.contains("당신은 음성 받아쓰기 편집 도우미입니다."));
+                        assert!(system_prompt.contains("내일 회의를 세 시 반으로 바꿔 주세요."));
+                        assert!(!system_prompt.contains("我觉得这个方案"));
                         for excluded in [
                             "Synthetic preference: 保留 API 名称。",
                             "Synthetic mapped scene: keep short paragraphs.",

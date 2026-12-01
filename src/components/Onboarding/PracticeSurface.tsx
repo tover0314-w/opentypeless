@@ -16,8 +16,7 @@ export function PracticeSurface({
   mode?: PracticeOptions['mode']
   sample?: boolean
 }) {
-  const { t, i18n } = useTranslation()
-  const chinese = i18n.language.startsWith('zh')
+  const { t } = useTranslation()
   const Icon =
     mode === 'translate'
       ? Languages
@@ -55,21 +54,16 @@ export function PracticeSurface({
             aria-label={t('onboarding.test.result')}
             className={`flex-1 whitespace-pre-wrap text-[15px] leading-7 ${text ? 'text-text-primary' : 'text-text-tertiary'}`}
           >
-            {text ||
-              (chinese ? '说完后，文字会出现在这里。' : 'Your text appears here when you finish.')}
+            {text || t('onboarding.desktopPractice.placeholder')}
           </div>
           <div className="mt-8 flex items-center justify-between border-t border-border pt-3 text-[11px] text-text-tertiary">
-            <span>{chinese ? '体验窗口' : 'Practice window'}</span>
+            <span>{t('onboarding.desktopPractice.window')}</span>
             <span>
               {text
                 ? sample
-                  ? chinese
-                    ? '示例结果'
-                    : 'Sample output'
+                  ? t('onboarding.desktopPractice.sample')
                   : t('onboarding.test.result')
-                : chinese
-                  ? '等待输入'
-                  : 'Ready for input'}
+                : t('onboarding.desktopPractice.waiting')}
             </span>
           </div>
         </div>
@@ -81,7 +75,7 @@ export function PracticeSurface({
           transition={{ duration: 0.5 }}
           className="mt-4 text-[14px] text-text-secondary"
         >
-          {sample ? (chinese ? '示例结果' : 'Sample output') : t('onboarding.test.result')}
+          {sample ? t('onboarding.desktopPractice.sample') : t('onboarding.test.result')}
         </motion.p>
       )}
     </div>

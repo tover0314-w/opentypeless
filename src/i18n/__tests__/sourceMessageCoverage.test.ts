@@ -2,6 +2,7 @@ import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import en from '../locales/en.json'
 import { personalizationMessages } from '../personalization'
+import { onboardingPracticeMessages } from '../onboardingPractice'
 
 function literalMessageKeys(text: string, filename: string): string[] {
   const source = ts.createSourceFile(filename, text, ts.ScriptTarget.Latest, true)
@@ -55,7 +56,11 @@ function messageExists(key: string): boolean {
         if (!value || typeof value !== 'object') return undefined
         return (value as Record<string, unknown>)[part]
       },
-      { ...en, personalization: personalizationMessages.en },
+      {
+        ...en,
+        onboarding: { ...en.onboarding, desktopPractice: onboardingPracticeMessages.en },
+        personalization: personalizationMessages.en,
+      },
     )
   return [key, `${key}_one`, `${key}_other`].some(
     (candidate) => typeof read(candidate) === 'string',

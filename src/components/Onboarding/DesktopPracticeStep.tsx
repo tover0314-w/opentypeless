@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAppStore } from '../../stores/appStore'
 import { useVoiceHotkeys } from '../../lib/hotkeyLabels'
+import { TARGET_LANGUAGES } from '../../lib/constants'
 import { Keycaps } from '../shared/Keycaps'
 import { usePracticeSession } from './usePracticeSession'
 import { usePracticeShortcut } from './usePracticeShortcut'
@@ -14,10 +15,14 @@ export function DesktopPracticeStep({
   onCompleted: (complete: boolean) => void
   onSurfaceChange: (surface: React.ReactNode) => void
 }) {
-  const { t, i18n } = useTranslation()
-  const chinese = i18n.language.startsWith('zh')
+  const { t } = useTranslation()
   const [mode, setMode] = useState<'dictate' | 'translate' | 'ask'>('dictate')
-  const practice = usePracticeSession({ mode })
+  const targetLanguage = useAppStore((state) => state.config.translation.active_target)
+  const target = TARGET_LANGUAGES.find((language) => language.value === targetLanguage)
+  const practice = usePracticeSession({
+    mode,
+    targetLanguage: mode === 'translate' ? targetLanguage : undefined,
+  })
   const hotkeys = useVoiceHotkeys()
   const inputMode = useAppStore((state) => state.config.hotkey_mode)
   const phase = practice.snapshot?.phase
@@ -74,21 +79,28 @@ export function DesktopPracticeStep({
   return (
     <div className="flex h-full flex-col justify-center gap-4 pb-10">
       <h1 className="text-[30px] font-semibold leading-[38px]">
-        {chinese ? '说一句，试试看' : 'Try one sentence'}
+        {t('onboarding.desktopPractice.title')}
       </h1>
       <p className="text-[14px] text-text-secondary">
-        {chinese
-          ? '按快捷键开始，说完在悬浮胶囊中点击 ✓。'
-          : 'Use your shortcut to start. Finish with ✓ in the floating capsule.'}
+        {t('onboarding.desktopPractice.instructions')}
       </p>
       <div>
         <Keycaps hotkey={hotkeys[mode] ?? ''} />
       </div>
       <p className="rounded-[10px] bg-fill-thin p-4 text-[16px] leading-7">
-        {chinese
-          ? '明天的会议改到三点，哦不对，是三点半。'
-          : 'Move tomorrow’s meeting to three, actually three thirty.'}
+        {t(
+          mode === 'ask'
+            ? 'onboarding.desktopPractice.askSentence'
+            : mode === 'translate'
+              ? 'onboarding.desktopPractice.translateSentence'
+              : 'onboarding.desktopPractice.sentence',
+        )}
       </p>
+      {mode === 'translate' && (
+        <p className="text-[13px] text-text-secondary">
+          {t('capsule.translationTarget')}: <span>{target?.label ?? targetLanguage}</span>
+        </p>
+      )}
       <div className="flex gap-4 text-[13px]">
         {(['dictate', 'translate', 'ask'] as const)
           .filter((value) => value !== mode)
@@ -113,9 +125,7 @@ export function DesktopPracticeStep({
       )}
       {shortcutStatus === 'error' && (
         <p role="alert" className="text-[13px] text-error">
-          {chinese
-            ? '快捷键尚未注册成功。请返回权限页检查辅助功能与输入监控授权。'
-            : 'Shortcut registration failed. Check Accessibility and Input Monitoring in the permissions step.'}
+          {t('onboarding.desktopPractice.shortcutError')}
         </p>
       )}
     </div>

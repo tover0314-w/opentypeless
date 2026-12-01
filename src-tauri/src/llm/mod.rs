@@ -1,8 +1,8 @@
 pub mod cloud;
 pub mod context_policy;
-pub(crate) mod korean;
 pub mod model_capabilities;
 pub mod openai;
+mod polish_locale;
 pub mod prompt;
 pub mod protocol;
 mod sse;
@@ -39,6 +39,8 @@ impl Default for LlmConfig {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PolishRequest {
     #[serde(default)]
+    pub preferred_language: String,
+    #[serde(default)]
     pub language_variants: std::collections::BTreeMap<String, String>,
     pub raw_text: String,
     pub context: ContextProfileSummary,
@@ -69,6 +71,31 @@ impl PolishRequest {
             self.translation_enabled()
                 .then_some(self.voice_intent.translation_target(&self.target_lang)),
         );
+    }
+
+    pub(super) fn system_prompt(&self) -> String {
+        let mut prompt = prompt::build_preferred_polish_prompt(
+            prompt::ContextPromptOptions {
+                context: &self.context,
+                dictionary: &self.dictionary,
+                correction_rules: &self.correction_rules,
+                polish_style: &self.polish_style,
+                personal_style_prompt: &self.personal_style_prompt,
+                mapped_scene_prompt: &self.mapped_scene_prompt,
+                active_scene_prompt: &self.active_scene_prompt,
+                polish_custom_prompt: &self.polish_custom_prompt,
+                translate_enabled: self.translation_enabled(),
+                target_lang: &self.target_lang,
+                has_selected_text: self
+                    .selected_text
+                    .as_ref()
+                    .is_some_and(|text| !text.trim().is_empty()),
+                voice_intent: Some(&self.voice_intent),
+            },
+            &self.preferred_language,
+        );
+        self.apply_language_variants(&mut prompt);
+        prompt
     }
 }
 
@@ -382,6 +409,7 @@ mod context_prompt_contract_tests {
     #[test]
     fn translation_policy_preserves_normal_dictation_and_limits_language_variants_to_target() {
         let mut request = super::PolishRequest {
+            preferred_language: "en".into(),
             language_variants: std::collections::BTreeMap::from([
                 ("en".into(), "en-GB".into()),
                 ("pt".into(), "pt-BR".into()),
