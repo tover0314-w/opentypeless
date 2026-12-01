@@ -1,5 +1,6 @@
 use super::{AudioCaptureHandle, AudioConfig, CaptureState};
 use std::sync::Mutex;
+use std::time::Duration;
 use tauri::Manager;
 
 #[derive(Default)]
@@ -10,10 +11,23 @@ pub struct MicrophonePreview {
 #[derive(Default)]
 struct PreviewSession {
     generation: u64,
-    capture: Option<AudioCaptureHandle>,
+    capture: PreviewCapture,
+}
+
+#[derive(Default)]
+enum PreviewCapture {
+    #[default]
+    Idle,
+    Active(AudioCaptureHandle),
+    Expired,
 }
 
 impl MicrophonePreview {
+    async fn expire_after_deadline(&self, generation: u64) {
+        tokio::time::sleep(Duration::from_secs(120)).await;
+        self.expire(generation);
+    }
+
     pub fn stop(&self, expected: Option<u64>) {
         let mut session = self
             .session
@@ -23,9 +37,30 @@ impl MicrophonePreview {
             return;
         }
         session.generation += 1;
-        if let Some(mut capture) = session.capture.take() {
+        if let PreviewCapture::Active(mut capture) = std::mem::take(&mut session.capture) {
             capture.stop();
         }
+    }
+
+    fn expire(&self, generation: u64) {
+        let mut session = self
+            .session
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        if generation != session.generation {
+            return;
+        }
+        let PreviewCapture::Active(capture) = &mut session.capture else {
+            return;
+        };
+        let was_recording = capture.state() == CaptureState::Recording;
+        capture.stop();
+        let expired = was_recording && capture.status().error().is_none();
+        session.capture = if expired {
+            PreviewCapture::Expired
+        } else {
+            PreviewCapture::Idle
+        };
     }
 
     pub fn level(&self, generation: u64) -> Result<f32, String> {
@@ -36,14 +71,13 @@ impl MicrophonePreview {
         if generation != session.generation {
             return Err("microphone_preview_stopped".to_string());
         }
-        let capture = session
-            .capture
-            .as_ref()
-            .ok_or_else(|| "microphone_preview_stopped".to_string())?;
-        if capture.state() != CaptureState::Recording {
-            return Err("microphone_preview_stopped".to_string());
+        match &session.capture {
+            PreviewCapture::Active(capture) if capture.state() == CaptureState::Recording => {
+                Ok(capture.get_volume().clamp(0.0, 1.0))
+            }
+            PreviewCapture::Expired => Err("microphone_preview_expired".to_string()),
+            _ => Err("microphone_preview_stopped".to_string()),
         }
-        Ok(capture.get_volume().clamp(0.0, 1.0))
     }
 }
 
@@ -96,7 +130,7 @@ pub async fn start_microphone_preview<R: tauri::Runtime>(
         result = tokio::time::timeout(super::STARTUP_TIMEOUT, capture.wait_until_ready()) => Some(result),
         _ = async {
             loop {
-                tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+                tokio::time::sleep(Duration::from_millis(50)).await;
                 let cancelled = preview.session.lock()
                     .unwrap_or_else(|error| error.into_inner()).generation != generation;
                 if cancelled {
@@ -135,14 +169,14 @@ pub async fn start_microphone_preview<R: tauri::Runtime>(
         capture.stop();
         return Err("microphone_preview_stopped".to_string());
     }
-    session.capture = Some(capture);
+    session.capture = PreviewCapture::Active(capture);
     drop(session);
     let timeout_app = app.clone();
     tauri::async_runtime::spawn(async move {
-        tokio::time::sleep(std::time::Duration::from_secs(120)).await;
         timeout_app
             .state::<MicrophonePreview>()
-            .stop(Some(generation));
+            .expire_after_deadline(generation)
+            .await;
     });
     Ok(generation)
 }
@@ -318,5 +352,48 @@ mod tests {
         preview.stop(None);
         assert!(preview.level(0).is_err());
         assert!(preview.level(1).is_err());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn preview_expires_at_120_seconds_and_releases_capture() {
+        let preview = std::sync::Arc::new(MicrophonePreview::default());
+        let (capture, stop_rx) = AudioCaptureHandle::synthetic_recording();
+        preview.session.lock().unwrap().capture = PreviewCapture::Active(capture);
+        let expiry = tokio::spawn({
+            let preview = preview.clone();
+            async move { preview.expire_after_deadline(0).await }
+        });
+        tokio::task::yield_now().await;
+
+        tokio::time::advance(Duration::from_millis(119_999)).await;
+        assert_eq!(preview.level(0), Ok(0.5));
+        assert_eq!(
+            stop_rx.try_recv(),
+            Err(std::sync::mpsc::TryRecvError::Empty)
+        );
+
+        tokio::time::advance(Duration::from_millis(1)).await;
+        expiry.await.unwrap();
+        assert_eq!(
+            stop_rx.try_recv(),
+            Err(std::sync::mpsc::TryRecvError::Disconnected)
+        );
+        assert_eq!(preview.level(0).unwrap_err(), "microphone_preview_expired");
+    }
+
+    #[test]
+    fn deadline_does_not_relabel_a_stopped_capture_or_expire_a_new_session() {
+        let preview = MicrophonePreview::default();
+        let (mut capture, _) = AudioCaptureHandle::synthetic_recording();
+        capture.stop();
+        preview.session.lock().unwrap().capture = PreviewCapture::Active(capture);
+        preview.expire(0);
+        assert_eq!(preview.level(0).unwrap_err(), "microphone_preview_stopped");
+
+        preview.stop(Some(0));
+        let (capture, _) = AudioCaptureHandle::synthetic_recording();
+        preview.session.lock().unwrap().capture = PreviewCapture::Active(capture);
+        preview.expire(0);
+        assert_eq!(preview.level(1), Ok(0.5));
     }
 }

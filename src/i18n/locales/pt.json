@@ -1441,6 +1441,7 @@
     "hint": "Fale para testar. Se a barra não se mover, tente outro microfone.",
     "busy": "Termine a operação de voz antes de testar o microfone.",
     "previewError": "Não foi possível testar o microfone. Verifique as permissões e atualize.",
+    "previewExpired": "O teste do microfone terminou. Clique em Atualizar para testar novamente.",
     "loading": "Procurando microfones…",
     "empty": "Nenhum microfone detectado.",
     "loadError": "Não foi possível carregar os microfones. Atualize para tentar novamente."

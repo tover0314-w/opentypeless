@@ -1441,6 +1441,7 @@
     "hint": "Parla per provare. Se la barra non si muove, prova un altro microfono.",
     "busy": "Termina l'operazione vocale prima di provare il microfono.",
     "previewError": "Impossibile provare il microfono. Controlla i permessi e aggiorna.",
+    "previewExpired": "La prova del microfono è terminata. Fai clic su Aggiorna per riprovare.",
     "loading": "Ricerca dei microfoni…",
     "empty": "Nessun microfono rilevato.",
     "loadError": "Impossibile caricare i microfoni. Aggiorna per riprovare."

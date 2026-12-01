@@ -1441,6 +1441,7 @@
     "hint": "Sprich zum Testen. Bewegt sich der Balken nicht, versuche ein anderes Mikrofon.",
     "busy": "Beende die aktuelle Sprachoperation vor dem Mikrofontest.",
     "previewError": "Mikrofontest nicht möglich. Prüfe die Berechtigungen und aktualisiere.",
+    "previewExpired": "Die Mikrofonvorschau ist beendet. Klicke auf Aktualisieren, um erneut zu testen.",
     "loading": "Mikrofone werden gesucht…",
     "empty": "Kein Mikrofon erkannt.",
     "loadError": "Mikrofone konnten nicht geladen werden. Bitte aktualisieren."
