@@ -105,7 +105,12 @@
     },
     "linux": {
       "deb": {
-        "depends": ["libwebkit2gtk-4.1-0 (>= 2.42)"]
+        "depends": [
+          "libwebkit2gtk-4.1-0 (>= 2.42)",
+          "libssl3t64 | libssl3",
+          "libasound2t64 | libasound2",
+          "libxdo3"
+        ]
       },
       "appimage": {
         "files": {
