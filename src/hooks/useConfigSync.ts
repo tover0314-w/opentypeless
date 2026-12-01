@@ -8,9 +8,10 @@ import { ConfigCommitCursor } from '../lib/configCommit'
 import { isAppConfigSnapshot } from '../lib/appConfigSnapshot'
 import type { AppConfig } from '../stores/appStore'
 
-export function useConfigSync(): 'loading' | 'ready' | 'error' {
+export function useConfigSync(attempt = 0): 'loading' | 'ready' | 'error' {
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   useEffect(() => {
+    setStatus('loading')
     let active = true
     const readController = new AbortController()
     let readEpoch: string | null = null
@@ -69,6 +70,6 @@ export function useConfigSync(): 'loading' | 'ready' | 'error' {
       readController.abort()
       connection.dispose()
     }
-  }, [])
+  }, [attempt])
   return status
 }

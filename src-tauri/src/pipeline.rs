@@ -3811,8 +3811,13 @@ impl PipelineHandle {
         };
         let provider = llm::create_provider(&config.llm_provider, Some(self.shared_client.clone()));
 
-        let streaming_strategy = provider_plan
-            .allow_streaming
+        let preserve_korean = voice_mode == crate::voice_intent::VoiceMode::Dictate
+            && voice_intent.kind == crate::voice_intent::VoiceIntentKind::DictateInsert
+            && !config.translate_enabled
+            && !selected_text_has_content(selected_text.as_deref())
+            && llm::korean::uses_korean_punctuation(provider_text);
+        // Korean output needs the complete response before it is previewed or typed.
+        let streaming_strategy = (provider_plan.allow_streaming && !preserve_korean)
             .then(|| streaming_insert_strategy_for_runtime(config, selected_text.as_deref()))
             .flatten();
         let mut streaming_worker = streaming_strategy.map(|strategy| {
@@ -3840,10 +3845,12 @@ impl PipelineHandle {
         let app_handle = self.app_handle.clone();
         let chunk_owner = ask_cloud_owner.clone();
         let on_chunk: llm::ChunkCallback = Box::new(move |chunk: &str| {
-            if !ask_draft_cloud_session_is_current(
-                chunk_owner.as_ref(),
-                &app_handle.state::<SessionTokenStore>().snapshot(),
-            ) {
+            if preserve_korean
+                || !ask_draft_cloud_session_is_current(
+                    chunk_owner.as_ref(),
+                    &app_handle.state::<SessionTokenStore>().snapshot(),
+                )
+            {
                 return;
             }
             let _ = app_handle.emit("llm:chunk", chunk);
@@ -3938,12 +3945,17 @@ impl PipelineHandle {
         };
 
         let polish_outcome = match polish_result {
-            Ok(response) => {
+            Ok(mut response) => {
                 let elapsed = llm_start.elapsed();
                 // A cancelled run must not insert, recover, or copy anything after the LLM returns.
                 if operation.is_cancelled() {
                     tracing::info!("Pipeline aborted after LLM polish, skipping output");
                     return PolishTextOutcome::normal(raw_text.to_string(), elapsed);
+                }
+                if preserve_korean {
+                    response.polished_text =
+                        llm::korean::preserve_korean_output(provider_text, &response.polished_text);
+                    let _ = self.app_handle.emit("llm:chunk", &response.polished_text);
                 }
                 if let Some(report) = streaming_report.as_ref() {
                     if report.has_inserted_text() {

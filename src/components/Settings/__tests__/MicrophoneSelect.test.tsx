@@ -4,6 +4,7 @@ import { MicrophoneSelect } from '../MicrophoneSelect'
 import { useAppStore } from '../../../stores/appStore'
 import {
   getMicrophonePreviewLevel,
+  listMicrophones,
   startMicrophonePreview,
   stopMicrophonePreview,
 } from '../../../lib/tauri'
@@ -64,7 +65,64 @@ describe('microphone dialog', () => {
     expect(screen.getByRole('meter')).toHaveAttribute('aria-valuenow', '80')
     expect(stopMicrophonePreview).toHaveBeenCalledWith(41)
     fireEvent.click(screen.getByRole('button', { name: 'microphoneDialog.cancel' }))
-    expect(stopMicrophonePreview).toHaveBeenCalledWith(42)
+    await waitFor(() => expect(stopMicrophonePreview).toHaveBeenCalledWith(42))
+  })
+
+  it('refreshes a selected microphone without reopening its healthy preview', async () => {
+    useAppStore.setState((state) => ({
+      config: { ...state.config, microphone_device: 'USB mic' },
+    }))
+    render(<MicrophoneSelect />)
+    fireEvent.click(screen.getByRole('button', { name: 'settings.microphone' }))
+    await waitFor(() => expect(screen.getByRole('meter')).toHaveAttribute('aria-valuenow', '50'))
+
+    const refresh = screen.getByRole('button', { name: 'settings.micRefresh' })
+    fireEvent.click(refresh)
+    await waitFor(() => expect(refresh).toBeEnabled())
+
+    expect(listMicrophones).toHaveBeenCalledTimes(2)
+    expect(startMicrophonePreview).toHaveBeenCalledExactlyOnceWith('USB mic')
+    expect(stopMicrophonePreview).not.toHaveBeenCalled()
+    expect(screen.getByRole('meter')).toHaveAttribute('aria-valuenow', '50')
+  })
+
+  it('reopens an automatic preview when refresh finds a different system default', async () => {
+    vi.mocked(startMicrophonePreview).mockResolvedValueOnce(41).mockResolvedValueOnce(42)
+    render(<MicrophoneSelect />)
+    fireEvent.click(screen.getByRole('button', { name: 'settings.microphone' }))
+    await waitFor(() => expect(getMicrophonePreviewLevel).toHaveBeenCalledWith(41))
+
+    vi.mocked(listMicrophones).mockResolvedValueOnce([
+      { name: 'Built-in mic', isDefault: false, connection: 'builtIn' },
+      { name: 'USB mic', isDefault: true, connection: 'usb' },
+    ])
+    fireEvent.click(screen.getByRole('button', { name: 'settings.micRefresh' }))
+
+    await waitFor(() => expect(getMicrophonePreviewLevel).toHaveBeenCalledWith(42))
+    expect(stopMicrophonePreview).toHaveBeenCalledWith(41)
+    expect(startMicrophonePreview).toHaveBeenLastCalledWith('')
+  })
+
+  it('waits for an old session to stop before retrying a failed preview', async () => {
+    let finishStop!: () => void
+    vi.mocked(startMicrophonePreview).mockResolvedValueOnce(41).mockResolvedValueOnce(42)
+    vi.mocked(getMicrophonePreviewLevel).mockRejectedValueOnce(new Error('Device disconnected'))
+    vi.mocked(stopMicrophonePreview).mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishStop = resolve
+        }),
+    )
+    render(<MicrophoneSelect />)
+    fireEvent.click(screen.getByRole('button', { name: 'settings.microphone' }))
+    await screen.findByText('microphoneDialog.previewError')
+    fireEvent.click(screen.getByRole('button', { name: 'settings.micRefresh' }))
+    expect(stopMicrophonePreview).toHaveBeenCalledWith(41)
+    expect(startMicrophonePreview).toHaveBeenCalledOnce()
+
+    await act(async () => finishStop())
+    await waitFor(() => expect(getMicrophonePreviewLevel).toHaveBeenCalledWith(42))
+    expect(screen.getByRole('meter')).toHaveAttribute('aria-valuenow', '50')
   })
 
   it('moves the draft and focus with arrow keys without saving the device', async () => {

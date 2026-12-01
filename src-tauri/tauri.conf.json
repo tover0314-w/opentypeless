@@ -104,6 +104,9 @@
       "infoPlist": "./Info.plist"
     },
     "linux": {
+      "deb": {
+        "depends": ["libwebkit2gtk-4.1-0 (>= 2.42)"]
+      },
       "appimage": {
         "files": {
           ".DirIcon": "icons/icon.png"

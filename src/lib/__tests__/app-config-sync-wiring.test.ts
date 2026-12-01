@@ -3,7 +3,7 @@ import appSource from '../../App.tsx?raw'
 import eventsSource from '../../hooks/useTauriEvents.ts?raw'
 
 it('uses the shared configuration handshake in each window without duplicate unversioned reads', () => {
-  expect(appSource.match(/useConfigSync\(\)/g)).toHaveLength(3)
+  expect(appSource.match(/useConfigSync\(/g)).toHaveLength(3)
   expect(appSource).not.toContain('getConfig(')
   expect(appSource).not.toContain("'config:patch'")
   expect(appSource).not.toContain('setSavedConfig')

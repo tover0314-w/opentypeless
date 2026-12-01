@@ -89,6 +89,8 @@ function MicrophoneDialog({ onClose }: { onClose: () => void }) {
   const [previewError, setPreviewError] = useState(false)
   const [level, setLevel] = useState(0)
   const [refresh, setRefresh] = useState(0)
+  const [previewAttempt, setPreviewAttempt] = useState(0)
+  const previewOperations = useRef(Promise.resolve())
   const dialogRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -112,19 +114,25 @@ function MicrophoneDialog({ onClose }: { onClose: () => void }) {
 
   const available = !loading && !loadError && devices.length > 0
   const missing = Boolean(draft) && available && !devices.some((device) => device.name === draft)
+  // Keep the active stream while refreshing the list, unless its input changes.
+  const previewDevice = draft
+    ? (devices.find((device) => device.name === draft)?.name ?? null)
+    : (devices.find((device) => device.isDefault)?.name ?? devices[0]?.name ?? null)
 
   useEffect(() => {
     setLevel(0)
     setPreviewError(false)
-    if (!available || busy || missing) return
+    if (previewDevice === null || busy) return
     let active = true
     let session: number | null = null
     let timer: ReturnType<typeof setTimeout> | undefined
     const stop = () => {
-      if (session !== null) {
-        void stopMicrophonePreview(session).catch(() => {})
-        session = null
-      }
+      const stoppedSession = session
+      if (stoppedSession === null) return
+      session = null
+      previewOperations.current = previewOperations.current
+        .then(() => stopMicrophonePreview(stoppedSession))
+        .catch(() => {})
     }
     const poll = async () => {
       if (!active || session === null) return
@@ -141,10 +149,12 @@ function MicrophoneDialog({ onClose }: { onClose: () => void }) {
         stop()
       }
     }
-    startMicrophonePreview(draft)
-      .then((startedSession) => {
+    previewOperations.current = previewOperations.current
+      .then(async () => {
+        if (!active) return
+        const startedSession = await startMicrophonePreview(draft)
         if (!active) {
-          void stopMicrophonePreview(startedSession).catch(() => {})
+          await stopMicrophonePreview(startedSession)
           return
         }
         session = startedSession
@@ -158,7 +168,7 @@ function MicrophoneDialog({ onClose }: { onClose: () => void }) {
       if (timer) clearTimeout(timer)
       stop()
     }
-  }, [available, busy, draft, missing, refresh])
+  }, [busy, draft, previewAttempt, previewDevice])
 
   useEffect(() => {
     dialogRef.current?.focus()
@@ -313,7 +323,10 @@ function MicrophoneDialog({ onClose }: { onClose: () => void }) {
             type="button"
             aria-label={t('settings.micRefresh')}
             disabled={loading}
-            onClick={() => setRefresh((value) => value + 1)}
+            onClick={() => {
+              setRefresh((value) => value + 1)
+              if (previewError) setPreviewAttempt((value) => value + 1)
+            }}
             className="btn-ghost grid h-9 w-9 place-items-center disabled:opacity-40"
           >
             <RefreshCw size={16} />
