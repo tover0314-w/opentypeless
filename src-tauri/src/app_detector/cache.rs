@@ -392,6 +392,21 @@ impl ContextDetectorHandle {
             return TargetObservation::Unavailable;
         };
         if expected.has_known_mismatch(&current) {
+            tracing::debug!(
+                application_changed = known_change(expected.process_id, current.process_id)
+                    || expected
+                        .native_identity
+                        .as_deref()
+                        .zip(current.native_identity.as_deref())
+                        .is_some_and(|(expected, current)| !expected.eq_ignore_ascii_case(current)),
+                field_changed = known_change(expected.focused_field, current.focused_field),
+                interaction_changed = known_change(
+                    expected.interaction_generation,
+                    current.interaction_generation
+                ),
+                system_epoch_changed = known_change(expected.system_epoch, current.system_epoch),
+                "Output target changed"
+            );
             return TargetObservation::Changed;
         }
         if expected.focused_field.is_some() && current.focused_field.is_none() {
@@ -494,6 +509,12 @@ impl ContextDetectorHandle {
     fn shutdown_for_test(&self) {
         self._runtime.stop();
     }
+}
+
+fn known_change<T: PartialEq>(expected: Option<T>, current: Option<T>) -> bool {
+    expected
+        .zip(current)
+        .is_some_and(|(expected, current)| expected != current)
 }
 
 fn fallback_for_profile(profile: &ContextProfile) -> ContextProfile {

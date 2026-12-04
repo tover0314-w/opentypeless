@@ -640,6 +640,10 @@ export async function resumeHotkey(captureId?: string): Promise<void> {
   return invoke('resume_hotkey', { captureId })
 }
 
+export async function openMacKeyboardSettings(): Promise<void> {
+  return invoke('open_macos_keyboard_settings')
+}
+
 // Ask Anything
 export async function askAnything(question: string): Promise<string> {
   return invoke('ask_anything', { question: question.trim() })

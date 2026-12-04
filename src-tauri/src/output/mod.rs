@@ -236,7 +236,7 @@ pub async fn output_with_guard(
     let windows_sendinput =
         windows_sendinput::WindowsSendInputOutput::new(windows_sendinput_options);
     let clipboard_paste =
-        create_output_with_clipboard_options(OutputMode::Clipboard, app_handle, clipboard_options);
+        clipboard::ClipboardOutput::with_paste_guard(clipboard_options, guards.insert.clone());
     let clipboard_copy = create_output_with_clipboard_options(
         OutputMode::Clipboard,
         app_handle,
@@ -251,7 +251,7 @@ pub async fn output_with_guard(
         strategy,
         &guarded::GuardedOutput::new(Box::new(keyboard), guards.insert.clone()),
         &guarded::GuardedOutput::new(Box::new(windows_sendinput), guards.insert.clone()),
-        &guarded::GuardedOutput::new(clipboard_paste, guards.insert),
+        &guarded::GuardedOutput::new(Box::new(clipboard_paste), guards.insert),
         &guarded::GuardedOutput::new(clipboard_copy, guards.copy),
         clipboard_warning_for_platform(),
     )

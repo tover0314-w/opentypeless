@@ -5,7 +5,12 @@ import i18n from '../../../i18n'
 import { useAppStore } from '../../../stores/appStore'
 
 const mocks = vi.hoisted(() => ({
-  invoke: vi.fn().mockResolvedValue(undefined),
+  invoke: vi.fn<(command: string, args?: { leaseId: string }) => Promise<unknown>>(
+    async (command) =>
+      command === 'get_hotkey_status'
+        ? { roles: ['dictation', 'translate', 'ask'].map((role) => ({ role, state: 'installed' })) }
+        : undefined,
+  ),
   channels: [] as Array<{ onmessage?: (payload: unknown) => void }>,
 }))
 
@@ -39,7 +44,7 @@ describe('shortcut lesson', () => {
     await act(async () => {})
     const registration = mocks.invoke.mock.calls.find(
       ([command]) => command === 'register_practice_shortcut',
-    )![1]
+    )![1]!
     expect(container.querySelector('kbd.text-\\[36px\\]')).toBeNull()
     act(() => mocks.channels[0].onmessage?.({ leaseId: registration.leaseId, pressed: true }))
     expect(onPressedChange).toHaveBeenLastCalledWith(true)
@@ -54,7 +59,7 @@ describe('shortcut lesson', () => {
       await act(async () => {})
       const registration = mocks.invoke.mock.calls.find(
         ([command]) => command === 'register_practice_shortcut',
-      )![1]
+      )![1]!
       act(() => mocks.channels[0].onmessage?.({ leaseId: registration.leaseId, pressed: true }))
       const next = screen.getByRole('button', { name: i18n.t('onboarding.layout.next') })
       expect(next).toBeEnabled()
@@ -83,7 +88,7 @@ describe('shortcut lesson', () => {
     expect(next).toBeDisabled()
     const registration = mocks.invoke.mock.calls.find(
       ([command]) => command === 'register_practice_shortcut',
-    )![1]
+    )![1]!
     const channel = mocks.channels[0]
     act(() => channel.onmessage?.({ leaseId: 'foreign', pressed: true }))
     expect(next).toBeDisabled()

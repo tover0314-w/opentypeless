@@ -225,7 +225,7 @@ impl NativeHotkeyRuntime {
             && inner
                 .monitor
                 .as_ref()
-                .is_some_and(|monitor| monitor.base_pressed().is_ok())
+                .is_some_and(platform::PlatformNativeMonitor::can_reuse)
         {
             if let Some(monitor) = &inner.monitor {
                 monitor.reconfigure_mode(mode, &bindings);
@@ -868,6 +868,7 @@ mod platform {
     struct OpaqueCfRunLoopSource(c_void);
     type CfRunLoopSourceRef = *mut OpaqueCfRunLoopSource;
 
+    const HID_EVENT_TAP: CgEventTapLocation = 0;
     const SESSION_EVENT_TAP: CgEventTapLocation = 1;
     const HEAD_INSERT: CgEventTapPlacement = 0;
     const TAP_OPTION_DEFAULT: CgEventTapOptions = 0;
@@ -976,9 +977,15 @@ mod platform {
 
     pub struct PlatformNativeMonitor {
         handles: Arc<MacShutdownHandles>,
+        accessibility_at_start: bool,
     }
 
     impl PlatformNativeMonitor {
+        pub fn can_reuse(&self) -> bool {
+            self.accessibility_at_start == crate::pipeline::is_accessibility_trusted()
+                && self.base_pressed().is_ok()
+        }
+
         pub fn reconfigure_mode(&self, mode: InputMode, _bindings: &[super::NativeHotkeyBinding]) {
             self.handles
                 .state
@@ -1077,6 +1084,7 @@ mod platform {
                 return Err("macOS native hotkeys currently support Fn only".to_string());
             }
 
+            let accessibility_at_start = crate::pipeline::is_accessibility_trusted();
             let mut handles = MacShutdownHandles::new(Arc::new(bindings));
             handles.dispatch_gate = Arc::clone(&dispatch_gate);
             let handles = Arc::new(handles);
@@ -1099,7 +1107,10 @@ mod platform {
                 })?;
 
             match status_rx.recv_timeout(STARTUP_TIMEOUT) {
-                Ok(Ok(())) => Ok(Self { handles }),
+                Ok(Ok(())) => Ok(Self {
+                    handles,
+                    accessibility_at_start,
+                }),
                 Ok(Err(error)) => {
                     handles.shutdown();
                     Err(error)
@@ -1160,35 +1171,39 @@ mod platform {
         let mask: CgEventMask = (1u64 << FLAGS_CHANGED) | (1u64 << KEY_DOWN) | (1u64 << KEY_UP);
 
         unsafe {
-            let tap = CGEventTapCreate(
-                SESSION_EVENT_TAP,
-                HEAD_INSERT,
-                TAP_OPTION_DEFAULT,
-                mask,
-                event_tap_callback,
-                context as *mut c_void,
-            );
-            if tap.is_null() {
+            // Prefer the hardware stream for physical Fn so a handled press can be
+            // consumed before later session consumers. macOS can decline this tap.
+            let installed = [HID_EVENT_TAP, SESSION_EVENT_TAP]
+                .into_iter()
+                .find_map(|location| {
+                    let tap = CGEventTapCreate(
+                        location,
+                        HEAD_INSERT,
+                        TAP_OPTION_DEFAULT,
+                        mask,
+                        event_tap_callback,
+                        context.cast(),
+                    );
+                    if tap.is_null() {
+                        return None;
+                    }
+                    let source = CFMachPortCreateRunLoopSource(std::ptr::null(), tap, 0);
+                    if source.is_null() {
+                        CGEventTapEnable(tap, false);
+                        CFRelease(tap.cast());
+                        return None;
+                    }
+                    Some((location, tap, source))
+                });
+            let Some((location, tap, source)) = installed else {
                 drop(Box::from_raw(context));
                 let _ = status_tx.send(Err(
                     "Failed to create macOS native hotkey EventTap; Accessibility permission may be denied"
                         .to_string(),
                 ));
                 return;
-            }
+            };
             *handles.tap.lock().unwrap_or_else(|e| e.into_inner()) = Some(tap);
-
-            let source = CFMachPortCreateRunLoopSource(std::ptr::null(), tap, 0);
-            if source.is_null() {
-                CGEventTapEnable(tap, false);
-                *handles.tap.lock().unwrap_or_else(|e| e.into_inner()) = None;
-                CFRelease(tap as *const c_void);
-                drop(Box::from_raw(context));
-                let _ = status_tx.send(Err(
-                    "Failed to create macOS native hotkey EventTap run loop source".to_string(),
-                ));
-                return;
-            }
 
             let runloop = CFRunLoopGetCurrent();
             *handles.runloop.lock().unwrap_or_else(|e| e.into_inner()) = Some(runloop);
@@ -1209,6 +1224,10 @@ mod platform {
             CFRunLoopAddSource(runloop, source, kCFRunLoopCommonModes);
             CFRelease(source as *const c_void);
             CGEventTapEnable(tap, true);
+            tracing::info!(
+                hardware = location == HID_EVENT_TAP,
+                "Installed macOS Fn event tap"
+            );
             handles.base_pressed.store(
                 CGEventSourceFlagsState(1) & FLAG_MASK_SECONDARY_FN != 0,
                 Ordering::SeqCst,
@@ -1360,7 +1379,6 @@ mod platform {
                     accepted
                 },
             );
-            tracing::debug!(pressed, business_accepted, "Native Fn dispatch outcome");
             if let Some(generation) = pending_generation {
                 let state = Arc::clone(&context.state);
                 let bindings = Arc::clone(&context.bindings);
@@ -1395,13 +1413,20 @@ mod platform {
                 .lock()
                 .unwrap_or_else(|error| error.into_inner())
                 .pending_base_press;
-            return context
+            let consumed = context
                 .consumption
                 .lock()
                 .unwrap_or_else(|error| error.into_inner())
                 .key_event_with_acceptance(FN_KEYCODE as u16, pressed, || {
                     business_accepted || (pending && !context.handles.dispatch_gate.is_paused())
                 });
+            tracing::debug!(
+                pressed,
+                business_accepted,
+                consumed,
+                "Native Fn dispatch outcome"
+            );
+            return consumed;
         }
 
         if keycode == LEFT_SHIFT_KEYCODE {

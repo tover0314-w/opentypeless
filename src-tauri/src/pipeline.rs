@@ -2181,6 +2181,40 @@ impl PipelineHandle {
             self.refresh_tray_state();
             return Ok(());
         }
+        #[cfg(target_os = "macos")]
+        {
+            use crate::audio::macos_microphone::{self, Permission};
+            let permission = macos_microphone::permission();
+            if permission != Permission::Granted {
+                // The system prompt can change focus. Finish this permission-only
+                // activation so the next shortcut starts from a fresh input target.
+                let granted = match permission {
+                    Permission::NotDetermined => {
+                        crate::retry_audio::cancellable_retry(
+                            operation.cancel_receiver(),
+                            macos_microphone::request_permission(),
+                        )
+                        .await
+                    }
+                    _ => Some(false),
+                };
+                if let Some(granted) = granted.filter(|_| !operation.is_cancelled()) {
+                    let error = crate::error::UserError {
+                        code: if granted {
+                            "microphone_permission_ready"
+                        } else {
+                            "microphone_permission_required"
+                        }
+                        .into(),
+                        details: None,
+                        retry_count: 0,
+                    };
+                    let _ = self.app_handle.emit("pipeline:error", error);
+                }
+                self.finish_operation(&operation);
+                return Ok(());
+            }
+        }
         let learning_epoch = self
             .app_handle
             .state::<SessionTokenStore>()
@@ -4663,9 +4697,13 @@ impl PipelineHandle {
 
         let configured_strategy =
             output::InsertionStrategy::from_config_value(&config.insertion_strategy);
-        let target_warning =
-            if strategy_uses_automated_input(configured_strategy) {
-                match self.context_detector.observe_output_target_now(target_guard) {
+        let (permitted_strategy, accessibility_warning) =
+            effective_strategy_for_accessibility(configured_strategy, is_accessibility_trusted());
+        let target_warning = if strategy_uses_automated_input(permitted_strategy) {
+            match self
+                .context_detector
+                .observe_output_target_now(target_guard)
+            {
                 app_detector::cache::TargetObservation::Matched => None,
                 app_detector::cache::TargetObservation::Changed => Some(crate::error::UserError {
                     code: "output_target_changed".into(),
@@ -4676,23 +4714,32 @@ impl PipelineHandle {
                     retry_count: 0,
                 }),
                 app_detector::cache::TargetObservation::Unavailable => {
+                    tracing::debug!(
+                        captured_process = target_guard.process_id.is_some(),
+                        captured_field = target_guard.focused_field.is_some(),
+                        "Could not verify the original output target"
+                    );
+                    let details =
+                        if cfg!(target_os = "macos") && target_guard.focused_field.is_none() {
+                            "No focused text field could be verified when recording started."
+                        } else {
+                            "The original input target could not be verified before output."
+                        };
                     Some(crate::error::UserError {
                         code: "output_fallback_clipboard".into(),
-                        details: Some("The target app could not be verified before output.".into()),
+                        details: Some(details.into()),
                         retry_count: 0,
                     })
                 }
             }
-            } else {
-                None
-            };
-        let requested_strategy = if target_warning.is_some() {
+        } else {
+            None
+        };
+        let strategy = if target_warning.is_some() {
             output::InsertionStrategy::ClipboardCopyOnly
         } else {
-            configured_strategy
+            permitted_strategy
         };
-        let (strategy, accessibility_warning) =
-            effective_strategy_for_accessibility(requested_strategy, is_accessibility_trusted());
 
         // Linux: check keyboard availability before attempting
         let effective_strategy = if strategy.needs_keyboard_access() {
@@ -5400,6 +5447,25 @@ mod tests {
             assert!(read < method.find(mutation).unwrap());
         }
         assert!(method.contains(".await?"));
+    }
+
+    #[test]
+    fn first_microphone_prompt_finishes_before_recording_claims_an_output_target() {
+        let method = include_str!("pipeline.rs")
+            .split("    pub(crate) async fn start_with_owned_config(")
+            .nth(1)
+            .unwrap()
+            .split("    pub async fn stop(")
+            .next()
+            .unwrap();
+        let request = method
+            .find("macos_microphone::request_permission()")
+            .unwrap();
+        let target = method.find(".snapshot_for_recording_enabled(").unwrap();
+        let permission_branch = &method[request..target];
+        assert!(permission_branch.contains("microphone_permission_ready"));
+        assert!(permission_branch.contains("self.finish_operation(&operation);"));
+        assert!(permission_branch.contains("return Ok(());"));
     }
 
     #[test]

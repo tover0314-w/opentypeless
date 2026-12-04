@@ -5,6 +5,8 @@ pub(crate) mod device_notice;
 pub mod devices;
 pub(crate) mod initial_silence;
 pub(crate) mod interrupted_tail;
+#[cfg(target_os = "macos")]
+pub(crate) mod macos_microphone;
 pub mod output_mute;
 pub mod preview;
 

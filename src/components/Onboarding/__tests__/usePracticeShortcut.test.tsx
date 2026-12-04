@@ -101,11 +101,13 @@ it('does not revoke the focused replacement lease when a blurred registration re
 })
 
 it('recovers a missing native registration before accepting practice edges', async () => {
-  mocks.invoke.mockImplementation(async (command) =>
-    command === 'get_hotkey_status'
-      ? { roles: [{ role: 'dictation', state: 'failed' }] }
-      : undefined,
-  )
+  let installed = false
+  mocks.invoke.mockImplementation(async (command) => {
+    if (command === 'resume_hotkey') installed = true
+    if (command === 'get_hotkey_status') {
+      return { roles: [{ role: 'dictation', state: installed ? 'installed' : 'failed' }] }
+    }
+  })
   const { result } = renderHook(() => usePracticeShortcut('dictate', vi.fn()))
   await act(async () => {})
   const commands = mocks.invoke.mock.calls.map(([command]) => command)

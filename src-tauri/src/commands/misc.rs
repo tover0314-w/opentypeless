@@ -1116,6 +1116,21 @@ pub fn request_accessibility_permission() -> bool {
 }
 
 #[tauri::command]
+pub fn open_macos_keyboard_settings(window: tauri::Window) -> Result<(), String> {
+    ensure_shortcut_capture_window(window.label())?;
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("/usr/bin/open")
+            .arg("x-apple.systempreferences:com.apple.preference.keyboard")
+            .spawn()
+            .map(|_| ())
+            .map_err(|error| error.to_string())
+    }
+    #[cfg(not(target_os = "macos"))]
+    Err("macOS keyboard settings are unavailable".into())
+}
+
+#[tauri::command]
 pub fn get_platform_capabilities() -> platform::PlatformCapabilities {
     platform::capabilities()
 }
@@ -1583,7 +1598,9 @@ pub async fn resume_hotkey(
             return Err(error);
         }
     };
-    if previously_native || !plan.native.is_empty() {
+    // Only shortcut capture needs to hand back keys it may already own. First-time
+    // installation can use the native listener's own held-key initialization.
+    if lease_generation.is_some() && (previously_native || !plan.native.is_empty()) {
         if let Err(error) = crate::shortcut_release::wait_for_release(
             || {
                 app.try_state::<NativeHotkeyRuntime>()
@@ -1667,6 +1684,7 @@ pub async fn resume_hotkey(
             ) {
                 return Err(HOTKEY_REGISTRATION_SUPERSEDED_ERROR.to_string());
             }
+            let _ = tauri::Emitter::emit(&app, "hotkey:registration-recovered", ());
             Ok(())
         }
         Err(error) => {
@@ -1774,7 +1792,7 @@ mod tests {
             .split("let plan =")
             .nth(1)
             .unwrap()
-            .split("if previously_native")
+            .split("if lease_generation.is_some() && (previously_native")
             .next()
             .unwrap();
         assert!(plan.contains("fail_capture_recovery"));

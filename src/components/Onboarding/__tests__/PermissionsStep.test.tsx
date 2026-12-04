@@ -32,6 +32,7 @@ vi.mock('react-i18next', () => ({
         'onboarding.permissions.status.ready': 'Ready',
         'onboarding.permissions.status.needed': 'Needed',
         'onboarding.permissions.status.later': 'Later',
+        'common.retry': 'Retry',
       })[key] ?? key,
   }),
 }))
@@ -82,7 +83,7 @@ describe('PermissionsStep', () => {
     const requests = vi.mocked(tauri.requestAccessibilityPermission).mock.calls.length
     const registrations = vi.mocked(tauri.resumeHotkey).mock.calls.length
     vi.mocked(checkAccessibilityPermission).mockResolvedValueOnce(true)
-    fireEvent.click(screen.getByRole('button', { name: 'Fix' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
     expect(vi.mocked(tauri.requestAccessibilityPermission).mock.calls.length).toBe(requests)
     expect(vi.mocked(tauri.resumeHotkey).mock.calls.length).toBe(registrations + 1)

@@ -2383,6 +2383,7 @@ pub fn run() {
             commands::misc::quit_from_capsule,
             commands::misc::set_capsule_click_through,
             commands::misc::request_accessibility_permission,
+            commands::misc::open_macos_keyboard_settings,
             commands::misc::request_browser_access,
             commands::config::get_config,
             commands::config::get_config_commit,

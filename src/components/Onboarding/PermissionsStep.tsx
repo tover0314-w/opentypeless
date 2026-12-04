@@ -27,12 +27,14 @@ export function PermissionsStep() {
   const config = useAppStore((s) => s.config)
   const [accessibilityTrusted, setAccessibilityTrusted] = useState<boolean | null>(null)
   const [requestFailed, setRequestFailed] = useState(false)
+  const [shortcutFailed, setShortcutFailed] = useState<boolean | null>(null)
   const [requesting, setRequesting] = useState(false)
   const [microphoneReady, setMicrophoneReady] = useState(false)
   const [microphoneRequesting, setMicrophoneRequesting] = useState(false)
   const [microphoneError, setMicrophoneError] = useState(false)
   const microphoneGeneration = useRef(0)
   const pendingRequest = useRef(false)
+  const shortcutReady = useRef(false)
   const requestGeneration = useRef(0)
   const textOutputNeedsPermission = needsMacAccessibility(config)
 
@@ -42,24 +44,43 @@ export function PermissionsStep() {
       return
     }
     let active = true
+    shortcutReady.current = false
+    setShortcutFailed(null)
     setAccessibilityTrusted(null)
-    checkAccessibilityPermission()
-      .then(async (trusted) => {
-        if (!active) return
-        if (trusted === true) {
-          await resumeHotkey()
-          if (!active) return
+    let checking = false
+    const check = async () => {
+      if (pendingRequest.current || checking) return
+      checking = true
+      try {
+        const trusted = (await checkAccessibilityPermission()) === true
+        if (!active || pendingRequest.current) return
+        setAccessibilityTrusted(trusted)
+        setRequestFailed(false)
+        if (!trusted) shortcutReady.current = false
+        if (trusted && !shortcutReady.current) {
+          const failed = await resumeHotkey().then(
+            () => false,
+            () => true,
+          )
+          if (active && !pendingRequest.current) {
+            shortcutReady.current = !failed
+            setShortcutFailed(failed)
+          }
         }
-        setAccessibilityTrusted(trusted === true)
-      })
-      .catch(() => {
-        if (active) {
+      } catch {
+        if (active && !pendingRequest.current) {
           setAccessibilityTrusted(false)
           setRequestFailed(true)
         }
-      })
+      } finally {
+        checking = false
+      }
+    }
+    void check()
+    window.addEventListener('focus', check)
     return () => {
       active = false
+      window.removeEventListener('focus', check)
     }
   }, [textOutputNeedsPermission])
 
@@ -132,8 +153,17 @@ export function PermissionsStep() {
           : await requestAccessibilityPermission().then(() => waitForAccessibilityPermission())
       if (generation !== requestGeneration.current) return
       if (typeof trusted !== 'boolean') throw new Error('Invalid permission response')
-      if (trusted) await resumeHotkey()
       setAccessibilityTrusted(trusted)
+      if (trusted) {
+        const failed = await resumeHotkey().then(
+          () => false,
+          () => true,
+        )
+        if (generation === requestGeneration.current) {
+          shortcutReady.current = !failed
+          setShortcutFailed(failed)
+        }
+      }
     } catch {
       if (generation === requestGeneration.current) setRequestFailed(true)
     } finally {
@@ -182,6 +212,34 @@ export function PermissionsStep() {
         <p role="alert" className="text-[13px] text-error">
           {t('common.saveFailed')}
         </p>
+      )}
+      {textOutputNeedsPermission && accessibilityTrusted && (
+        <div className="flex items-center gap-2 text-[13px]" aria-live="polite">
+          <span className="text-text-secondary">{t('settings.hotkey')}</span>
+          {shortcutFailed === true ? (
+            <span className="text-error" role="alert">
+              {t('settings.hotkeyRegistrationFailed')}
+            </span>
+          ) : (
+            <span className="text-text-secondary">
+              {t(
+                shortcutFailed === null
+                  ? 'settings.diagnosticStatusChecking'
+                  : 'onboarding.permissions.status.ready',
+              )}
+            </span>
+          )}
+          {shortcutFailed === true && (
+            <button
+              type="button"
+              disabled={requesting}
+              className="shrink-0 text-accent hover:underline disabled:opacity-50"
+              onClick={() => void handleAccessibility()}
+            >
+              {t('common.retry')}
+            </button>
+          )}
+        </div>
       )}
       {microphoneError && (
         <p role="alert" className="text-[13px] text-error">

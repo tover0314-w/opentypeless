@@ -420,6 +420,7 @@
       "output_wayland_clipboard_copy_only": "コピーしました",
       "authentication_required": "クラウドサービスにログインしてください",
       "microphone_permission_required": "マイクのアクセス許可が必要です",
+      "microphone_permission_ready": "マイクが許可されました。音声入力のショートカットをもう一度押して録音を開始してください。",
       "no_network": "インターネットに接続されていません",
       "microphone_unavailable": "利用できるマイクがありません",
       "speech_permission_required": "音声認識のアクセス許可が必要です",

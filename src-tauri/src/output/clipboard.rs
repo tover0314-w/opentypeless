@@ -48,6 +48,7 @@ impl Default for ClipboardOutputOptions {
 
 pub struct ClipboardOutput {
     options: ClipboardOutputOptions,
+    paste_guard: super::guarded::OutputGuard,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -71,7 +72,17 @@ impl ClipboardOutput {
     }
 
     pub fn with_options(options: ClipboardOutputOptions) -> Self {
-        Self { options }
+        Self::with_paste_guard(options, std::sync::Arc::new(|| true))
+    }
+
+    pub(crate) fn with_paste_guard(
+        options: ClipboardOutputOptions,
+        paste_guard: super::guarded::OutputGuard,
+    ) -> Self {
+        Self {
+            options,
+            paste_guard,
+        }
     }
 }
 
@@ -207,20 +218,7 @@ fn restore_clipboard_if_safe(
 
 #[cfg(target_os = "macos")]
 fn simulate_paste(_shortcut: PasteShortcut) -> Result<(), AppError> {
-    let status = std::process::Command::new("osascript")
-        .args([
-            "-e",
-            r#"tell application "System Events" to keystroke "v" using command down"#,
-        ])
-        .status()
-        .map_err(|e| AppError::Output(format!("osascript error: {}", e)))?;
-    if !status.success() {
-        return Err(AppError::Output(format!(
-            "osascript paste failed with exit code: {:?}",
-            status.code()
-        )));
-    }
-    Ok(())
+    super::macos_unicode::paste()
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -278,6 +276,7 @@ impl TextOutput for ClipboardOutput {
     async fn type_text(&self, text: &str) -> Result<InsertResult, AppError> {
         let text = text.to_string();
         let options = self.options;
+        let paste_guard = self.paste_guard.clone();
         tokio::task::spawn_blocking(move || -> Result<InsertResult, AppError> {
             let mut clipboard = arboard::Clipboard::new()
                 .map_err(|e| AppError::Output(format!("Failed to access clipboard: {}", e)))?;
@@ -304,6 +303,14 @@ impl TextOutput for ClipboardOutput {
                 ));
             }
 
+            if clipboard.get_text().ok().as_deref() != Some(text.as_str()) {
+                return Err(AppError::Output(
+                    "The clipboard changed before paste".into(),
+                ));
+            }
+            if !paste_guard() {
+                return Ok(clipboard_insert_result(false, &text));
+            }
             if let Err(error) = simulate_paste(options.paste_shortcut) {
                 tracing::warn!("Clipboard paste failed; leaving output text on clipboard: {error}");
                 return Ok(clipboard_insert_result(false, &text));

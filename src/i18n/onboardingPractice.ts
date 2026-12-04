@@ -155,9 +155,82 @@ const modeSentences: Record<string, { askSentence: string; translateSentence: st
   },
 }
 
+const controlKeys = [
+  'startWithButton',
+  'fnSettingsHint',
+  'openKeyboardSettings',
+  'openKeyboardSettingsFailed',
+] as const
+
+const controls: Record<string, readonly string[]> = {
+  en: [
+    'Start practice',
+    'If Fn opens emoji or triggers another macOS action, set “Press Fn key to” to “Do Nothing” in Keyboard settings.',
+    'Open Keyboard settings',
+    'Open Keyboard from macOS System Settings.',
+  ],
+  zh: [
+    '开始练习',
+    '如果按 Fn 会打开表情面板或触发其他系统功能，请在「键盘」设置中把「按下 Fn 键时」设为「不执行任何操作」。',
+    '打开键盘设置',
+    '请从 macOS「系统设置」打开「键盘」。',
+  ],
+  ja: [
+    '練習を始める',
+    'OpenTypeless で Fn を使うには、macOS のキーボード設定で Fn キーの動作を「何もしない」に設定してください。',
+    'キーボード設定を開く',
+    'macOS の「システム設定」から「キーボード」を開いてください。',
+  ],
+  ko: [
+    '연습 시작',
+    'OpenTypeless에서 Fn을 계속 사용하려면 macOS 키보드 설정에서 Fn 키 동작을 “동작 없음”으로 설정하세요.',
+    '키보드 설정 열기',
+    'macOS 시스템 설정에서 키보드를 여세요.',
+  ],
+  fr: [
+    'Démarrer l’exercice',
+    'Pour conserver Fn dans OpenTypeless, choisissez « Ne rien faire » pour la touche Fn dans les réglages Clavier de macOS.',
+    'Ouvrir les réglages Clavier',
+    'Ouvrez Clavier dans les Réglages Système de macOS.',
+  ],
+  de: [
+    'Übung starten',
+    'Wenn du Fn weiter mit OpenTypeless nutzen möchtest, wähle in den macOS-Tastatureinstellungen für Fn „Nichts tun“.',
+    'Tastatureinstellungen öffnen',
+    'Öffne „Tastatur“ in den macOS-Systemeinstellungen.',
+  ],
+  es: [
+    'Iniciar práctica',
+    'Para seguir usando Fn en OpenTypeless, selecciona «No hacer nada» para Fn en los ajustes de teclado de macOS.',
+    'Abrir ajustes de teclado',
+    'Abre Teclado en Ajustes del Sistema de macOS.',
+  ],
+  pt: [
+    'Iniciar prática',
+    'Para continuar usando Fn no OpenTypeless, selecione “Não Fazer Nada” para Fn nos ajustes de teclado do macOS.',
+    'Abrir ajustes de teclado',
+    'Abra Teclado nos Ajustes do Sistema do macOS.',
+  ],
+  ru: [
+    'Начать упражнение',
+    'Чтобы использовать Fn в OpenTypeless, выберите «Ничего не делать» для клавиши Fn в настройках клавиатуры macOS.',
+    'Открыть настройки клавиатуры',
+    'Откройте раздел «Клавиатура» в Системных настройках macOS.',
+  ],
+  it: [
+    'Inizia la prova',
+    'Per continuare a usare Fn con OpenTypeless, scegli “Non fare nulla” per Fn nelle impostazioni Tastiera di macOS.',
+    'Apri le impostazioni Tastiera',
+    'Apri Tastiera nelle Impostazioni di Sistema di macOS.',
+  ],
+}
+
 export const onboardingPracticeMessages: Record<
   string,
-  Record<(typeof keys)[number] | 'askSentence' | 'translateSentence', string>
+  Record<
+    (typeof keys)[number] | (typeof controlKeys)[number] | 'askSentence' | 'translateSentence',
+    string
+  >
 > = Object.fromEntries(
   Object.entries(values).map(([language, translations]) => [
     language,
@@ -166,6 +239,9 @@ export const onboardingPracticeMessages: Record<
         (typeof keys)[number],
         string
       >),
+      ...(Object.fromEntries(
+        controlKeys.map((key, index) => [key, controls[language][index]]),
+      ) as Record<(typeof controlKeys)[number], string>),
       ...modeSentences[language],
     },
   ]),

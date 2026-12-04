@@ -24,6 +24,7 @@ struct CfRange {
 #[link(name = "ApplicationServices", kind = "framework")]
 extern "C" {
     fn AXUIElementCreateSystemWide() -> AxUiElementRef;
+    fn AXUIElementGetTypeID() -> usize;
     fn AXUIElementCopyAttributeValue(
         element: AxUiElementRef,
         attribute: CfStringRef,
@@ -42,6 +43,7 @@ extern "C" {
 extern "C" {
     fn CFRelease(cf: CfTypeRef);
     fn CFGetTypeID(cf: CfTypeRef) -> usize;
+    fn CFEqual(first: CfTypeRef, second: CfTypeRef) -> u8;
     fn CFStringGetTypeID() -> usize;
     fn CFHash(cf: CfTypeRef) -> usize;
     fn CFStringGetLength(string: CfStringRef) -> isize;
@@ -252,30 +254,104 @@ pub(crate) fn focused_field_identity(expected_pid: u32) -> Option<u64> {
     {
         return None;
     }
-    let focused = copy_attribute(system.as_ptr(), "AXFocusedUIElement")?;
+    if let Some(field) = output_field_from_focus(
+        copy_attribute(system.as_ptr(), "AXFocusedUIElement"),
+        expected_pid,
+    )
+    .ok()?
+    {
+        return Some(field);
+    }
+
+    // A system-wide focus may stop at a window or web container. Only follow focus
+    // explicitly reported by the same app, including its focused window if available.
+    let application = copy_attribute(system.as_ptr(), "AXFocusedApplication")?;
+    check_element_process(&application, expected_pid).ok()?;
+    if let Some(field) = output_field_from_focus(
+        copy_attribute(application.as_ptr(), "AXFocusedUIElement"),
+        expected_pid,
+    )
+    .ok()?
+    {
+        return Some(field);
+    }
+    output_field_from_focus(
+        copy_attribute(application.as_ptr(), "AXFocusedWindow"),
+        expected_pid,
+    )
+    .ok()?
+}
+
+fn check_element_process(element: &Owned, expected_pid: u32) -> Result<(), ()> {
     let mut pid = 0;
-    if unsafe { AXUIElementGetPid(focused.as_ptr(), &mut pid) } != AX_SUCCESS
-        || pid <= 0
-        || pid as u32 != expected_pid
-        || pid as u32 == std::process::id()
-    {
-        return None;
+    unsafe {
+        if CFGetTypeID(element.as_ptr()) != AXUIElementGetTypeID()
+            || AXUIElementGetPid(element.as_ptr(), &mut pid) != AX_SUCCESS
+            || pid <= 0
+            || pid as u32 != expected_pid
+        {
+            return Err(());
+        }
     }
-    if unsafe { AXUIElementSetMessagingTimeout(focused.as_ptr(), AX_MESSAGING_TIMEOUT_SECONDS) }
-        != AX_SUCCESS
-    {
-        return None;
+    Ok(())
+}
+
+fn output_field_from_focus(
+    mut focused: Option<Owned>,
+    expected_pid: u32,
+) -> Result<Option<u64>, ()> {
+    // Bound the number of requests for nested editor containers and cyclic AX trees.
+    for _ in 0..4 {
+        let Some(element) = focused else {
+            return Ok(None);
+        };
+        check_element_process(&element, expected_pid)?;
+        let role = copy_string(element.as_ptr(), "AXRole");
+        let subrole = copy_optional_subrole(element.as_ptr())?;
+        match output_focus_kind(role.as_deref(), subrole.as_deref(), || {
+            is_settable(element.as_ptr(), "AXValue")
+                && is_settable(element.as_ptr(), "AXSelectedTextRange")
+        }) {
+            OutputFocusKind::Field => return Ok(Some(unsafe { CFHash(element.as_ptr()) } as u64)),
+            OutputFocusKind::Container => {
+                focused = copy_attribute(element.as_ptr(), "AXFocusedUIElement")
+                    .filter(|inner| unsafe { CFEqual(element.as_ptr(), inner.as_ptr()) == 0 });
+            }
+            // Do not consult another focus source when macOS reported an unfitting or
+            // protected element; its app/window may still report a previously focused field.
+            OutputFocusKind::Rejected => return Err(()),
+        }
     }
-    let role = copy_string(focused.as_ptr(), "AXRole");
-    let subrole = copy_optional_subrole(focused.as_ptr()).ok()?;
-    if !matches!(
-        role.as_deref(),
-        Some("AXTextField" | "AXTextArea" | "AXComboBox")
-    ) || subrole.as_deref() == Some("AXSecureTextField")
-    {
-        return None;
+    Err(())
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum OutputFocusKind {
+    Field,
+    Container,
+    Rejected,
+}
+
+fn output_focus_kind(
+    role: Option<&str>,
+    subrole: Option<&str>,
+    has_editable_selection: impl FnOnce() -> bool,
+) -> OutputFocusKind {
+    if role == Some("AXSecureTextField") || subrole == Some("AXSecureTextField") {
+        return OutputFocusKind::Rejected;
     }
-    Some(unsafe { CFHash(focused.as_ptr()) } as u64)
+    match role {
+        Some("AXTextField" | "AXTextArea" | "AXComboBox") => OutputFocusKind::Field,
+        Some("AXGroup" | "AXWebArea") => {
+            if has_editable_selection() {
+                OutputFocusKind::Field
+            } else {
+                OutputFocusKind::Container
+            }
+        }
+        Some("AXApplication" | "AXWindow" | "AXScrollArea") => OutputFocusKind::Container,
+        _ => OutputFocusKind::Rejected,
+    }
 }
 
 fn selection_attribute_allows_copy(status: AxError) -> Result<bool, ()> {
@@ -345,19 +421,39 @@ pub(crate) fn selected_text() -> Option<Result<Option<String>, crate::selection:
 #[cfg(test)]
 mod tests {
     #[test]
-    fn output_identity_does_not_require_direct_axvalue_writes() {
-        let source = include_str!("macos.rs");
-        let identity = source
-            .split("pub(crate) fn focused_field_identity(")
-            .nth(1)
-            .unwrap()
-            .split("fn selection_attribute_allows_copy(")
-            .next()
-            .unwrap();
-        assert!(!identity.contains("is_settable("));
-        assert!(!identity.contains("\"AXValue\""));
-        assert!(identity.contains("AXSecureTextField"));
-        assert!(identity.contains("AXRole"));
+    fn output_identity_accepts_text_and_verified_rich_editors_but_never_secure_fields() {
+        use super::{output_focus_kind, OutputFocusKind::*};
+        for role in ["AXTextField", "AXTextArea", "AXComboBox"] {
+            assert_eq!(
+                output_focus_kind(Some(role), None, || {
+                    panic!("standard text elements do not need editable-selection probing")
+                }),
+                Field
+            );
+            assert_eq!(
+                output_focus_kind(Some(role), Some("AXSecureTextField"), || true),
+                Rejected
+            );
+        }
+        for role in ["AXGroup", "AXWebArea"] {
+            assert_eq!(output_focus_kind(Some(role), None, || true), Field);
+            assert_eq!(output_focus_kind(Some(role), None, || false), Container);
+            assert_eq!(
+                output_focus_kind(Some(role), Some("AXSecureTextField"), || true),
+                Rejected
+            );
+        }
+        for role in ["AXWindow", "AXApplication", "AXScrollArea"] {
+            assert_eq!(output_focus_kind(Some(role), None, || true), Container);
+        }
+        for role in [
+            Some("AXButton"),
+            Some("AXSecureTextField"),
+            Some("AXStaticText"),
+            None,
+        ] {
+            assert_eq!(output_focus_kind(role, None, || true), Rejected);
+        }
     }
 
     #[test]

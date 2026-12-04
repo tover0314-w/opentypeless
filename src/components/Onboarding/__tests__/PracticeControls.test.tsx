@@ -9,7 +9,12 @@ const mocks = vi.hoisted(() => ({
   channels: [] as Array<{ onmessage?: (payload: unknown) => void }>,
 }))
 vi.mock('@tauri-apps/api/core', () => ({
-  invoke: mocks.invoke,
+  invoke: (command: string, args?: unknown) =>
+    command === 'get_hotkey_status'
+      ? Promise.resolve({
+          roles: ['dictation', 'translate', 'ask'].map((role) => ({ role, state: 'installed' })),
+        })
+      : mocks.invoke(command, ...(args === undefined ? [] : [args])),
   Channel: class {
     onmessage?: (payload: unknown) => void
     constructor() {

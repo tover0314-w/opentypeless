@@ -123,6 +123,27 @@ pub async fn start_microphone_preview<R: tauri::Runtime>(
             return Err("microphone_preview_device_missing".to_string());
         }
     }
+    #[cfg(target_os = "macos")]
+    {
+        use super::macos_microphone::{self, Permission};
+        let granted = match macos_microphone::permission() {
+            Permission::Granted => true,
+            Permission::Denied => false,
+            Permission::NotDetermined => macos_microphone::request_permission().await,
+        };
+        if !granted {
+            return Err("microphone_permission_required".to_string());
+        }
+        if preview
+            .session
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .generation
+            != generation
+        {
+            return Err("microphone_preview_stopped".to_string());
+        }
+    }
     let (mut capture, mut chunks) = AudioCaptureHandle::start(AudioConfig::for_device(&device))
         .map_err(|error| error.to_string())?;
     tauri::async_runtime::spawn(async move { while chunks.recv().await.is_some() {} });

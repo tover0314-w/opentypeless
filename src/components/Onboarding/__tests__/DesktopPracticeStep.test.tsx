@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   start: vi.fn(),
   stop: vi.fn(),
   cancel: vi.fn(),
+  openMacKeyboardSettings: vi.fn().mockResolvedValue(undefined),
 }))
 
 vi.mock('react-i18next', () => ({
@@ -21,27 +22,46 @@ vi.mock('../usePracticeSession', () => ({
   }),
 }))
 vi.mock('../usePracticeShortcut', () => ({ usePracticeShortcut: () => {} }))
+vi.mock('../../Settings/shared/useAutoSaveConfig', () => ({ enqueueConfigSave: vi.fn() }))
 vi.mock('../../../lib/hotkeyLabels', () => ({
   useVoiceHotkeys: () => ({ dictate: 'Fn', translate: 'Fn+Shift', ask: 'Fn+Space' }),
   hotkeyParts: (hotkey: string) => hotkey.split('+'),
 }))
 vi.mock('../../Capsule/Waveform', () => ({ Waveform: () => <span /> }))
 vi.mock('../PracticeSurface', () => ({ PracticeSurface: () => <span /> }))
+vi.mock('../../../lib/tauri', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../lib/tauri')>()),
+  openMacKeyboardSettings: mocks.openMacKeyboardSettings,
+}))
 
 afterEach(() => {
   cleanup()
   useAppStore.setState(useAppStore.getInitialState())
   vi.clearAllMocks()
+  vi.restoreAllMocks()
 })
 
-it('has no duplicate capsule or standalone volume meter and cancels with Escape', () => {
+it('can start practice without a shortcut and cancels with Escape', () => {
   const { container } = render(
     <DesktopPracticeStep onCompleted={() => {}} onSurfaceChange={() => {}} />,
   )
-  expect(screen.queryByRole('button', { name: 'practice.start' })).toBeNull()
+  fireEvent.click(
+    screen.getByRole('button', { name: 'onboarding.desktopPractice.startWithButton' }),
+  )
+  expect(mocks.start).toHaveBeenCalledOnce()
   expect(container.querySelector('meter')).toBeNull()
   fireEvent.keyDown(window, { key: 'Escape' })
   expect(mocks.cancel).toHaveBeenCalledOnce()
+})
+
+it('offers the macOS Fn system setting before practice', () => {
+  vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel')
+  render(<DesktopPracticeStep onCompleted={() => {}} onSurfaceChange={() => {}} />)
+  expect(screen.getByText('onboarding.desktopPractice.fnSettingsHint')).toBeVisible()
+  fireEvent.click(
+    screen.getByRole('button', { name: 'onboarding.desktopPractice.openKeyboardSettings' }),
+  )
+  expect(mocks.openMacKeyboardSettings).toHaveBeenCalledOnce()
 })
 
 it('switches the exercise to match the selected practice mode', () => {

@@ -420,6 +420,7 @@
       "output_wayland_clipboard_copy_only": "Copied",
       "authentication_required": "Sign in to use cloud services",
       "microphone_permission_required": "Microphone permission required",
+      "microphone_permission_ready": "Microphone is ready. Press your dictation shortcut again to start.",
       "no_network": "No internet connection",
       "microphone_unavailable": "No microphone available",
       "speech_permission_required": "Speech Recognition permission required",

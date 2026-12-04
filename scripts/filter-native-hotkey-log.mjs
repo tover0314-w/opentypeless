@@ -6,7 +6,7 @@ const definitions = [
     'native_fn_state',
     ['pressed', 'was_pressed', 'awaiting_release', 'held_combo_count', 'pending_base_press', 'combo_used'],
   ],
-  ['Native Fn dispatch outcome', 'native_fn_outcome', ['pressed', 'business_accepted']],
+  ['Native Fn dispatch outcome', 'native_fn_outcome', ['pressed', 'business_accepted', 'consumed']],
   ['Native release barrier reconciled', 'native_release_reconciled', []],
   ['Dispatching configured shortcut', 'shortcut_dispatch', ['role']],
   ['Shortcut blocked by registration state', 'shortcut_registration_blocked', ['role']],
@@ -21,6 +21,7 @@ function emitLine(raw) {
   const output = { observedAt: new Date().toISOString(), event }
   for (const field of fields) {
     const values = [...line.matchAll(new RegExp(`\\b${field}=([^\\s]+)`, 'g'))]
+    if (field === 'consumed' && values.length === 0) continue
     if (values.length !== 1) return
     const value = values[0][1]
     if (field === 'role') {

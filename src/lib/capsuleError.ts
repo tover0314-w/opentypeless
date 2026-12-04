@@ -9,6 +9,7 @@ export type PipelineErrorPayload =
 export type CapsuleErrorKey =
   | 'authentication_required'
   | 'microphone_permission_required'
+  | 'microphone_permission_ready'
   | 'microphone_unavailable'
   | 'microphone_interrupted'
   | 'speech_permission_required'
@@ -41,6 +42,7 @@ export type CapsuleErrorKey =
 const structuredCapsuleErrorKeys = new Set<CapsuleErrorKey>([
   'authentication_required',
   'microphone_permission_required',
+  'microphone_permission_ready',
   'microphone_unavailable',
   'microphone_interrupted',
   'speech_permission_required',

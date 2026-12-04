@@ -420,6 +420,7 @@
       "output_wayland_clipboard_copy_only": "Kopiert",
       "authentication_required": "Für Cloud-Dienste bitte anmelden",
       "microphone_permission_required": "Mikrofonberechtigung erforderlich",
+      "microphone_permission_ready": "Das Mikrofon ist bereit. Drücke erneut das Diktatkürzel, um zu starten.",
       "no_network": "Keine Internetverbindung",
       "microphone_unavailable": "Kein Mikrofon verfügbar",
       "speech_permission_required": "Berechtigung zur Spracherkennung erforderlich",

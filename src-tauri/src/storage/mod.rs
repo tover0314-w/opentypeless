@@ -669,20 +669,41 @@ mod copy_only_default_tests {
     use super::*;
 
     #[test]
-    fn fresh_install_uses_minimal_cleanup_and_direct_input_without_migrating_existing_choices() {
+    fn fresh_install_uses_clean_polish_and_direct_input_without_migrating_existing_choices() {
         let fresh = AppConfig::new_install_default();
-        assert_eq!(fresh.polish_style, "minimal");
+        assert_eq!(fresh.polish_style, "clean");
         assert_eq!(fresh.output_mode, "keyboard");
         assert_eq!(fresh.insertion_strategy, "auto");
         assert!(!fresh.personalization.enabled);
+        #[cfg(target_os = "macos")]
+        {
+            assert_eq!(fresh.hotkey, "Fn");
+            assert_eq!(fresh.ask_hotkey, "Fn+Space");
+            assert_eq!(
+                fresh
+                    .hotkeys
+                    .translate
+                    .as_ref()
+                    .and_then(ShortcutBinding::to_hotkey_string)
+                    .as_deref(),
+                Some("Fn+LeftShift")
+            );
+            let plan = crate::hotkey::hotkey_registration_plan_from_config(&fresh.hotkeys).unwrap();
+            assert_eq!(plan.native.len(), 3);
+            let existing =
+                AppConfig::from_stored_value(serde_json::to_value(AppConfig::default()).unwrap())
+                    .unwrap();
+            assert_eq!(existing.hotkey, "Fn");
+            assert_eq!(existing.ask_hotkey, "Fn+Space");
+        }
         let saved = AppConfig::from_stored_value(serde_json::json!({
-            "polish_style": "clean",
+            "polish_style": "minimal",
             "output_mode": "clipboard",
             "insertion_strategy": "clipboardCopyOnly",
             "personalization": { "enabled": true, "detail": "clean", "rules": "Keep names." }
         }))
         .unwrap();
-        assert_eq!(saved.polish_style, "clean");
+        assert_eq!(saved.polish_style, "minimal");
         assert_eq!(saved.insertion_strategy, "clipboardCopyOnly");
         assert_eq!(saved.personalization.rules, "Keep names.");
     }
@@ -708,7 +729,6 @@ impl AppConfig {
         let mut config = Self {
             capsule_auto_hide: true,
             mute_background_audio: true,
-            polish_style: "minimal".into(),
             output_mode: "keyboard".into(),
             insertion_strategy: "auto".into(),
             ..Self::default()

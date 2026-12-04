@@ -5,6 +5,7 @@ use crate::error::AppError;
 use super::event_identity::{CgEventRef, KEYBOARD_OUTPUT_MARKER};
 
 const UNICODE_EVENT_UNITS: usize = 20;
+const COMMAND_FLAG: u64 = 0x0010_0000;
 
 #[link(name = "CoreGraphics", kind = "framework")]
 extern "C" {
@@ -17,6 +18,9 @@ extern "C" {
     fn CGEventGetType(event: CgEventRef) -> u32;
     #[cfg(test)]
     fn CGEventGetIntegerValueField(event: CgEventRef, field: u32) -> i64;
+    #[cfg(test)]
+    fn CGEventGetFlags(event: CgEventRef) -> u64;
+    fn CGPreflightPostEventAccess() -> bool;
     fn CGEventPost(location: u32, event: CgEventRef);
 }
 
@@ -31,7 +35,7 @@ impl OwnedQuartzObject {
     fn new(value: *const c_void) -> Result<Self, AppError> {
         if value.is_null() {
             Err(AppError::Output(
-                "Failed to create macOS Unicode keyboard event".into(),
+                "Failed to create macOS keyboard event".into(),
             ))
         } else {
             Ok(Self(value))
@@ -45,26 +49,33 @@ impl Drop for OwnedQuartzObject {
     }
 }
 
-struct UnicodeEventPair {
+struct KeyboardEventPair {
     down: OwnedQuartzObject,
     up: OwnedQuartzObject,
 }
 
-impl UnicodeEventPair {
-    fn new(source: &OwnedQuartzObject, text: &[u16]) -> Result<Self, AppError> {
+impl KeyboardEventPair {
+    fn new(
+        source: &OwnedQuartzObject,
+        key: u16,
+        flags: u64,
+        text: &[u16],
+    ) -> Result<Self, AppError> {
         let down = OwnedQuartzObject::new(unsafe {
-            CGEventCreateKeyboardEvent(source.0, 0, true).cast()
+            CGEventCreateKeyboardEvent(source.0, key, true).cast()
         })?;
         let up = OwnedQuartzObject::new(unsafe {
-            CGEventCreateKeyboardEvent(source.0, 0, false).cast()
+            CGEventCreateKeyboardEvent(source.0, key, false).cast()
         })?;
         for event in [&down, &up] {
             let event = event.0.cast_mut().cast();
             unsafe {
-                CGEventKeyboardSetUnicodeString(event, text.len(), text.as_ptr());
+                if !text.is_empty() {
+                    CGEventKeyboardSetUnicodeString(event, text.len(), text.as_ptr());
+                }
                 CGEventSetIntegerValueField(event, 42, KEYBOARD_OUTPUT_MARKER);
                 CGEventSetIntegerValueField(event, 41, i64::from(std::process::id()));
-                CGEventSetFlags(event, 0);
+                CGEventSetFlags(event, flags);
             }
         }
         Ok(Self { down, up })
@@ -98,12 +109,26 @@ pub(crate) fn type_text(text: &str) -> Result<(), AppError> {
     let source = OwnedQuartzObject::new(unsafe { CGEventSourceCreate(-1) })?;
     let events = unicode_chunks(text)
         .iter()
-        .map(|chunk| UnicodeEventPair::new(&source, chunk))
+        .map(|chunk| KeyboardEventPair::new(&source, 0, 0, chunk))
         .collect::<Result<Vec<_>, _>>()?;
     for events in events {
         events.dispatch(|event| unsafe { CGEventPost(0, event) });
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
+    Ok(())
+}
+
+pub(crate) fn paste() -> Result<(), AppError> {
+    if !unsafe { CGPreflightPostEventAccess() } {
+        return Err(AppError::Output(
+            "macOS keyboard output permission is unavailable".into(),
+        ));
+    }
+    let key = u16::try_from(enigo::Key::Unicode('v'))
+        .map_err(|_| AppError::Output("Could not resolve the macOS Paste shortcut".into()))?;
+    let source = OwnedQuartzObject::new(unsafe { CGEventSourceCreate(-1) })?;
+    KeyboardEventPair::new(&source, key, COMMAND_FLAG, &[])?
+        .dispatch(|event| unsafe { CGEventPost(0, event) });
     Ok(())
 }
 
@@ -116,7 +141,7 @@ mod tests {
         let source = OwnedQuartzObject::new(unsafe { CGEventSourceCreate(-1) }).unwrap();
         for chunk in unicode_chunks("这是中文 mixed text 😀😀😀😀😀😀😀😀😀😀😀")
         {
-            let events = UnicodeEventPair::new(&source, &chunk).unwrap();
+            let events = KeyboardEventPair::new(&source, 0, 0, &chunk).unwrap();
             let mut types = Vec::new();
             events.dispatch(|event| types.push(unsafe { CGEventGetType(event) }));
             assert_eq!(types, vec![10, 11]);
@@ -128,6 +153,23 @@ mod tests {
                 ));
             });
         }
+    }
+
+    #[test]
+    fn native_paste_creates_owned_command_key_edges() {
+        let source = OwnedQuartzObject::new(unsafe { CGEventSourceCreate(-1) }).unwrap();
+        let events = KeyboardEventPair::new(&source, 9, COMMAND_FLAG, &[]).unwrap();
+        let mut types = Vec::new();
+        events.dispatch(|event| unsafe {
+            types.push(CGEventGetType(event));
+            assert_eq!(CGEventGetFlags(event), COMMAND_FLAG);
+            assert_eq!(CGEventGetIntegerValueField(event, 9), 9);
+            assert!(super::super::event_identity::is_owned_keyboard_output(
+                CGEventGetIntegerValueField(event, 42),
+                CGEventGetIntegerValueField(event, 41),
+            ));
+        });
+        assert_eq!(types, vec![10, 11]);
     }
 
     #[test]
@@ -152,7 +194,7 @@ mod tests {
         let source = OwnedQuartzObject::new(unsafe { CGEventSourceCreate(-1) }).unwrap();
         let pressed = std::cell::Cell::new(false);
         for chunk in unicode_chunks("整理后的文字 mixed text 😀") {
-            let events = UnicodeEventPair::new(&source, &chunk).unwrap();
+            let events = KeyboardEventPair::new(&source, 0, 0, &chunk).unwrap();
             events.dispatch(|event| {
                 pressed.set(unsafe { CGEventGetType(event) } == 10);
             });

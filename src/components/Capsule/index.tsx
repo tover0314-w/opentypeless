@@ -405,6 +405,7 @@ const RETRYABLE_ERRORS = new Set<CapsuleErrorKey>([
   'unknown',
 ])
 const WARNING_ERRORS = new Set<CapsuleErrorKey>([
+  'microphone_permission_ready',
   'output_fallback_clipboard',
   'output_wayland_unsupported',
   'output_wayland_clipboard_copy_only',
@@ -493,6 +494,7 @@ function ErrorAlert() {
   const showSettings =
     errorKey !== null &&
     !recoverable &&
+    errorKey !== 'microphone_permission_ready' &&
     errorKey !== 'stt_empty_result' &&
     errorKey !== 'stt_no_speech_detected'
 

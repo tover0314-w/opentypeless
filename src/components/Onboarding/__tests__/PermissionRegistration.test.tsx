@@ -32,7 +32,7 @@ afterEach(() => {
   vi.resetAllMocks()
 })
 
-it('keeps all three permission rows in one group and waits for native registration before ready', async () => {
+it('shows Accessibility as granted while native shortcut registration is pending', async () => {
   Object.defineProperty(navigator, 'platform', { value: 'MacIntel', configurable: true })
   vi.mocked(checkAccessibilityPermission).mockResolvedValue(true)
   let finish: () => void = () => {}
@@ -47,19 +47,19 @@ it('keeps all three permission rows in one group and waits for native registrati
   expect(rows[0].parentElement).toBe(rows[1].parentElement)
   expect(rows[1].parentElement).toBe(rows[2].parentElement)
   await waitFor(() => expect(resumeHotkey).toHaveBeenCalledOnce())
-  expect(rows[1].textContent).not.toContain('onboarding.permissions.status.ready')
+  expect(rows[1].textContent).toContain('onboarding.permissions.status.ready')
   await act(async () => finish())
   expect(rows[1].textContent).toContain('onboarding.permissions.status.ready')
 })
 
-it('does not report ready after a failed native shortcut registration', async () => {
+it('keeps granted Accessibility visible and offers a separate shortcut retry', async () => {
   vi.mocked(checkAccessibilityPermission).mockResolvedValue(true)
   vi.mocked(resumeHotkey).mockRejectedValue(new Error('Synthetic registration failure'))
   const { container } = render(<PermissionsStep />)
   await screen.findByRole('alert')
-  expect(container.querySelector('[data-permission="textOutput"]')?.textContent).not.toContain(
+  expect(container.querySelector('[data-permission="textOutput"]')?.textContent).toContain(
     'onboarding.permissions.status.ready',
   )
-  expect(screen.getAllByRole('button', { name: 'onboarding.permissions.fix' }).length).toBe(1)
-  fireEvent.click(container.querySelector('[data-permission="textOutput"] button')!)
+  expect(screen.queryByRole('button', { name: 'onboarding.permissions.fix' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'common.retry' }))
 })

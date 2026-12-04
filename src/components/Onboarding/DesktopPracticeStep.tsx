@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useAppStore } from '../../stores/appStore'
+import { useAppStore, type ShortcutBinding } from '../../stores/appStore'
 import { useVoiceHotkeys } from '../../lib/hotkeyLabels'
 import { TARGET_LANGUAGES } from '../../lib/constants'
+import { isMacPlatform } from '../../lib/accessibility'
+import { queueShortcutCaptureSave } from '../../hooks/useHotkeyCapture'
+import { useVoiceShortcuts } from '../../hooks/useVoiceShortcuts'
 import { Keycaps } from '../shared/Keycaps'
+import { MacFnKeyboardSetup } from '../shared/MacFnKeyboardSetup'
+import { ShortcutRecorderBox } from '../Settings/ShortcutKeycapInput'
+import { enqueueConfigSave } from '../Settings/shared/useAutoSaveConfig'
 import { usePracticeSession } from './usePracticeSession'
 import { usePracticeShortcut } from './usePracticeShortcut'
 import { PracticeSurface } from './PracticeSurface'
@@ -17,17 +23,27 @@ export function DesktopPracticeStep({
 }) {
   const { t } = useTranslation()
   const [mode, setMode] = useState<'dictate' | 'translate' | 'ask'>('dictate')
+  const [retry, setRetry] = useState(0)
+  const [editingShortcut, setEditingShortcut] = useState(false)
+  const [switchingShortcut, setSwitchingShortcut] = useState(false)
+  const [shortcutSaveFailed, setShortcutSaveFailed] = useState(false)
   const targetLanguage = useAppStore((state) => state.config.translation.active_target)
   const target = TARGET_LANGUAGES.find((language) => language.value === targetLanguage)
   const practice = usePracticeSession({
     mode,
     targetLanguage: mode === 'translate' ? targetLanguage : undefined,
   })
+  const { cancel } = practice
   const hotkeys = useVoiceHotkeys()
+  const shortcutOptions = useVoiceShortcuts()
+  const shortcutRole = mode === 'dictate' ? 'dictation' : mode
   const inputMode = useAppStore((state) => state.config.hotkey_mode)
   const phase = practice.snapshot?.phase
   const active = practice.starting || phase === 'preparing' || phase === 'recording'
+  const finishing = practice.stopping || phase === 'transcribing' || phase === 'polishing'
   const complete = phase === 'complete'
+  const currentShortcut = hotkeys[mode] ?? ''
+  const showFnHelp = isMacPlatform() && /(^|\+)\s*fn\s*(\+|$)/i.test(currentShortcut)
   const pressed = useRef(false)
   const start = () => {
     onCompleted(false)
@@ -37,20 +53,42 @@ export function DesktopPracticeStep({
     mode,
     (down) => {
       if (down) {
-        if (pressed.current) return
+        if (pressed.current || finishing || switchingShortcut) return
         pressed.current = true
         if (active) void practice.stop()
         else start()
       } else {
+        const held = pressed.current
         pressed.current = false
-        if (inputMode === 'hold') void practice.stop()
+        if (held && inputMode === 'hold') void practice.stop()
       }
     },
     () => {
       pressed.current = false
     },
-    hotkeys[mode],
+    currentShortcut,
+    retry,
+    !switchingShortcut && !editingShortcut,
   )
+  const saveShortcut = (binding: ShortcutBinding) => {
+    const previous = useAppStore.getState().config.hotkeys
+    shortcutOptions.setPrimaryBinding(shortcutRole, binding)
+    const draft = useAppStore.getState().config.hotkeys
+    setSwitchingShortcut(true)
+    setShortcutSaveFailed(false)
+    setEditingShortcut(false)
+    void queueShortcutCaptureSave(enqueueConfigSave)
+      .then((saved) => {
+        if (!saved) throw new Error('Shortcut configuration was not saved')
+      })
+      .catch(() => {
+        if (useAppStore.getState().config.hotkeys === draft) {
+          useAppStore.getState().updateConfig({ hotkeys: previous })
+        }
+        setShortcutSaveFailed(true)
+      })
+      .finally(() => setSwitchingShortcut(false))
+  }
   useEffect(() => {
     useAppStore.getState().setAudioVolume(practice.snapshot?.level ?? 0)
     return () => useAppStore.getState().setAudioVolume(0)
@@ -70,12 +108,12 @@ export function DesktopPracticeStep({
     return () => onSurfaceChange(null)
   }, [mode, complete, practice.snapshot?.result, onSurfaceChange])
   useEffect(() => {
-    const cancel = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') void practice.cancel()
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') void cancel()
     }
-    window.addEventListener('keydown', cancel)
-    return () => window.removeEventListener('keydown', cancel)
-  }, [practice.cancel])
+    window.addEventListener('keydown', onEscape)
+    return () => window.removeEventListener('keydown', onEscape)
+  }, [cancel])
   return (
     <div className="flex h-full flex-col justify-center gap-4 pb-10">
       <h1 className="text-[30px] font-semibold leading-[38px]">
@@ -84,8 +122,17 @@ export function DesktopPracticeStep({
       <p className="text-[14px] text-text-secondary">
         {t('onboarding.desktopPractice.instructions')}
       </p>
-      <div>
-        <Keycaps hotkey={hotkeys[mode] ?? ''} />
+      {showFnHelp && <MacFnKeyboardSetup />}
+      <div className="flex flex-wrap items-center gap-3">
+        <Keycaps hotkey={currentShortcut} />
+        <button
+          type="button"
+          className="rounded-[8px] border border-border-thin px-3 py-1.5 text-[13px] text-text-primary hover:border-accent disabled:opacity-50"
+          disabled={finishing || switchingShortcut || editingShortcut}
+          onClick={() => (active ? void practice.stop() : start())}
+        >
+          {t(active ? 'practice.stop' : 'onboarding.desktopPractice.startWithButton')}
+        </button>
       </div>
       <p className="rounded-[10px] bg-fill-thin p-4 text-[16px] leading-7">
         {t(
@@ -110,6 +157,7 @@ export function DesktopPracticeStep({
               className="text-text-secondary hover:text-accent"
               onClick={() => {
                 void practice.cancel()
+                setEditingShortcut(false)
                 setMode(value)
                 onCompleted(false)
               }}
@@ -124,8 +172,39 @@ export function DesktopPracticeStep({
         </p>
       )}
       {shortcutStatus === 'error' && (
+        <div className="flex flex-wrap items-center gap-2" role="alert">
+          <span className="text-[13px] text-error">{t('settings.hotkeyRegistrationFailed')}</span>
+          <button
+            type="button"
+            className="text-[13px] text-accent hover:underline"
+            onClick={() => setRetry((current) => current + 1)}
+          >
+            {t('common.retry')}
+          </button>
+          <button
+            type="button"
+            disabled={active || finishing || switchingShortcut}
+            className="text-[13px] text-accent hover:underline disabled:opacity-50"
+            onClick={() => setEditingShortcut(true)}
+          >
+            {t('home.editShortcut')}
+          </button>
+        </div>
+      )}
+      {editingShortcut && (
+        <ShortcutRecorderBox
+          binding={shortcutOptions.bindings[shortcutRole][0] ?? null}
+          otherBindings={[
+            ...shortcutOptions.otherBindings(shortcutRole),
+            ...shortcutOptions.bindings[shortcutRole].slice(1),
+          ]}
+          onCancel={() => setEditingShortcut(false)}
+          onSave={saveShortcut}
+        />
+      )}
+      {shortcutSaveFailed && (
         <p role="alert" className="text-[13px] text-error">
-          {t('onboarding.desktopPractice.shortcutError')}
+          {t('common.saveFailed')}
         </p>
       )}
     </div>

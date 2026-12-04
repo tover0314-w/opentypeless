@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.95] - 2026-12-04
+
+### Changed
+- New installations default to the Organize cleanup option with automatic app-specific writing styles.
+- macOS onboarding provides a Keyboard Settings shortcut for Fn conflicts.
+
+### Fixed
+- macOS can register the default Fn shortcut after Accessibility permission is granted during onboarding.
+- macOS handles the first microphone permission prompt before a dictation session captures its target input field.
+- macOS checks focus inside application and window containers and verifies the target again before automatic paste.
+
 ## [1.1.94] - 2026-12-02
 
 ### Changed

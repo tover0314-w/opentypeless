@@ -4,7 +4,7 @@ export function isMacPlatform() {
   return typeof navigator !== 'undefined' && navigator.platform.toUpperCase().includes('MAC')
 }
 
-function usesFnHotkey(config: AppConfig) {
+export function usesFnHotkey(config: AppConfig) {
   const legacyUsesFn = [config.hotkey, config.ask_hotkey].some((hotkey) =>
     hotkey?.split('+').some((part) => part.trim().toLowerCase() === 'fn'),
   )

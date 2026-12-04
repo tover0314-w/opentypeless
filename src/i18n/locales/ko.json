@@ -420,6 +420,7 @@
       "output_wayland_clipboard_copy_only": "복사됨",
       "authentication_required": "클라우드 서비스를 사용하려면 로그인하세요",
       "microphone_permission_required": "마이크 권한이 필요합니다",
+      "microphone_permission_ready": "마이크가 허용되었습니다. 음성 입력 단축키를 다시 눌러 녹음을 시작하세요.",
       "no_network": "인터넷 연결이 없습니다",
       "microphone_unavailable": "사용 가능한 마이크가 없습니다",
       "speech_permission_required": "음성 인식 권한이 필요합니다",

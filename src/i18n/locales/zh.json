@@ -420,6 +420,7 @@
       "output_wayland_clipboard_copy_only": "已复制",
       "authentication_required": "请登录后使用云服务",
       "microphone_permission_required": "需要麦克风权限",
+      "microphone_permission_ready": "麦克风已授权。请再次按听写快捷键开始录音。",
       "no_network": "没有网络连接",
       "microphone_unavailable": "未检测到可用麦克风",
       "speech_permission_required": "需要语音识别权限",

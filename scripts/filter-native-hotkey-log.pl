@@ -7,7 +7,7 @@ $| = 1;
 my @definitions = (
     ['Observed native Fn edge', 'native_fn_edge', ['pressed']],
     ['Native Fn dispatch state', 'native_fn_state', ['pressed', 'was_pressed', 'awaiting_release', 'held_combo_count', 'pending_base_press', 'combo_used']],
-    ['Native Fn dispatch outcome', 'native_fn_outcome', ['pressed', 'business_accepted']],
+    ['Native Fn dispatch outcome', 'native_fn_outcome', ['pressed', 'business_accepted', 'consumed']],
     ['Native release barrier reconciled', 'native_release_reconciled', []],
     ['Dispatching configured shortcut', 'shortcut_dispatch', ['role']],
     ['Shortcut blocked by registration state', 'shortcut_registration_blocked', ['role']],
@@ -27,6 +27,7 @@ sub emit_line {
     );
     for my $field (@{$definition->[2]}) {
         my @values = $line =~ /\b\Q$field\E=([^\s]+)/g;
+        next if $field eq 'consumed' && !@values;
         return unless @values == 1;
         my $value = $values[0];
         if ($field eq 'role') {

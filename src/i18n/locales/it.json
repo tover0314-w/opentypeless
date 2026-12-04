@@ -420,6 +420,7 @@
       "output_wayland_clipboard_copy_only": "Copiato",
       "authentication_required": "Accedi per usare i servizi cloud",
       "microphone_permission_required": "Autorizzazione del microfono richiesta",
+      "microphone_permission_ready": "Il microfono è pronto. Premi di nuovo la scorciatoia di dettatura per iniziare.",
       "no_network": "Nessuna connessione Internet",
       "microphone_unavailable": "Nessun microfono disponibile",
       "speech_permission_required": "Autorizzazione al riconoscimento vocale richiesta",

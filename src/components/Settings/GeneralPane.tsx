@@ -14,6 +14,8 @@ import {
 } from '../../lib/tauri'
 import type { HotkeyStatus } from '../../lib/tauri'
 import { UI_LANGUAGES } from '../../lib/constants'
+import { usesFnHotkey } from '../../lib/accessibility'
+import { MacFnKeyboardSetup } from '../shared/MacFnKeyboardSetup'
 import { Select } from '../shared/Select'
 import { SegmentedControl } from './shared/SegmentedControl'
 import { SettingsNotice, SettingsRow, SettingsSection } from './shared/SettingsRow'
@@ -168,6 +170,7 @@ export function GeneralPane() {
           </SettingsNotice>
         )}
         {hotkeyStatusMessage && <SettingsNotice>{hotkeyStatusMessage}</SettingsNotice>}
+        {isMac && usesFnHotkey(config) && <MacFnKeyboardSetup />}
       </SettingsSection>
 
       <SettingsSection icon={Globe} title={t('generalPane.language')}>

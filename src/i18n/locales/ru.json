@@ -420,6 +420,7 @@
       "output_wayland_clipboard_copy_only": "Скопировано",
       "authentication_required": "Войдите для доступа к облачным сервисам",
       "microphone_permission_required": "Нужно разрешение на доступ к микрофону",
+      "microphone_permission_ready": "Микрофон готов. Снова нажмите сочетание клавиш диктовки, чтобы начать запись.",
       "no_network": "Нет подключения к Интернету",
       "microphone_unavailable": "Нет доступного микрофона",
       "speech_permission_required": "Нужно разрешение на распознавание речи",
