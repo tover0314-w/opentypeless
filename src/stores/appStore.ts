@@ -53,6 +53,7 @@ export type LlmProvider =
   | 'claude'
   | 'ollama'
   | 'openrouter'
+  | 'requesty'
   | 'cloud'
 export type OutputMode = 'keyboard' | 'clipboard'
 export type PasteShortcut = 'ctrlV' | 'ctrlShiftV' | 'shiftInsert'
