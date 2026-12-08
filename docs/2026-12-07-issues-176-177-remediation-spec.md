@@ -314,3 +314,10 @@ cargo test platform
 - Typos 对已有多语言示例产生英文词典误报。沿用本项目多语言示例的检查规则，并仅为 `prompt.rs` / `polish_locale.rs` 补充实际出现的外语词；不改用户文案，不关闭全局拼写检查。
 - Rust 上游“不再维护”警告仍需单独跟踪，不能把 npm 的 0 漏洞结果说成整个依赖树零风险。
 - 完整跨平台 CI、正式签名和 release 最终校验仍以 GitHub Actions 的实际结果为准。
+
+### 2026-12-08 CI 收尾复验
+
+- 第二轮远端 CI 发现依赖升级后第三方许可证清单仍写 `serde_json 1.0.150`。已与锁文件同步为 `1.0.157`，核对新版 crate 的 MIT 原文一致，不改变许可证正文或虚构版权人。
+- 快捷键 IPC 集成测试原先在 `pause_hotkey` 请求发出后立即发送捕获事件，未等待后端确认与组件就绪。改为受控 Promise：先验证启动前事件被忽略，再等待确认和 `data-capture-ready` 后验证正常捕获；业务代码不改，不增加 sleep、重试或跳过测试。
+- 收尾后定向测试 2 个文件、48 项通过；完整前端测试 239 个文件、3790 项通过。生产构建、ESLint（无错误，保留原有警告）、格式检查、全仓 typos、版本校验和 `git diff --check` 全部通过。
+- 第二轮远端 CI 的完整 Windows MSVC Clippy 与 Rust 测试已成功；前端/Rust 安全检查、发布自动化校验成功。Linux 优化回归测试与 macOS runner 仍待完成，此记录不代表完整 CI 或正式发布成功，也不代表 Windows 实机音频和收费 OpenAI API 已验收。

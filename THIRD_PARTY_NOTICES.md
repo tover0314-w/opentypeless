@@ -443,7 +443,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
-## serde_json 1.0.150
+## serde_json 1.0.157
 
 The locked crate declares MIT OR Apache-2.0. The MIT option below is
 reproduced from LICENSE-MIT, which supplies no named copyright holder.

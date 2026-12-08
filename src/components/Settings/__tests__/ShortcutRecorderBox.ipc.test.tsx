@@ -23,9 +23,15 @@ afterEach(async () => {
 describe('shortcut capture through actual hooks and Tauri JS', () => {
   it('captures an already registered combination without invoking its business action', async () => {
     let captureId = ''
+    let finishPause!: () => void
     mockIPC(
       (command, payload) => {
-        if (command === 'pause_hotkey') captureId = (payload as { captureId: string }).captureId
+        if (command === 'pause_hotkey') {
+          captureId = (payload as { captureId: string }).captureId
+          return new Promise<void>((resolve) => {
+            finishPause = resolve
+          })
+        }
         return undefined
       },
       { shouldMockEvents: true },
@@ -40,6 +46,21 @@ describe('shortcut capture through actual hooks and Tauri JS', () => {
       />,
     )
     await waitFor(() => expect(captureId).not.toBe(''))
+    // Seeing the IPC request is not an acknowledgement: startup events must be ignored.
+    await act(async () => {
+      await emit('shortcut-capture:binding', {
+        captureId,
+        shortcut: 'shift+control+KeyD',
+        pressed: false,
+      })
+    })
+    expect(onSave).not.toHaveBeenCalled()
+    await act(async () => finishPause())
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'shortcuts.change: Ctrl Shift D' }),
+      ).toHaveAttribute('data-capture-ready', 'true'),
+    )
     await act(async () => {
       await emit('shortcut-capture:binding', {
         captureId,
