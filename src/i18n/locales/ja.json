@@ -715,7 +715,12 @@
       "terms": "利用規約",
       "sourceCode": "ソースコード",
       "license": "ライセンス"
-    }
+    },
+    "openaiModelRetiring": "OpenAI はこのモデルを 2027年1月14日に廃止予定です。推奨：gpt-6-luna。",
+    "openaiModelRetired": "OpenAI はこのモデルを 2027年1月14日に廃止しました。推奨：gpt-6-luna。",
+    "openaiMigrationCaution": "料金、速度、出力が変わる可能性があります。利用権限をご確認ください。有料テストは実行せず、モデルだけを変更します。",
+    "openaiMigrateModel": "推奨モデルに切り替え",
+    "openaiKeepModel": "操作しなければ現在の設定を維持します。"
   },
   "contextFamilies": {
     "email": "メールアドレス",
@@ -1426,7 +1431,16 @@
     "hideCapsuleDesc": "音声入力中だけフローティングバーを表示します。",
     "tryAskDesc": "ショートカットを使わずになんでも質問を開きます。",
     "autoLearnDictionary": "編集から単語を学習",
-    "autoLearnDictionaryDesc": "入力直後に名前や用語を修正すると、OpenTypeless が辞書に追加します。入力欄の内容はこのデバイス上でのみ読み取られます。"
+    "autoLearnDictionaryDesc": "入力直後に名前や用語を修正すると、OpenTypeless が辞書に追加します。入力欄の内容はこのデバイス上でのみ読み取られます。",
+    "muteWindowsScope": "0.5秒後に既定の再生デバイスをミュートします。途中で切り替えたデバイスは対象外で、元のデバイスのみ復元します。",
+    "muteUnsupported": "この環境では再生のミュートに対応していません。",
+    "muteChecking": "ミュート対応を確認中…",
+    "muteRecovery": "前回の録音でデバイスがミュートのままかもしれません。復元するか現在の状態を維持できます。",
+    "muteRestore": "元のデバイスを復元",
+    "muteKeep": "現在の状態を維持",
+    "muteFailure": "ミュートを変更できません。再生デバイスを確認してください。",
+    "muteRestoreFailed": "復元できません。元のデバイスを再接続して再試行するか、現在の状態を維持してください。",
+    "muteDismiss": "通知を閉じる"
   },
   "translationTargets": {
     "addLanguage": "言語を追加",

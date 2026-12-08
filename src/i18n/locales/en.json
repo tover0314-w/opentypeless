@@ -715,7 +715,12 @@
       "terms": "Terms of service",
       "sourceCode": "Source code",
       "license": "License"
-    }
+    },
+    "openaiModelRetiring": "OpenAI will retire this model on January 14, 2027. Recommended replacement: gpt-6-luna.",
+    "openaiModelRetired": "OpenAI retired this model on January 14, 2027. Recommended replacement: gpt-6-luna.",
+    "openaiMigrationCaution": "Cost, latency and output may change. Check model access on your account. This button only changes the model; it makes no paid test request.",
+    "openaiMigrateModel": "Switch to recommended model",
+    "openaiKeepModel": "You can keep your current model by leaving this notice unchanged."
   },
   "contextFamilies": {
     "email": "Email",
@@ -1426,7 +1431,16 @@
     "hideCapsuleDesc": "Show the floating bar only while you dictate.",
     "tryAskDesc": "Open Ask anything without using the shortcut.",
     "autoLearnDictionary": "Learn words from my edits",
-    "autoLearnDictionaryDesc": "When you correct a dictated name or term right after it is typed, OpenTypeless adds it to your dictionary. The text box is read on this device only."
+    "autoLearnDictionaryDesc": "When you correct a dictated name or term right after it is typed, OpenTypeless adds it to your dictionary. The text box is read on this device only.",
+    "muteWindowsScope": "Mutes the default playback device after 0.5 seconds. If you switch devices during recording, the new device is not muted; only the original device is restored.",
+    "muteUnsupported": "Output muting is not supported on this platform.",
+    "muteChecking": "Checking output mute support…",
+    "muteRecovery": "A previous recording may have left an output device muted. Restore that device or keep its current state.",
+    "muteRestore": "Restore that device",
+    "muteKeep": "Keep current state",
+    "muteFailure": "Could not change output mute. Check the playback device and try again.",
+    "muteRestoreFailed": "Restore failed. Reconnect the original device and retry, or keep its current state.",
+    "muteDismiss": "Close notice"
   },
   "translationTargets": {
     "addLanguage": "Add language",

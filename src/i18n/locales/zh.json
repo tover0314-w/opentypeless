@@ -715,7 +715,12 @@
       "terms": "服务条款",
       "sourceCode": "源代码",
       "license": "许可证"
-    }
+    },
+    "openaiModelRetiring": "OpenAI 将于 2027-01-14 停用这个模型，推荐替代为 gpt-6-luna。",
+    "openaiModelRetired": "OpenAI 已于 2027-01-14 停用这个模型，推荐替代为 gpt-6-luna。",
+    "openaiMigrationCaution": "费用、速度和输出效果可能变化，请确认账户能使用新模型。此按钮只改模型，不会发起收费测试。",
+    "openaiMigrateModel": "切换到推荐模型",
+    "openaiKeepModel": "不切换也可以：不点击按钮，配置就保持不变。"
   },
   "contextFamilies": {
     "email": "邮件",
@@ -1426,7 +1431,16 @@
     "hideCapsuleDesc": "只在口述时显示浮动条。",
     "tryAskDesc": "不用快捷键，直接打开随便问。",
     "autoLearnDictionary": "从我的修改中学习词汇",
-    "autoLearnDictionaryDesc": "听写内容输入后，若您立即修改其中的名称或术语，OpenTypeless 会将其加入词典。输入框内容仅在本机读取。"
+    "autoLearnDictionaryDesc": "听写内容输入后，若您立即修改其中的名称或术语，OpenTypeless 会将其加入词典。输入框内容仅在本机读取。",
+    "muteWindowsScope": "录音超过 0.5 秒后静音默认播放设备。录音中切换设备不会静音新设备，结束时只恢复原设备。",
+    "muteUnsupported": "当前平台不支持播放静音。",
+    "muteChecking": "正在检查播放静音支持…",
+    "muteRecovery": "上次录音可能留下了播放静音。可以恢复当时的设备，或保留当前状态。",
+    "muteRestore": "恢复该设备",
+    "muteKeep": "保留当前状态",
+    "muteFailure": "无法更改播放静音，请检查播放设备后重试。",
+    "muteRestoreFailed": "恢复失败。请重新连接原设备后重试，或选择保留当前状态。",
+    "muteDismiss": "关闭提示"
   },
   "translationTargets": {
     "addLanguage": "添加语言",

@@ -15,6 +15,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, act, cleanup, within } from '@testing-library/react'
 import React from 'react'
 import { useAppStore } from '../../../stores/appStore'
+import { getPlatformCapabilities } from '../../../lib/tauri'
 
 // 每个测试后清理 DOM，防止多次 render 的节点积累导致 getByText 找到多个元素
 afterEach(async () => {
@@ -133,6 +134,7 @@ vi.mock('../../../lib/tauri', () => ({
     globalHotkeyReliable: true,
     keyboardOutputReliable: true,
     clipboardAutoPasteReliable: true,
+    backgroundAudioMuteSupported: true,
   }),
   getHotkeyRegistrationError: vi.fn().mockResolvedValue(null),
   getHotkeyStatus: vi.fn().mockResolvedValue({
@@ -375,6 +377,63 @@ describe('Settings modal keyboard dismissal', () => {
     expect(onClose).not.toHaveBeenCalled()
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Background audio mute platform capability', () => {
+  beforeEach(() => {
+    resetStore()
+    useAppStore.getState().updateConfig({ mute_background_audio: true })
+    seedSavedConfig()
+  })
+
+  it('keeps the saved toggle checked but disabled while support is unknown', () => {
+    vi.mocked(getPlatformCapabilities).mockReturnValueOnce(new Promise(() => {}))
+    renderSettings()
+    expect(screen.getByRole('switch', { name: 'generalPane.muteWhenDictating' })).toBeDisabled()
+    expect(screen.getByRole('switch', { name: 'generalPane.muteWhenDictating' })).toBeChecked()
+    expect(screen.getByText('generalPane.muteChecking')).toBeVisible()
+  })
+
+  it.each(['windows', 'linux'] as const)('does not advertise unsupported mute on %s', (os) => {
+    useAppStore.setState({
+      platformCapabilities: {
+        os,
+        sessionType: 'unknown',
+        globalHotkeyReliable: true,
+        keyboardOutputReliable: true,
+        clipboardAutoPasteReliable: true,
+        backgroundAudioMuteSupported: false,
+      },
+    })
+    renderSettings()
+    const toggle = screen.getByRole('switch', { name: 'generalPane.muteWhenDictating' })
+    expect(toggle).toBeDisabled()
+    fireEvent.click(toggle)
+    expect(useAppStore.getState().config.mute_background_audio).toBe(true)
+    expect(screen.getByText('generalPane.muteUnsupported')).toBeVisible()
+  })
+
+  it.each([
+    ['windows', 'generalPane.muteWindowsScope'],
+    ['macos', 'generalPane.muteWhenDictatingDesc'],
+  ] as const)('enables supported mute and describes its scope on %s', (os, description) => {
+    useAppStore.setState({
+      platformCapabilities: {
+        os,
+        sessionType: 'unknown',
+        globalHotkeyReliable: true,
+        keyboardOutputReliable: true,
+        clipboardAutoPasteReliable: true,
+        backgroundAudioMuteSupported: true,
+      },
+    })
+    renderSettings()
+    const toggle = screen.getByRole('switch', { name: 'generalPane.muteWhenDictating' })
+    expect(toggle).toBeEnabled()
+    expect(screen.getByText(description)).toBeVisible()
+    fireEvent.click(toggle)
+    expect(useAppStore.getState().config.mute_background_audio).toBe(false)
   })
 })
 

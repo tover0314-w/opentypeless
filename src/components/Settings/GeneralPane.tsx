@@ -211,20 +211,27 @@ export function GeneralPane() {
             />
           </div>
         </SettingsRow>
-        {platformCapabilities?.os !== 'linux' && (
-          <SettingsRow
-            title={t('generalPane.muteWhenDictating')}
-            description={t('generalPane.muteWhenDictatingDesc')}
-          >
-            <div className="flex justify-end">
-              <Toggle
-                ariaLabel={t('generalPane.muteWhenDictating')}
-                checked={config.mute_background_audio}
-                onChange={(checked) => updateConfig({ mute_background_audio: checked })}
-              />
-            </div>
-          </SettingsRow>
-        )}
+        <SettingsRow
+          title={t('generalPane.muteWhenDictating')}
+          description={t(
+            !platformCapabilities
+              ? 'generalPane.muteChecking'
+              : !platformCapabilities.backgroundAudioMuteSupported
+                ? 'generalPane.muteUnsupported'
+                : platformCapabilities.os === 'windows'
+                  ? 'generalPane.muteWindowsScope'
+                  : 'generalPane.muteWhenDictatingDesc',
+          )}
+        >
+          <div className="flex justify-end">
+            <Toggle
+              ariaLabel={t('generalPane.muteWhenDictating')}
+              checked={config.mute_background_audio}
+              disabled={platformCapabilities?.backgroundAudioMuteSupported !== true}
+              onChange={(checked) => updateConfig({ mute_background_audio: checked })}
+            />
+          </div>
+        </SettingsRow>
       </SettingsSection>
 
       <SettingsSection icon={Monitor} title={t('generalPane.general')}>

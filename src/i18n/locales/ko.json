@@ -715,7 +715,12 @@
       "terms": "서비스 약관",
       "sourceCode": "소스 코드",
       "license": "라이선스"
-    }
+    },
+    "openaiModelRetiring": "OpenAI는 2027년 1월 14일 이 모델을 종료합니다. 권장 모델: gpt-6-luna.",
+    "openaiModelRetired": "OpenAI는 2027년 1월 14일 이 모델을 종료했습니다. 권장 모델: gpt-6-luna.",
+    "openaiMigrationCaution": "비용, 속도, 출력이 달라질 수 있습니다. 계정의 사용 권한을 확인하세요. 모델만 변경하며 유료 테스트는 실행하지 않습니다.",
+    "openaiMigrateModel": "권장 모델로 전환",
+    "openaiKeepModel": "버튼을 누르지 않으면 현재 설정을 유지합니다."
   },
   "contextFamilies": {
     "email": "이메일",
@@ -1426,7 +1431,16 @@
     "hideCapsuleDesc": "받아쓰기 중에만 플로팅 막대를 표시합니다.",
     "tryAskDesc": "단축키 없이 무엇이든 물어보기를 엽니다.",
     "autoLearnDictionary": "편집에서 단어 학습",
-    "autoLearnDictionaryDesc": "받아쓴 이름이나 용어를 입력 직후 수정하면 OpenTypeless가 사전에 추가합니다. 입력란 내용은 이 기기에서만 읽습니다."
+    "autoLearnDictionaryDesc": "받아쓴 이름이나 용어를 입력 직후 수정하면 OpenTypeless가 사전에 추가합니다. 입력란 내용은 이 기기에서만 읽습니다.",
+    "muteWindowsScope": "0.5초 후 기본 재생 장치를 음소거합니다. 녹음 중 새 장치로 바꾸면 새 장치는 음소거하지 않고 원래 장치만 복원합니다.",
+    "muteUnsupported": "이 플랫폼은 재생 음소거를 지원하지 않습니다.",
+    "muteChecking": "음소거 지원 확인 중…",
+    "muteRecovery": "이전 녹음으로 장치가 음소거된 상태일 수 있습니다. 복원하거나 현재 상태를 유지하세요.",
+    "muteRestore": "원래 장치 복원",
+    "muteKeep": "현재 상태 유지",
+    "muteFailure": "음소거를 변경할 수 없습니다. 재생 장치를 확인하세요.",
+    "muteRestoreFailed": "복원 실패. 원래 장치를 다시 연결해 재시도하거나 현재 상태를 유지하세요.",
+    "muteDismiss": "알림 닫기"
   },
   "translationTargets": {
     "addLanguage": "언어 추가",

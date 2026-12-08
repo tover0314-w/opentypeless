@@ -103,6 +103,7 @@ export interface HotkeyConfig {
 }
 
 export interface PlatformCapabilities {
+  backgroundAudioMuteSupported: boolean
   os: 'macos' | 'windows' | 'linux' | 'unknown'
   sessionType: 'wayland' | 'x11' | 'unknown'
   globalHotkeyReliable: boolean

@@ -2087,7 +2087,7 @@ pub fn run() {
             ))));
             hotkey::install_recording_command_queue(&app_handle);
             app.manage(audio::output_mute::BackgroundMute::default());
-            audio::output_mute::restore_after_unclean_exit(&app_handle);
+            audio::output_mute::initialize(&app_handle, initial_config.mute_background_audio);
             app.manage(AskHotkeyCache(Arc::new(Mutex::new(
                 initial_config.ask_hotkey.clone(),
             ))));
@@ -2457,6 +2457,8 @@ pub fn run() {
             commands::misc::set_tray_update_status,
             commands::misc::is_development_build,
             commands::misc::get_platform_capabilities,
+            commands::misc::get_background_mute_status,
+            commands::misc::resolve_background_mute_recovery,
             commands::misc::get_hotkey_registration_error,
             commands::misc::get_hotkey_status,
             commands::misc::get_system_diagnostics,

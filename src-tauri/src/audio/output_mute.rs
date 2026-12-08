@@ -1,3 +1,4 @@
+#![cfg_attr(target_os = "windows", allow(dead_code))]
 //! Mutes system output while the user dictates, so
 //! music or video playback doesn't bleed into the microphone. Only state we changed is
 //! restored, and a marker file lets the next launch undo a mute left behind by a crash.
@@ -15,6 +16,8 @@ pub struct BackgroundMute {
     muted_by_us: AtomicBool,
     session: AtomicU64,
     recording: AtomicBool,
+    disabled: AtomicBool,
+    revoked: AtomicBool,
     command_lock: Mutex<()>,
 }
 
@@ -40,13 +43,25 @@ impl BackgroundMute {
             .unwrap_or_else(|error| error.into_inner());
         self.recording.store(recording, Ordering::SeqCst);
         let session = self.session.fetch_add(1, Ordering::SeqCst) + 1;
-        if recording {
+        self.revoked
+            .store(self.disabled.load(Ordering::SeqCst), Ordering::SeqCst);
+        if recording && !self.revoked.load(Ordering::SeqCst) {
             return MuteAction::MuteAfterDelay(session);
         }
         if self.muted_by_us.load(Ordering::SeqCst) {
             MuteAction::Unmute
         } else {
             MuteAction::Nothing
+        }
+    }
+
+    /// Revokes a pending/active mute immediately when the user disables the setting.
+    fn enabled_changed(&self, enabled: bool) {
+        let _guard = self.command_lock.lock().unwrap_or_else(|e| e.into_inner());
+        self.disabled.store(!enabled, Ordering::SeqCst);
+        if !enabled {
+            self.revoked.store(true, Ordering::SeqCst);
+            self.session.fetch_add(1, Ordering::SeqCst);
         }
     }
 
@@ -67,7 +82,9 @@ impl BackgroundMute {
             .command_lock
             .lock()
             .unwrap_or_else(|error| error.into_inner());
-        if self.recording.load(Ordering::SeqCst) || !self.muted_by_us.load(Ordering::SeqCst) {
+        if (self.recording.load(Ordering::SeqCst) && !self.revoked.load(Ordering::SeqCst))
+            || !self.muted_by_us.load(Ordering::SeqCst)
+        {
             return false;
         }
         if !restore() {
@@ -88,6 +105,7 @@ impl BackgroundMute {
             .lock()
             .unwrap_or_else(|error| error.into_inner());
         if !self.recording.load(Ordering::SeqCst)
+            || self.revoked.load(Ordering::SeqCst)
             || self.session.load(Ordering::SeqCst) != session
             || !self.claim_mute(session, already_muted())
         {
@@ -100,7 +118,7 @@ impl BackgroundMute {
 }
 
 pub fn is_supported() -> bool {
-    cfg!(target_os = "macos")
+    cfg!(any(target_os = "macos", target_os = "windows"))
 }
 
 #[cfg(target_os = "macos")]
@@ -208,7 +226,65 @@ fn remove_restore_marker(path: &std::path::Path) -> bool {
     }
 }
 
+/// Initialize the platform worker and cached saved toggle before recording is possible.
+pub fn initialize(app: &tauri::AppHandle, enabled: bool) {
+    #[cfg(target_os = "windows")]
+    {
+        super::output_mute_windows::initialize(app, enabled);
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        app.state::<BackgroundMute>()
+            .disabled
+            .store(!enabled, Ordering::SeqCst);
+        if is_supported() {
+            restore_after_unclean_exit(app);
+        }
+    }
+}
+
+/// Called only after configuration persistence succeeds. Enabling affects the next session.
+pub fn on_enabled_changed(app: &tauri::AppHandle, enabled: bool) {
+    #[cfg(target_os = "windows")]
+    {
+        super::output_mute_windows::enabled_changed(app, enabled);
+    }
+    #[cfg(not(target_os = "windows"))]
+    if let Some(state) = app.try_state::<BackgroundMute>() {
+        state.enabled_changed(enabled);
+        if !enabled && is_supported() {
+            let app = app.clone();
+            tauri::async_runtime::spawn_blocking(move || {
+                app.state::<BackgroundMute>()
+                    .restore_with(|| unmute_now(&app));
+            });
+        }
+    }
+}
+
+pub fn status(_app: &tauri::AppHandle) -> Result<super::output_mute_state::MuteStatus, String> {
+    #[cfg(target_os = "windows")]
+    {
+        super::output_mute_windows::status(_app)
+    }
+    #[cfg(not(target_os = "windows"))]
+    Ok(super::output_mute_state::MuteStatus::default())
+}
+
+pub fn resolve_recovery(
+    _app: &tauri::AppHandle,
+    _restore: bool,
+) -> Result<super::output_mute_state::MuteStatus, String> {
+    #[cfg(target_os = "windows")]
+    {
+        super::output_mute_windows::resolve(_app, _restore)
+    }
+    #[cfg(not(target_os = "windows"))]
+    Err("Background mute recovery is unavailable on this platform".into())
+}
+
 /// Undo a mute left behind if the app quit or crashed mid-recording.
+#[cfg(not(target_os = "windows"))]
 pub fn restore_after_unclean_exit(app: &tauri::AppHandle) {
     if marker_path(app).is_some_and(|path| path.exists()) {
         tracing::info!("Restoring system audio muted by a previous session");
@@ -218,62 +294,65 @@ pub fn restore_after_unclean_exit(app: &tauri::AppHandle) {
 
 /// Called whenever the dictation or Ask pipeline changes state.
 pub fn on_recording_changed(app: &tauri::AppHandle, recording: bool) {
-    if !is_supported() {
-        return;
+    #[cfg(target_os = "windows")]
+    {
+        super::output_mute_windows::recording_changed(app, recording);
     }
-    let Some(state) = app.try_state::<BackgroundMute>() else {
-        return;
-    };
-    match state.on_recording_changed(recording) {
-        MuteAction::Nothing => {}
-        MuteAction::Unmute => {
-            let app = app.clone();
-            tauri::async_runtime::spawn_blocking(move || {
-                app.state::<BackgroundMute>()
-                    .restore_with(|| unmute_now(&app));
-            });
+    #[cfg(not(target_os = "windows"))]
+    {
+        if !is_supported() {
+            return;
         }
-        MuteAction::MuteAfterDelay(session) => {
-            let app = app.clone();
-            tauri::async_runtime::spawn(async move {
-                let enabled = app
-                    .state::<crate::storage::ConfigManager>()
-                    .load()
-                    .await
-                    .map(|config| config.mute_background_audio)
-                    .unwrap_or(false);
-                if !enabled {
-                    return;
-                }
-                tokio::time::sleep(MUTE_DELAY).await;
-                let _ = tauri::async_runtime::spawn_blocking(move || {
-                    let state = app.state::<BackgroundMute>();
-                    state.mute_with(
-                        session,
-                        || system_output_muted().unwrap_or(true),
-                        || {
-                            let Some(path) = marker_path(&app) else {
-                                return MuteOutcome::NotAttempted;
-                            };
-                            if std::fs::write(&path, b"1").is_err() {
-                                return MuteOutcome::NotAttempted;
-                            }
-                            if set_system_output_muted(true) {
-                                MuteOutcome::Applied
-                            } else {
-                                MuteOutcome::Uncertain
-                            }
-                        },
-                    );
-                })
-                .await;
-            });
+        let Some(state) = app.try_state::<BackgroundMute>() else {
+            return;
+        };
+        match state.on_recording_changed(recording) {
+            MuteAction::Nothing => {}
+            MuteAction::Unmute => {
+                let app = app.clone();
+                tauri::async_runtime::spawn_blocking(move || {
+                    app.state::<BackgroundMute>()
+                        .restore_with(|| unmute_now(&app));
+                });
+            }
+            MuteAction::MuteAfterDelay(session) => {
+                let app = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    tokio::time::sleep(MUTE_DELAY).await;
+                    let _ = tauri::async_runtime::spawn_blocking(move || {
+                        let state = app.state::<BackgroundMute>();
+                        state.mute_with(
+                            session,
+                            || system_output_muted().unwrap_or(true),
+                            || {
+                                let Some(path) = marker_path(&app) else {
+                                    return MuteOutcome::NotAttempted;
+                                };
+                                if std::fs::write(&path, b"1").is_err() {
+                                    return MuteOutcome::NotAttempted;
+                                }
+                                if set_system_output_muted(true) {
+                                    MuteOutcome::Applied
+                                } else {
+                                    MuteOutcome::Uncertain
+                                }
+                            },
+                        );
+                    })
+                    .await;
+                });
+            }
         }
     }
 }
 
 /// Restores audio on quit if a recording was still muting it.
 pub fn restore_on_exit(app: &tauri::AppHandle) {
+    #[cfg(target_os = "windows")]
+    {
+        super::output_mute_windows::shutdown(app);
+    }
+    #[cfg(not(target_os = "windows"))]
     if let Some(state) = app.try_state::<BackgroundMute>() {
         state.on_recording_changed(false);
         state.restore_with(|| unmute_now(app));
@@ -536,6 +615,46 @@ mod tests {
         assert_eq!(mute.on_recording_changed(false), MuteAction::Unmute);
         assert!(mute.restore_with(|| true));
         assert_eq!(mute.on_recording_changed(false), MuteAction::Nothing);
+    }
+
+    #[test]
+    fn disabling_during_recording_restores_and_invalidates_delayed_work() {
+        let mute = BackgroundMute::default();
+        let MuteAction::MuteAfterDelay(session) = mute.on_recording_changed(true) else {
+            panic!("expected mute");
+        };
+        assert!(mute.claim_mute(session, false));
+        mute.enabled_changed(false);
+        assert!(mute.restore_with(|| true));
+        mute.enabled_changed(true);
+        mute.mute_with(
+            session,
+            || panic!("revoked session must not query audio"),
+            || panic!("revoked session must not mute"),
+        );
+        assert_eq!(mute.on_recording_changed(false), MuteAction::Nothing);
+        assert!(matches!(
+            mute.on_recording_changed(true),
+            MuteAction::MuteAfterDelay(_)
+        ));
+    }
+
+    #[test]
+    fn enabling_during_a_disabled_recording_waits_for_the_next_take() {
+        let mute = BackgroundMute::default();
+        mute.enabled_changed(false);
+        assert_eq!(mute.on_recording_changed(true), MuteAction::Nothing);
+        mute.enabled_changed(true);
+        mute.mute_with(
+            mute.session.load(Ordering::SeqCst),
+            || panic!("disabled take must not query audio"),
+            || panic!("disabled take must not mute"),
+        );
+        mute.on_recording_changed(false);
+        assert!(matches!(
+            mute.on_recording_changed(true),
+            MuteAction::MuteAfterDelay(_)
+        ));
     }
 
     #[test]

@@ -1,6 +1,6 @@
 [package]
 name = "opentypeless"
-version = "1.1.95"
+version = "1.1.96"
 description = "AI-powered speech-to-text and text polishing desktop app"
 authors = ["OpenTypeless Contributors"]
 license = "MIT"
@@ -58,6 +58,8 @@ tauri-plugin-dialog = "2"
 png = "0.17"
 
 [target.'cfg(target_os = "windows")'.dependencies]
+windows-core = "0.62.2"
+windows = { version = "0.62.2", features = ["Win32_Media_Audio_Endpoints", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant"] }
 keyring = { version = "3.6.3", default-features = false, features = ["windows-native"] }
 windows-sys = { version = "0.59", features = [
     "Win32_Foundation",

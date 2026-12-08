@@ -715,7 +715,12 @@
       "terms": "Términos del servicio",
       "sourceCode": "Código fuente",
       "license": "Licencia"
-    }
+    },
+    "openaiModelRetiring": "OpenAI retirará este modelo el 14 de enero de 2027. Recomendación: gpt-6-luna.",
+    "openaiModelRetired": "OpenAI retiró este modelo el 14 de enero de 2027. Recomendación: gpt-6-luna.",
+    "openaiMigrationCaution": "El coste, la velocidad y los resultados pueden cambiar. Comprueba el acceso de tu cuenta. Solo cambia el modelo, sin pruebas de pago.",
+    "openaiMigrateModel": "Cambiar al modelo recomendado",
+    "openaiKeepModel": "Sin pulsar el botón, tu configuración no cambia."
   },
   "contextFamilies": {
     "email": "Correo electrónico",
@@ -1426,7 +1431,16 @@
     "hideCapsuleDesc": "Muestra la barra flotante solo mientras dictas.",
     "tryAskDesc": "Abre Pregunta lo que sea sin usar el atajo.",
     "autoLearnDictionary": "Aprender palabras de mis correcciones",
-    "autoLearnDictionaryDesc": "Si corriges un nombre o término dictado justo después de escribirse, OpenTypeless lo añade a tu diccionario. El cuadro de texto solo se lee en este dispositivo."
+    "autoLearnDictionaryDesc": "Si corriges un nombre o término dictado justo después de escribirse, OpenTypeless lo añade a tu diccionario. El cuadro de texto solo se lee en este dispositivo.",
+    "muteWindowsScope": "Silencia el dispositivo de reproducción predeterminado tras 0,5 segundos. Si cambias de dispositivo, el nuevo no se silencia; solo se restaura el original.",
+    "muteUnsupported": "Esta plataforma no admite silenciar la reproducción.",
+    "muteChecking": "Comprobando compatibilidad…",
+    "muteRecovery": "Una grabación anterior puede haber dejado un dispositivo silenciado. Restáuralo o conserva su estado.",
+    "muteRestore": "Restaurar ese dispositivo",
+    "muteKeep": "Conservar estado actual",
+    "muteFailure": "No se pudo cambiar el silencio. Comprueba el dispositivo de reproducción.",
+    "muteRestoreFailed": "Error al restaurar. Reconecta el dispositivo original e inténtalo de nuevo, o conserva su estado.",
+    "muteDismiss": "Cerrar aviso"
   },
   "translationTargets": {
     "addLanguage": "Añadir idioma",

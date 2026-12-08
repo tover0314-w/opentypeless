@@ -715,7 +715,12 @@
       "terms": "Termos de serviço",
       "sourceCode": "Código-fonte",
       "license": "Licença"
-    }
+    },
+    "openaiModelRetiring": "A OpenAI retirará este modelo em 14 de janeiro de 2027. Recomendado: gpt-6-luna.",
+    "openaiModelRetired": "A OpenAI retirou este modelo em 14 de janeiro de 2027. Recomendado: gpt-6-luna.",
+    "openaiMigrationCaution": "O custo, a velocidade e os resultados podem mudar. Verifique o acesso da sua conta. Apenas o modelo muda, sem testes pagos.",
+    "openaiMigrateModel": "Mudar para o modelo recomendado",
+    "openaiKeepModel": "Sem clicar, a configuração permanece igual."
   },
   "contextFamilies": {
     "email": "E-mail",
@@ -1426,7 +1431,16 @@
     "hideCapsuleDesc": "Mostra a barra flutuante só durante o ditado.",
     "tryAskDesc": "Abre Pergunte qualquer coisa sem usar o atalho.",
     "autoLearnDictionary": "Aprender palavras com minhas correções",
-    "autoLearnDictionaryDesc": "Se você corrigir um nome ou termo ditado logo após ser digitado, o OpenTypeless o adiciona ao seu dicionário. A caixa de texto é lida apenas neste dispositivo."
+    "autoLearnDictionaryDesc": "Se você corrigir um nome ou termo ditado logo após ser digitado, o OpenTypeless o adiciona ao seu dicionário. A caixa de texto é lida apenas neste dispositivo.",
+    "muteWindowsScope": "Silencia o dispositivo padrão após 0,5 segundos. Um novo dispositivo não será silenciado; apenas o original será restaurado.",
+    "muteUnsupported": "Esta plataforma não suporta silenciar a reprodução.",
+    "muteChecking": "Verificando suporte…",
+    "muteRecovery": "Uma gravação anterior pode ter deixado um dispositivo silenciado. Restaure-o ou mantenha o estado atual.",
+    "muteRestore": "Restaurar esse dispositivo",
+    "muteKeep": "Manter estado atual",
+    "muteFailure": "Não foi possível alterar o silêncio. Verifique o dispositivo de reprodução.",
+    "muteRestoreFailed": "Falha ao restaurar. Reconecte o dispositivo original e tente novamente, ou mantenha o estado atual.",
+    "muteDismiss": "Fechar aviso"
   },
   "translationTargets": {
     "addLanguage": "Adicionar idioma",

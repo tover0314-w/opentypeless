@@ -715,7 +715,12 @@
       "terms": "Nutzungsbedingungen",
       "sourceCode": "Quellcode",
       "license": "Lizenz"
-    }
+    },
+    "openaiModelRetiring": "OpenAI stellt dieses Modell am 14. Januar 2027 ein. Empfehlung: gpt-6-luna.",
+    "openaiModelRetired": "OpenAI hat dieses Modell am 14. Januar 2027 eingestellt. Empfehlung: gpt-6-luna.",
+    "openaiMigrationCaution": "Kosten, Geschwindigkeit und Ergebnisse können sich ändern. Prüfen Sie den Modellzugang Ihres Kontos. Nur das Modell wird geändert; kein kostenpflichtiger Test.",
+    "openaiMigrateModel": "Zum empfohlenen Modell wechseln",
+    "openaiKeepModel": "Ohne Klick bleibt Ihre Einstellung unverändert."
   },
   "contextFamilies": {
     "email": "E-Mail",
@@ -1426,7 +1431,16 @@
     "hideCapsuleDesc": "Zeigt die schwebende Leiste nur beim Diktieren.",
     "tryAskDesc": "Öffnet „Frag alles“ ohne Kurzbefehl.",
     "autoLearnDictionary": "Wörter aus meinen Korrekturen lernen",
-    "autoLearnDictionaryDesc": "Wenn Sie einen diktierten Namen oder Begriff direkt nach der Eingabe korrigieren, fügt OpenTypeless ihn Ihrem Wörterbuch hinzu. Das Textfeld wird nur auf diesem Gerät gelesen."
+    "autoLearnDictionaryDesc": "Wenn Sie einen diktierten Namen oder Begriff direkt nach der Eingabe korrigieren, fügt OpenTypeless ihn Ihrem Wörterbuch hinzu. Das Textfeld wird nur auf diesem Gerät gelesen.",
+    "muteWindowsScope": "Schaltet nach 0,5 Sekunden das Standard-Wiedergabegerät stumm. Bei Gerätewechsel bleibt das neue Gerät unverändert; nur das ursprüngliche wird wiederhergestellt.",
+    "muteUnsupported": "Ausgabe-Stummschaltung wird hier nicht unterstützt.",
+    "muteChecking": "Stummschaltung wird geprüft…",
+    "muteRecovery": "Eine frühere Aufnahme könnte ein Gerät stumm hinterlassen haben. Gerät wiederherstellen oder Zustand beibehalten.",
+    "muteRestore": "Gerät wiederherstellen",
+    "muteKeep": "Zustand beibehalten",
+    "muteFailure": "Stummschaltung fehlgeschlagen. Prüfen Sie das Wiedergabegerät.",
+    "muteRestoreFailed": "Wiederherstellung fehlgeschlagen. Ursprüngliches Gerät erneut verbinden und wiederholen oder Zustand beibehalten.",
+    "muteDismiss": "Hinweis schließen"
   },
   "translationTargets": {
     "addLanguage": "Sprache hinzufügen",

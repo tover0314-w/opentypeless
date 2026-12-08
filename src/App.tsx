@@ -33,6 +33,7 @@ import { AccountPage } from './components/AccountPage'
 import { AskPanel } from './components/AskPanel'
 import { ToastContainer } from './components/Toast'
 import { UpdatePrompt } from './components/UpdatePrompt'
+import { BackgroundMuteNotice } from './components/BackgroundMuteNotice'
 import { useCapsulePractice } from './hooks/useCapsulePractice'
 
 function CapsuleApp() {
@@ -252,6 +253,7 @@ function MainApp() {
         </ModalFrame>
       )}
       <UpdatePrompt />
+      <BackgroundMuteNotice />
       <ToastContainer />
     </MainLayout>
   )

@@ -1131,6 +1131,32 @@ pub fn open_macos_keyboard_settings(window: tauri::Window) -> Result<(), String>
 }
 
 #[tauri::command]
+pub async fn get_background_mute_status(
+    app: tauri::AppHandle,
+) -> Result<crate::audio::output_mute_state::MuteStatus, String> {
+    tauri::async_runtime::spawn_blocking(move || crate::audio::output_mute::status(&app))
+        .await
+        .map_err(|_| "Background mute worker unavailable".to_string())?
+}
+
+#[tauri::command]
+pub async fn resolve_background_mute_recovery(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    restore: bool,
+) -> Result<crate::audio::output_mute_state::MuteStatus, String> {
+    if window.label() != "main" {
+        return Err("Recovery is only available from the main window".into());
+    }
+    crate::update_install_request::ensure_local_window(&window)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::audio::output_mute::resolve_recovery(&app, restore)
+    })
+    .await
+    .map_err(|_| "Background mute worker unavailable".to_string())?
+}
+
+#[tauri::command]
 pub fn get_platform_capabilities() -> platform::PlatformCapabilities {
     platform::capabilities()
 }
@@ -2126,6 +2152,7 @@ mod tests {
             global_hotkey_reliable: true,
             keyboard_output_reliable: true,
             clipboard_auto_paste_reliable: true,
+            background_audio_mute_supported: true,
         };
 
         let status = hotkey_status_for_with_capability(&config, None, caps);
@@ -2154,6 +2181,7 @@ mod tests {
             global_hotkey_reliable: true,
             keyboard_output_reliable: true,
             clipboard_auto_paste_reliable: true,
+            background_audio_mute_supported: true,
         };
         let windows = platform::PlatformCapabilities {
             os: "windows".to_string(),
@@ -2161,6 +2189,7 @@ mod tests {
             global_hotkey_reliable: true,
             keyboard_output_reliable: true,
             clipboard_auto_paste_reliable: true,
+            background_audio_mute_supported: true,
         };
 
         let macos_capability = hotkey_capability_for(&macos);
@@ -2191,6 +2220,7 @@ mod tests {
             global_hotkey_reliable: true,
             keyboard_output_reliable: true,
             clipboard_auto_paste_reliable: true,
+            background_audio_mute_supported: true,
         };
 
         let status = hotkey_status_for_with_capability(&config, None, caps);
@@ -2230,6 +2260,7 @@ mod tests {
             global_hotkey_reliable: true,
             keyboard_output_reliable: true,
             clipboard_auto_paste_reliable: true,
+            background_audio_mute_supported: true,
         };
 
         let status = hotkey_status_for_with_capability(&config, None, caps);
@@ -2264,6 +2295,7 @@ mod tests {
             global_hotkey_reliable: true,
             keyboard_output_reliable: true,
             clipboard_auto_paste_reliable: true,
+            background_audio_mute_supported: true,
         };
 
         let status = hotkey_status_for_with_capability(&config, None, caps);
@@ -2302,6 +2334,7 @@ mod tests {
             global_hotkey_reliable: true,
             keyboard_output_reliable: true,
             clipboard_auto_paste_reliable: true,
+            background_audio_mute_supported: true,
         };
 
         let status = hotkey_status_for_with_capability(
@@ -2358,6 +2391,7 @@ mod tests {
                 global_hotkey_reliable: true,
                 keyboard_output_reliable: true,
                 clipboard_auto_paste_reliable: true,
+                background_audio_mute_supported: true,
             },
             Some(supervisor.snapshot()),
         );
@@ -2389,6 +2423,7 @@ mod tests {
             session_type: "unknown".to_string(),
             keyboard_output_reliable: true,
             clipboard_auto_paste_reliable: true,
+            background_audio_mute_supported: true,
             global_hotkey_reliable: true,
         };
 
@@ -2423,6 +2458,7 @@ mod tests {
             session_type: "unknown".to_string(),
             keyboard_output_reliable: true,
             clipboard_auto_paste_reliable: true,
+            background_audio_mute_supported: true,
             global_hotkey_reliable: true,
         };
         let status = hotkey_status_for_with_capability_and_supervisor(
@@ -2453,6 +2489,7 @@ mod tests {
             global_hotkey_reliable: true,
             keyboard_output_reliable: true,
             clipboard_auto_paste_reliable: true,
+            background_audio_mute_supported: true,
         };
         let status = hotkey_status_for_with_capability(&config, None, caps.clone());
 
@@ -2470,6 +2507,7 @@ mod tests {
             global_hotkey_reliable: true,
             keyboard_output_reliable: true,
             clipboard_auto_paste_reliable: true,
+            background_audio_mute_supported: true,
         };
         let status = HotkeyStatus {
             dictation: HotkeyBindingStatus {
@@ -2523,6 +2561,7 @@ mod tests {
             global_hotkey_reliable: false,
             keyboard_output_reliable: false,
             clipboard_auto_paste_reliable: false,
+            background_audio_mute_supported: false,
         };
 
         let status = hotkey_status_for_with_capability(&config, None, caps);
@@ -2558,6 +2597,7 @@ mod tests {
             global_hotkey_reliable: false,
             keyboard_output_reliable: false,
             clipboard_auto_paste_reliable: false,
+            background_audio_mute_supported: false,
         };
         let hotkey_status = hotkey_status_for(&config, Some("already registered".to_string()));
 
@@ -2601,6 +2641,7 @@ mod tests {
             global_hotkey_reliable: true,
             keyboard_output_reliable: true,
             clipboard_auto_paste_reliable: true,
+            background_audio_mute_supported: true,
         };
         let hotkey_status = hotkey_status_for(&config, None);
 
@@ -2643,6 +2684,7 @@ mod tests {
             global_hotkey_reliable: true,
             keyboard_output_reliable: true,
             clipboard_auto_paste_reliable: true,
+            background_audio_mute_supported: true,
         };
         let hotkey_status = hotkey_status_for_with_capability(&config, None, caps.clone());
 
@@ -2676,6 +2718,7 @@ mod tests {
             global_hotkey_reliable: true,
             keyboard_output_reliable: true,
             clipboard_auto_paste_reliable: true,
+            background_audio_mute_supported: true,
         };
         for (dictation, ask) in [("Fn+LeftShift", "Command+."), ("Ctrl+/", "Fn+Space")] {
             let config = storage::AppConfig {
@@ -2701,6 +2744,7 @@ mod tests {
             global_hotkey_reliable: true,
             keyboard_output_reliable: true,
             clipboard_auto_paste_reliable: true,
+            background_audio_mute_supported: true,
         };
         for (strategy, expected) in [
             ("clipboardPaste", DiagnosticStatus::Error),

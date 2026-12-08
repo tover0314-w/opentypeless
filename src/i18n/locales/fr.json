@@ -715,7 +715,12 @@
       "terms": "Conditions d'utilisation",
       "sourceCode": "Code source",
       "license": "Licence"
-    }
+    },
+    "openaiModelRetiring": "OpenAI retirera ce modèle le 14 janvier 2027. Remplacement recommandé : gpt-6-luna.",
+    "openaiModelRetired": "OpenAI a retiré ce modèle le 14 janvier 2027. Remplacement recommandé : gpt-6-luna.",
+    "openaiMigrationCaution": "Le coût, la vitesse et les résultats peuvent changer. Vérifiez votre accès au modèle. Seul le modèle change, sans test payant.",
+    "openaiMigrateModel": "Utiliser le modèle recommandé",
+    "openaiKeepModel": "Sans clic, votre configuration reste inchangée."
   },
   "contextFamilies": {
     "email": "E-mail",
@@ -1426,7 +1431,16 @@
     "hideCapsuleDesc": "Affiche la barre flottante seulement pendant la dictée.",
     "tryAskDesc": "Ouvre Demander sans utiliser le raccourci.",
     "autoLearnDictionary": "Apprendre des mots à partir de mes corrections",
-    "autoLearnDictionaryDesc": "Si vous corrigez un nom ou un terme juste après sa saisie, OpenTypeless l’ajoute à votre dictionnaire. Le champ de texte est lu uniquement sur cet appareil."
+    "autoLearnDictionaryDesc": "Si vous corrigez un nom ou un terme juste après sa saisie, OpenTypeless l’ajoute à votre dictionnaire. Le champ de texte est lu uniquement sur cet appareil.",
+    "muteWindowsScope": "Coupe le périphérique de lecture par défaut après 0,5 seconde. Un nouveau périphérique reste inchangé ; seul celui d’origine est restauré.",
+    "muteUnsupported": "La coupure audio n’est pas prise en charge sur cette plateforme.",
+    "muteChecking": "Vérification de la prise en charge…",
+    "muteRecovery": "Un ancien enregistrement a peut-être laissé un périphérique en sourdine. Restaurez-le ou conservez son état.",
+    "muteRestore": "Restaurer ce périphérique",
+    "muteKeep": "Conserver l’état actuel",
+    "muteFailure": "Impossible de modifier la sourdine. Vérifiez le périphérique de lecture.",
+    "muteRestoreFailed": "Échec de la restauration. Reconnectez le périphérique d’origine et réessayez, ou conservez son état.",
+    "muteDismiss": "Fermer le message"
   },
   "translationTargets": {
     "addLanguage": "Ajouter une langue",

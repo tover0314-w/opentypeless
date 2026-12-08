@@ -172,3 +172,11 @@ mod tests {
         assert_eq!(result, Err(RecordingStartupError::Audio("audio")));
     }
 }
+
+#[cfg_attr(not(any(target_os = "windows", test)), allow(dead_code))]
+pub mod output_mute_state;
+#[cfg(target_os = "windows")]
+pub mod output_mute_windows;
+
+#[cfg(target_os = "windows")]
+mod output_mute_windows_endpoint;

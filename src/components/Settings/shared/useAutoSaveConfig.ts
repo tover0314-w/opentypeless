@@ -39,6 +39,39 @@ export function enqueueConfigSave() {
   return pending
 }
 
+/** Serialize an explicit conditional change with normal autosaves. Recheck at execution time. */
+export function enqueueConfigMutation(mutation: (config: AppConfig) => Partial<AppConfig> | null) {
+  const pending = saveQueue.then(async () => {
+    const state = useAppStore.getState()
+    if (state.savedConfig === null) return false
+    const patch = mutation(state.config)
+    if (!patch) return false
+    const before = state.config
+    state.updateConfig(patch)
+    const saved = await saveDirtyConfig().catch(() => false)
+    if (!saved) {
+      // Roll back only our unchanged fields; never undo an edit made during the save.
+      const current = useAppStore.getState()
+      const rollback: Partial<AppConfig> = {}
+      for (const key of Object.keys(patch) as (keyof AppConfig)[]) {
+        if (
+          valuesEqual(current.config[key], patch[key]) &&
+          !valuesEqual(current.savedConfig?.[key], patch[key])
+        ) {
+          Object.assign(rollback, { [key]: before[key] })
+        }
+      }
+      current.updateConfig(rollback)
+    }
+    return saved
+  })
+  saveQueue = pending.then(
+    () => {},
+    () => {},
+  )
+  return pending
+}
+
 async function refreshHotkeyRegistrationError() {
   try {
     useAppStore.getState().setHotkeyRegistrationError(await getHotkeyRegistrationError())

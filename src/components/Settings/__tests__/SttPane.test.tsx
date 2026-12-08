@@ -118,6 +118,7 @@ const mockAppStore = {
     globalHotkeyReliable: true,
     keyboardOutputReliable: true,
     clipboardAutoPasteReliable: true,
+    backgroundAudioMuteSupported: true,
   },
 }
 
@@ -332,6 +333,7 @@ describe('SttPane', () => {
       globalHotkeyReliable: true,
       keyboardOutputReliable: true,
       clipboardAutoPasteReliable: true,
+      backgroundAudioMuteSupported: true,
     }
     mockAuthStore.user = null
     mockAuthStore.plan = null
@@ -475,6 +477,7 @@ describe('SttPane', () => {
         globalHotkeyReliable: true,
         keyboardOutputReliable: true,
         clipboardAutoPasteReliable: true,
+        backgroundAudioMuteSupported: true,
       }
       render(<SttPane />)
 

@@ -1512,6 +1512,9 @@ pub async fn update_config(
     };
 
     let patch = config_patch_between(&previous, &config);
+    if previous.mute_background_audio != config.mute_background_audio {
+        crate::audio::output_mute::on_enabled_changed(&app, config.mute_background_audio);
+    }
     crate::edit_learning::apply_enabled_setting(&app, config.auto_learn_dictionary);
     update_runtime_caches(&cache, &ask_cache, &close_tray_cache, &config);
     if let Some(generation) = registration_generation {

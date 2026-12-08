@@ -4,6 +4,21 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.96] - 2026-12-08
+
+### Fixed
+- Implement Windows recording-time output muting with delayed activation, original-device restoration, and protection for user changes.
+- Cancel pending muting and restore application-owned mute state when the recording mute option is disabled.
+- Offer explicit recovery choices for Windows mute state left behind by an interrupted session.
+- Omit unsupported temperature parameters for the GPT-6 family on direct OpenAI requests.
+- Make new recovery and model-migration buttons visible, keyboard-accessible, and usable in narrow windows.
+- Update vulnerable transitive development dependencies without skipping security checks.
+
+### Changed
+- New direct OpenAI presets use `gpt-6-luna`; existing configurations change only after the user confirms the migration.
+- Warn about the upcoming January 14, 2027 retirement of the old official OpenAI preset, including possible cost and access changes.
+- Show recording-mute capability and platform behavior in settings, with localized recovery and migration messages.
+
 ## [1.1.95] - 2026-12-04
 
 ### Changed

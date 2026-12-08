@@ -114,6 +114,11 @@ fn is_direct_openai(provider: &str, base_url: &str) -> bool {
             == Some(OPENAI_API_HOST)
 }
 
+fn is_gpt6(model: &str) -> bool {
+    let model = model.trim().to_ascii_lowercase();
+    model == "gpt-6" || model.starts_with("gpt-6-")
+}
+
 fn is_reasoning_model_without_sampling_controls(model: &str) -> bool {
     let model = model.trim().to_ascii_lowercase();
     model.starts_with("gpt-5")
@@ -128,6 +133,7 @@ fn is_reasoning_model_without_sampling_controls(model: &str) -> bool {
 pub fn request_timeout(provider: &str, base_url: &str, model: &str) -> Duration {
     if detect_api_kind(provider, base_url) == LlmApiKind::AnthropicMessages
         || is_reasoning_model_without_sampling_controls(model)
+        || (is_direct_openai(provider, base_url) && is_gpt6(model))
     {
         Duration::from_secs(60)
     } else {
@@ -196,7 +202,7 @@ pub fn build_chat_body(
             let object = body.as_object_mut().unwrap();
             if is_direct_openai(provider, base_url) {
                 object.insert("max_completion_tokens".to_string(), json!(max_tokens));
-                if !is_reasoning_model_without_sampling_controls(model) {
+                if !is_reasoning_model_without_sampling_controls(model) && !is_gpt6(model) {
                     object.insert("temperature".to_string(), json!(temperature));
                 }
             } else {
@@ -595,6 +601,68 @@ mod tests {
             ),
             Duration::from_secs(30)
         );
+    }
+
+    #[test]
+    fn gpt6_request_rules_are_shared_by_streaming_and_non_streaming() {
+        for model in [
+            "gpt-6",
+            "gpt-6-luna",
+            " GPT-6-ASTRA ",
+            "gpt-6-luna-2026-12-01",
+        ] {
+            for stream in [false, true] {
+                let body = build_chat_body(
+                    " OpenAI ",
+                    "https://API.OPENAI.COM/v1",
+                    model,
+                    messages(),
+                    4096,
+                    0.3,
+                    stream,
+                );
+                assert_eq!(body["max_completion_tokens"], 4096);
+                assert_eq!(body["stream"], stream);
+                assert!(body.get("temperature").is_none());
+                assert!(body.get("reasoning_effort").is_none());
+                assert_eq!(
+                    request_timeout("openai", "https://api.openai.com/v1", model),
+                    Duration::from_secs(60)
+                );
+            }
+        }
+        let body = build_chat_body(
+            "openai",
+            "https://api.openai.com/v1",
+            "gpt-60-other",
+            messages(),
+            256,
+            0.3,
+            false,
+        );
+        assert_eq!(body["temperature"], 0.3);
+        assert_eq!(
+            request_timeout("openai", "https://api.openai.com/v1", "gpt-60-other"),
+            Duration::from_secs(30)
+        );
+    }
+
+    #[test]
+    fn gpt6_proxies_and_impostor_hosts_keep_existing_behavior() {
+        for (provider, url) in [
+            ("openai", "https://proxy.example/v1"),
+            ("openai", "https://api.openai.com.evil.example/v1"),
+            ("custom", "https://api.openai.com/v1"),
+            ("openrouter", "https://openrouter.ai/api/v1"),
+        ] {
+            let body = build_chat_body(provider, url, "gpt-6-luna", messages(), 256, 0.3, true);
+            assert_eq!(body["max_tokens"], 256);
+            assert_eq!(body["temperature"], 0.3);
+            assert_eq!(
+                request_timeout(provider, url, "gpt-6-luna"),
+                Duration::from_secs(30)
+            );
+        }
     }
 
     #[test]
