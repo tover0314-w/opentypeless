@@ -53,6 +53,7 @@ flate2 = "flate2"
 [type.localized-examples]
 extend-glob = [
   "askExamples.ts",
+  "onboardingPractice.ts",
   "dictationExamples.ts",
   "personalization.ts",
   "personalizationErrors.ts",
@@ -63,3 +64,35 @@ check-file = false
 [type.localized-tray]
 extend-glob = ["tray.rs"]
 extend-words = { maintenant = "maintenant", Suche = "Suche", inicial = "inicial", automatico = "automatico" }
+
+# These Rust modules contain French, German, Spanish, Portuguese and Italian
+# prompts. Allow their real words only here; keep checking the Rust code.
+[type.localized-prompts]
+extend-glob = ["prompt.rs", "polish_locale.rs"]
+[type.localized-prompts.extend-words]
+Exemple = "Exemple"
+Preferenze = "Preferenze"
+Sie = "Sie"
+alle = "alle"
+comandos = "comandos"
+ein = "ein"
+explicite = "explicite"
+fiel = "fiel"
+insistance = "insistance"
+ist = "ist"
+itens = "itens"
+leve = "leve"
+listes = "listes"
+nomes = "nomes"
+oder = "oder"
+offen = "offen"
+ponctuation = "ponctuation"
+preferenze = "preferenze"
+presentes = "presentes"
+profesional = "profesional"
+profissional = "profissional"
+sie = "sie"
+signes = "signes"
+significato = "significato"
+transforme = "transforme"
+tre = "tre"

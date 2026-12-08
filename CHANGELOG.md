@@ -12,7 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Offer explicit recovery choices for Windows mute state left behind by an interrupted session.
 - Omit unsupported temperature parameters for the GPT-6 family on direct OpenAI requests.
 - Make new recovery and model-migration buttons visible, keyboard-accessible, and usable in narrow windows.
-- Update vulnerable transitive development dependencies without skipping security checks.
+- Update vulnerable transitive development dependencies and the JSON parser without skipping security checks.
 
 ### Changed
 - New direct OpenAI presets use `gpt-6-luna`; existing configurations change only after the user confirms the migration.
