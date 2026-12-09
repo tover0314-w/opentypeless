@@ -1,12 +1,16 @@
 import { useEffect, type RefObject } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { useAppStore } from '../stores/appStore'
+import { useCapsuleAlertStore } from '../stores/capsuleAlertStore'
 
 const POLL_MS = 100
 
 export function useCapsuleClickThrough(rootRef: RefObject<HTMLElement | null>) {
   const idle = useAppStore((s) => s.pipelineState === 'idle' && s.pipelineError === null)
   const menuOpen = useAppStore((s) => s.translationTargetMenuOpen)
+  // While idle, an alert bubble is the only content that can take a click.
+  const alertShown = useCapsuleAlertStore((s) => s.alert !== null)
+  const interactive = !idle || alertShown
 
   useEffect(() => {
     let cancelled = false
@@ -43,6 +47,21 @@ export function useCapsuleClickThrough(rootRef: RefObject<HTMLElement | null>) {
         // Menus close on an outside click, so the whole panel must stay interactive.
         if (menuOpen) {
           void setIgnore(false)
+          return
+        }
+
+        // Idle with no alert: the idle bar is decoration only, so the whole window
+        // stays click-through. Apply that once (retrying until the native window
+        // accepts it) instead of polling the cursor. Each poll costs three IPC round
+        // trips, and running it forever kept the hidden capsule webview awake.
+        if (!interactive) {
+          const settle = async () => {
+            await setIgnore(true)
+            if (cancelled) return
+            await setCursor('default')
+            if (!cancelled && ignoring !== true) timer = window.setTimeout(settle, POLL_MS)
+          }
+          void settle()
           return
         }
 
@@ -85,5 +104,5 @@ export function useCapsuleClickThrough(rootRef: RefObject<HTMLElement | null>) {
       if (timer) window.clearTimeout(timer)
       resetCursor?.()
     }
-  }, [idle, menuOpen, rootRef])
+  }, [idle, interactive, menuOpen, rootRef])
 }
