@@ -114,20 +114,40 @@ fn is_direct_openai(provider: &str, base_url: &str) -> bool {
             == Some(OPENAI_API_HOST)
 }
 
-fn is_gpt6(model: &str) -> bool {
+/// Match a model family with a real boundary, including numeric minor versions.
+/// Do not mistake gpt-60 for gpt-6 or a vendor-prefixed ID for an official family.
+fn is_model_family(model: &str, family: &str) -> bool {
     let model = model.trim().to_ascii_lowercase();
-    model == "gpt-6" || model.starts_with("gpt-6-")
+    let Some(rest) = model.strip_prefix(family) else {
+        return false;
+    };
+    if rest.is_empty() {
+        return true;
+    }
+    if let Some(suffix) = rest.strip_prefix('-') {
+        return !suffix.is_empty();
+    }
+    let Some(version) = rest.strip_prefix('.') else {
+        return false;
+    };
+    let version = match version.split_once('-') {
+        Some((version, suffix)) if !suffix.is_empty() => version,
+        Some(_) => return false,
+        None => version,
+    };
+    version
+        .split('.')
+        .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))
+}
+
+fn is_gpt6(model: &str) -> bool {
+    is_model_family(model, "gpt-6")
 }
 
 fn is_reasoning_model_without_sampling_controls(model: &str) -> bool {
-    let model = model.trim().to_ascii_lowercase();
-    model.starts_with("gpt-5")
-        || model == "o1"
-        || model.starts_with("o1-")
-        || model == "o3"
-        || model.starts_with("o3-")
-        || model == "o4"
-        || model.starts_with("o4-")
+    ["gpt-5", "o1", "o3", "o4"]
+        .iter()
+        .any(|family| is_model_family(model, family))
 }
 
 pub fn request_timeout(provider: &str, base_url: &str, model: &str) -> Duration {
@@ -610,6 +630,11 @@ mod tests {
             "gpt-6-luna",
             " GPT-6-ASTRA ",
             "gpt-6-luna-2026-12-01",
+            "gpt-6.1-terra",
+            "gpt-6.2-sol",
+            " GPT-6.2-SOL-2026-12-01 ",
+            "gpt-6.2",
+            "gpt-6.2.1-sol",
         ] {
             for stream in [false, true] {
                 let body = build_chat_body(
@@ -648,6 +673,50 @@ mod tests {
     }
 
     #[test]
+    fn unrelated_or_malformed_model_names_keep_sampling_and_short_timeout() {
+        for model in [
+            "gpt-60",
+            "gpt-60-other",
+            "gpt-6x",
+            "gpt-6.foo",
+            "gpt-6.",
+            "gpt-6..1",
+            "gpt-6.１-sol",
+            "gpt-6-",
+            "gpt-6.1-",
+            "gpt-50",
+            "gpt-50-other",
+            "gpt-5x",
+            "gpt-5.foo",
+            "gpt-5-",
+            "o10",
+            "o30",
+            "o40",
+            "openai/gpt-6.2-sol",
+            "vendor-gpt-6.1-terra",
+            "gpt-7-sol",
+        ] {
+            for stream in [false, true] {
+                let body = build_chat_body(
+                    "openai",
+                    "https://api.openai.com/v1",
+                    model,
+                    messages(),
+                    1,
+                    0.3,
+                    stream,
+                );
+                assert_eq!(body["temperature"], 0.3, "model={model}");
+                assert_eq!(
+                    request_timeout("openai", "https://api.openai.com/v1", model),
+                    Duration::from_secs(30),
+                    "model={model}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn gpt6_proxies_and_impostor_hosts_keep_existing_behavior() {
         for (provider, url) in [
             ("openai", "https://proxy.example/v1"),
@@ -655,12 +724,84 @@ mod tests {
             ("custom", "https://api.openai.com/v1"),
             ("openrouter", "https://openrouter.ai/api/v1"),
         ] {
-            let body = build_chat_body(provider, url, "gpt-6-luna", messages(), 256, 0.3, true);
+            for model in ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.2-sol"] {
+                for stream in [false, true] {
+                    let body = build_chat_body(provider, url, model, messages(), 256, 0.3, stream);
+                    assert_eq!(body["max_tokens"], 256);
+                    assert_eq!(body["temperature"], 0.3);
+                    assert!(body.get("max_completion_tokens").is_none());
+                    assert_eq!(body["stream"], stream);
+                    assert_eq!(
+                        request_timeout(provider, url, model),
+                        Duration::from_secs(30)
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn model_family_rules_cover_legacy_reasoning_and_entry_point_budgets() {
+        for model in [
+            "gpt-5",
+            "gpt-5-mini",
+            "gpt-5.1",
+            "gpt-5.4-nano",
+            "gpt-5.6-sol",
+            " O1-PRO ",
+            "o3-mini",
+            "o4-mini",
+            "gpt-6.1-terra",
+            "gpt-6.2-sol",
+        ] {
+            // 1 = model probe/benchmark; 256/4096 = other callers' unchanged budgets.
+            for budget in [1, 256, 4096] {
+                for stream in [false, true] {
+                    let body = build_chat_body(
+                        "openai",
+                        "https://api.openai.com/v1",
+                        model,
+                        messages(),
+                        budget,
+                        0.3,
+                        stream,
+                    );
+                    assert_eq!(body["model"], model);
+                    assert_eq!(body["messages"], json!(messages()));
+                    assert_eq!(body["max_completion_tokens"], budget);
+                    for field in [
+                        "max_tokens",
+                        "temperature",
+                        "top_p",
+                        "logprobs",
+                        "top_logprobs",
+                        "reasoning_effort",
+                        "reasoning",
+                    ] {
+                        assert!(body.get(field).is_none(), "model={model} field={field}");
+                    }
+                    assert_eq!(
+                        request_timeout("openai", "https://api.openai.com/v1", model),
+                        Duration::from_secs(60)
+                    );
+                }
+            }
+        }
+        for model in ["gpt-5.1", "o1", "o3-mini", "o4-mini"] {
+            let body = build_chat_body(
+                "openrouter",
+                "https://openrouter.ai/api/v1",
+                model,
+                messages(),
+                256,
+                0.3,
+                false,
+            );
             assert_eq!(body["max_tokens"], 256);
             assert_eq!(body["temperature"], 0.3);
             assert_eq!(
-                request_timeout(provider, url, "gpt-6-luna"),
-                Duration::from_secs(30)
+                request_timeout("openrouter", "https://openrouter.ai/api/v1", model),
+                Duration::from_secs(60)
             );
         }
     }

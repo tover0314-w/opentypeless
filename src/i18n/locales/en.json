@@ -715,12 +715,7 @@
       "terms": "Terms of service",
       "sourceCode": "Source code",
       "license": "License"
-    },
-    "openaiModelRetiring": "OpenAI will retire this model on January 14, 2027. Recommended replacement: gpt-6-luna.",
-    "openaiModelRetired": "OpenAI retired this model on January 14, 2027. Recommended replacement: gpt-6-luna.",
-    "openaiMigrationCaution": "Cost, latency and output may change. Check model access on your account. This button only changes the model; it makes no paid test request.",
-    "openaiMigrateModel": "Switch to recommended model",
-    "openaiKeepModel": "You can keep your current model by leaving this notice unchanged."
+    }
   },
   "contextFamilies": {
     "email": "Email",

@@ -715,12 +715,7 @@
       "terms": "服务条款",
       "sourceCode": "源代码",
       "license": "许可证"
-    },
-    "openaiModelRetiring": "OpenAI 将于 2027-01-14 停用这个模型，推荐替代为 gpt-6-luna。",
-    "openaiModelRetired": "OpenAI 已于 2027-01-14 停用这个模型，推荐替代为 gpt-6-luna。",
-    "openaiMigrationCaution": "费用、速度和输出效果可能变化，请确认账户能使用新模型。此按钮只改模型，不会发起收费测试。",
-    "openaiMigrateModel": "切换到推荐模型",
-    "openaiKeepModel": "不切换也可以：不点击按钮，配置就保持不变。"
+    }
   },
   "contextFamilies": {
     "email": "邮件",

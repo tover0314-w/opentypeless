@@ -715,12 +715,7 @@
       "terms": "Nutzungsbedingungen",
       "sourceCode": "Quellcode",
       "license": "Lizenz"
-    },
-    "openaiModelRetiring": "OpenAI stellt dieses Modell am 14. Januar 2027 ein. Empfehlung: gpt-6-luna.",
-    "openaiModelRetired": "OpenAI hat dieses Modell am 14. Januar 2027 eingestellt. Empfehlung: gpt-6-luna.",
-    "openaiMigrationCaution": "Kosten, Geschwindigkeit und Ergebnisse können sich ändern. Prüfen Sie den Modellzugang Ihres Kontos. Nur das Modell wird geändert; kein kostenpflichtiger Test.",
-    "openaiMigrateModel": "Zum empfohlenen Modell wechseln",
-    "openaiKeepModel": "Ohne Klick bleibt Ihre Einstellung unverändert."
+    }
   },
   "contextFamilies": {
     "email": "E-Mail",

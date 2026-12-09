@@ -4856,6 +4856,45 @@ mod tests {
     }
 
     #[test]
+    fn byok_ask_versioned_gpt6_preserves_budget_and_selection_in_all_task_shapes() {
+        for model in ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.2-sol"] {
+            for (question, budget) in [
+                ("What is OpenTypeless?", ASK_OUTPUT_TOKEN_LIMIT),
+                (
+                    "Rewrite this more clearly: synthetic text",
+                    ASK_TRANSFORMATION_TOKEN_LIMIT,
+                ),
+            ] {
+                for selected_text_enabled in [false, true] {
+                    let config = storage::AppConfig {
+                        llm_provider: "openai".to_string(),
+                        llm_base_url: "https://api.openai.com/v1".to_string(),
+                        llm_model: model.to_string(),
+                        selected_text_enabled,
+                        ..storage::AppConfig::default()
+                    };
+                    let body = build_byok_ask_body_for_config(
+                        &config,
+                        question,
+                        Some("selection-sentinel"),
+                    )
+                    .unwrap();
+                    assert_eq!(body["model"], model);
+                    assert_eq!(body["max_completion_tokens"], budget);
+                    assert_eq!(body["stream"], false);
+                    for field in ["temperature", "max_tokens", "top_p", "reasoning_effort"] {
+                        assert!(body.get(field).is_none(), "model={model} field={field}");
+                    }
+                    assert_eq!(
+                        body.to_string().contains("selection-sentinel"),
+                        selected_text_enabled
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
     fn byok_ask_config_uses_native_anthropic_message_shape() {
         let config = storage::AppConfig {
             llm_provider: "claude".to_string(),

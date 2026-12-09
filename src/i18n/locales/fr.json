@@ -715,12 +715,7 @@
       "terms": "Conditions d'utilisation",
       "sourceCode": "Code source",
       "license": "Licence"
-    },
-    "openaiModelRetiring": "OpenAI retirera ce modèle le 14 janvier 2027. Remplacement recommandé : gpt-6-luna.",
-    "openaiModelRetired": "OpenAI a retiré ce modèle le 14 janvier 2027. Remplacement recommandé : gpt-6-luna.",
-    "openaiMigrationCaution": "Le coût, la vitesse et les résultats peuvent changer. Vérifiez votre accès au modèle. Seul le modèle change, sans test payant.",
-    "openaiMigrateModel": "Utiliser le modèle recommandé",
-    "openaiKeepModel": "Sans clic, votre configuration reste inchangée."
+    }
   },
   "contextFamilies": {
     "email": "E-mail",

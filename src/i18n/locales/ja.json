@@ -715,12 +715,7 @@
       "terms": "利用規約",
       "sourceCode": "ソースコード",
       "license": "ライセンス"
-    },
-    "openaiModelRetiring": "OpenAI はこのモデルを 2027年1月14日に廃止予定です。推奨：gpt-6-luna。",
-    "openaiModelRetired": "OpenAI はこのモデルを 2027年1月14日に廃止しました。推奨：gpt-6-luna。",
-    "openaiMigrationCaution": "料金、速度、出力が変わる可能性があります。利用権限をご確認ください。有料テストは実行せず、モデルだけを変更します。",
-    "openaiMigrateModel": "推奨モデルに切り替え",
-    "openaiKeepModel": "操作しなければ現在の設定を維持します。"
+    }
   },
   "contextFamilies": {
     "email": "メールアドレス",

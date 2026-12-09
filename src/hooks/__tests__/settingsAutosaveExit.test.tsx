@@ -15,7 +15,6 @@ import {
   updateConfig,
 } from '../../lib/tauri'
 import { toast } from '../../components/toast-service'
-import { needsOpenaiModelMigration } from '../../lib/openaiModelMigration'
 import { pendingConfigSaves } from '../../lib/configSaveRegistry'
 
 vi.mock('../../lib/tauri', () => ({
@@ -773,28 +772,33 @@ describe('settings autosave on navigation', () => {
   })
 })
 
-describe('conditional model migration shares the autosave queue', () => {
+describe('conditional mutations share the autosave queue', () => {
   function prepare() {
     useAppStore.getState().updateConfig({
       llm_provider: 'openai',
       llm_base_url: 'https://api.openai.com/v1',
-      llm_model: 'gpt-4o-mini',
+      llm_model: 'original-model',
     })
     useAppStore.getState().setSavedConfig(useAppStore.getState().config)
     vi.mocked(updateConfig).mockResolvedValue(undefined)
   }
-  const migrate = (config: import('../../stores/appStore').AppConfig) =>
-    needsOpenaiModelMigration(config) ? { llm_model: 'gpt-6-luna' } : null
+  // Test the shared queue independently of any model recommendation feature.
+  const mutateModel = (config: ReturnType<typeof useAppStore.getState>['config']) => {
+    if (config.llm_provider !== 'openai' || config.llm_base_url !== 'https://api.openai.com/v1') {
+      return null
+    }
+    return config.llm_model === 'original-model' ? { llm_model: 'selected-model' } : null
+  }
 
   it('changes only the model and keeps all unrelated edits', async () => {
     prepare()
     useAppStore.getState().updateConfig({ llm_api_key: 'local-test', mute_background_audio: true })
     const before = useAppStore.getState().config
-    expect(await enqueueConfigMutation(migrate)).toBe(true)
-    expect(useAppStore.getState().config).toEqual({ ...before, llm_model: 'gpt-6-luna' })
-    expect(useAppStore.getState().savedConfig?.llm_model).toBe('gpt-6-luna')
+    expect(await enqueueConfigMutation(mutateModel)).toBe(true)
+    expect(useAppStore.getState().config).toEqual({ ...before, llm_model: 'selected-model' })
+    expect(useAppStore.getState().savedConfig?.llm_model).toBe('selected-model')
   })
-  it('rechecks configuration when the queued migration actually executes', async () => {
+  it('rechecks configuration when the queued mutation actually executes', async () => {
     prepare()
     let release!: () => void
     vi.mocked(updateConfig).mockImplementationOnce(
@@ -806,13 +810,38 @@ describe('conditional model migration shares the autosave queue', () => {
     useAppStore.getState().updateConfig({ llm_api_key: 'edited' })
     const first = enqueueConfigSave()
     await vi.waitFor(() => expect(updateConfig).toHaveBeenCalledOnce())
-    const next = enqueueConfigMutation(migrate)
+    const next = enqueueConfigMutation(mutateModel)
     useAppStore.getState().updateConfig({ llm_base_url: 'https://proxy.test/v1' })
     release()
     await first
     expect(await next).toBe(false)
     expect(updateConfig).toHaveBeenCalledOnce()
-    expect(useAppStore.getState().config.llm_model).toBe('gpt-4o-mini')
+    expect(useAppStore.getState().config.llm_model).toBe('original-model')
+  })
+  it.each([
+    ['original-model', 'selected-model', true],
+    ['other-model', 'other-model', false],
+    ['manual-model', 'manual-model', false],
+  ])('rechecks the target after a queued model change to %s', async (model, expected, saved) => {
+    prepare()
+    useAppStore.getState().updateConfig({ llm_model: 'other-model', llm_api_key: 'edited' })
+    let release!: () => void
+    vi.mocked(updateConfig).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = () => resolve(undefined)
+        }),
+    )
+    const first = enqueueConfigSave()
+    await vi.waitFor(() => expect(updateConfig).toHaveBeenCalledOnce())
+    const next = enqueueConfigMutation(mutateModel)
+    useAppStore.getState().updateConfig({ llm_model: model })
+    release()
+    await first
+    expect(await next).toBe(saved)
+    expect(useAppStore.getState().config.llm_model).toBe(expected)
+    expect(useAppStore.getState().config.llm_api_key).toBe('edited')
+    expect(updateConfig).toHaveBeenCalledTimes(saved ? 2 : 1)
   })
   it('rolls back its model on failure without reverting a concurrent unrelated edit', async () => {
     prepare()
@@ -824,12 +853,12 @@ describe('conditional model migration shares the autosave queue', () => {
         }),
     )
     vi.mocked(getConfig).mockRejectedValueOnce(new Error('offline'))
-    const pending = enqueueConfigMutation(migrate)
+    const pending = enqueueConfigMutation(mutateModel)
     await vi.waitFor(() => expect(updateConfig).toHaveBeenCalledOnce())
     useAppStore.getState().updateConfig({ llm_api_key: 'new-key' })
     reject(new Error('save failed'))
     expect(await pending).toBe(false)
-    expect(useAppStore.getState().config.llm_model).toBe('gpt-4o-mini')
+    expect(useAppStore.getState().config.llm_model).toBe('original-model')
     expect(useAppStore.getState().config.llm_api_key).toBe('new-key')
   })
   it('does not overwrite a newer model edit after its save fails', async () => {
@@ -842,7 +871,7 @@ describe('conditional model migration shares the autosave queue', () => {
         }),
     )
     vi.mocked(getConfig).mockRejectedValueOnce(new Error('offline'))
-    const pending = enqueueConfigMutation(migrate)
+    const pending = enqueueConfigMutation(mutateModel)
     await vi.waitFor(() => expect(updateConfig).toHaveBeenCalledOnce())
     useAppStore.getState().updateConfig({ llm_model: 'manual-model' })
     reject(new Error('save failed'))
@@ -859,11 +888,11 @@ describe('conditional model migration shares the autosave queue', () => {
         }),
     )
     vi.mocked(getConfig).mockRejectedValueOnce(new Error('offline'))
-    const pending = enqueueConfigMutation(migrate)
+    const pending = enqueueConfigMutation(mutateModel)
     await vi.waitFor(() => expect(updateConfig).toHaveBeenCalledOnce())
     useAppStore.getState().setSavedConfig(useAppStore.getState().config)
     reject(new Error('lost receipt'))
     expect(await pending).toBe(false)
-    expect(useAppStore.getState().config.llm_model).toBe('gpt-6-luna')
+    expect(useAppStore.getState().config.llm_model).toBe('selected-model')
   })
 })

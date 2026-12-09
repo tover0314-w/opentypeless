@@ -5,10 +5,7 @@ const LlmPane = ConnectionPane
 import { chooseOption, selectedValue } from '../../shared/__tests__/selectTestUtils'
 import * as tauri from '../../../lib/tauri'
 
-const migrationQueue = vi.hoisted(() => ({ mutate: vi.fn() }))
-vi.mock('../shared/useAutoSaveConfig', () => ({
-  enqueueConfigMutation: migrationQueue.mutate,
-}))
+const translationSpy = vi.hoisted(() => vi.fn())
 
 // Mock Tauri
 vi.mock('../../../lib/tauri')
@@ -17,6 +14,7 @@ vi.mock('../../../lib/tauri')
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, params?: any) => {
+      translationSpy(key, params)
       const translations: Record<string, string> = {
         'settings.provider': 'Provider',
         'nav.upgrade': 'Upgrade',
@@ -329,7 +327,7 @@ describe('LlmPane', () => {
     mockAuthStore.licenseStatus = null
 
     vi.clearAllMocks()
-    migrationQueue.mutate.mockReset().mockResolvedValue(true)
+    translationSpy.mockClear()
     vi.mocked(tauri.readCredential).mockResolvedValue(null)
     vi.mocked(tauri.setCredential).mockResolvedValue(undefined)
     vi.mocked(tauri.getLlmModelCapability).mockResolvedValue('unknown')
@@ -342,52 +340,46 @@ describe('LlmPane', () => {
     vi.clearAllMocks()
   })
 
-  describe('OpenAI model migration', () => {
-    it('shows the notice without changing the model or making a paid request', () => {
+  describe('Model settings stay minimal', () => {
+    it.each([
+      'gpt-4o-mini',
+      'gpt-4o',
+      'gpt-5',
+      'gpt-5-mini',
+      'gpt-5-pro',
+      'o1',
+      'o3-pro',
+      'gpt-6.1-terra',
+      'gpt-6.2-sol',
+    ])('keeps %s without retirement notices or automatic changes', (model) => {
+      mockAppStore.config.llm_model = model
       render(<LlmPane />)
-      expect(screen.getByText('settings.openaiModelRetiring')).toBeVisible()
-      expect(screen.getByText('settings.openaiMigrationCaution')).toBeVisible()
-      expect(migrationQueue.mutate).not.toHaveBeenCalled()
-      expect(mockAppStore.config.llm_model).toBe('gpt-4o-mini')
-      expect(tauri.testLlmConnection).not.toHaveBeenCalled()
-      expect(screen.getByRole('button', { name: 'settings.openaiMigrateModel' })).toHaveClass(
-        'btn-outline',
-        'min-h-9',
-        'disabled:opacity-40',
-        'focus-visible:outline-2',
-      )
-    })
-
-    it('only queues a conditional model patch after an explicit click', async () => {
-      render(<LlmPane />)
-      fireEvent.click(screen.getByRole('button', { name: 'settings.openaiMigrateModel' }))
-      await waitFor(() => expect(migrationQueue.mutate).toHaveBeenCalledOnce())
-      const mutation = migrationQueue.mutate.mock.calls[0][0]
-      expect(mutation(mockAppStore.config)).toEqual({ llm_model: 'gpt-6-luna' })
-      expect(
-        mutation({ ...mockAppStore.config, llm_base_url: 'https://proxy.example/v1' }),
-      ).toBeNull()
-      expect(mutation({ ...mockAppStore.config, llm_model: 'custom-model' })).toBeNull()
+      expect(screen.getByLabelText('Model')).toHaveValue(model)
+      for (const key of [
+        'settings.openaiModelRetiring',
+        'settings.openaiModelRetired',
+        'settings.openaiMigrationCaution',
+        'settings.openaiMigrationRequiresResponses',
+        'settings.openaiMigrateModel',
+      ]) {
+        expect(screen.queryByText(key)).not.toBeInTheDocument()
+        expect(translationSpy.mock.calls.some(([translatedKey]) => translatedKey === key)).toBe(
+          false,
+        )
+      }
       expect(mockAppStore.updateConfig).not.toHaveBeenCalled()
       expect(tauri.testLlmConnection).not.toHaveBeenCalled()
+      expect(tauri.benchLlmConnection).not.toHaveBeenCalled()
     })
 
-    it.each([
-      { llm_provider: 'openrouter' },
-      { llm_base_url: 'https://proxy.example/v1' },
-      { llm_model: 'gpt-6-luna' },
-    ])('does not offer migration for %j', (patch) => {
-      Object.assign(mockAppStore.config, patch)
+    it('keeps a custom endpoint and model unchanged', () => {
+      mockAppStore.config.llm_base_url = 'https://proxy.example/v1'
+      mockAppStore.config.llm_model = 'custom-model'
       render(<LlmPane />)
+      expect(screen.getByLabelText('Model')).toHaveValue('custom-model')
+      expect(mockAppStore.config.llm_base_url).toBe('https://proxy.example/v1')
+      expect(mockAppStore.updateConfig).not.toHaveBeenCalled()
       expect(screen.queryByText('settings.openaiMigrateModel')).not.toBeInTheDocument()
-    })
-
-    it('reports a save failure instead of pretending the model was switched', async () => {
-      migrationQueue.mutate.mockResolvedValue(false)
-      render(<LlmPane />)
-      fireEvent.click(screen.getByRole('button', { name: 'settings.openaiMigrateModel' }))
-      expect(await screen.findByText('common.saveFailed')).toBeVisible()
-      expect(mockAppStore.config.llm_model).toBe('gpt-4o-mini')
     })
   })
 

@@ -20,12 +20,6 @@ import { useProviderCredential } from '../../hooks/useProviderCredential'
 import { credentialErrorDetails } from '../../lib/credentialErrorDetails'
 import { providerErrorMessage } from '../../lib/providerErrorMessage'
 import { Toggle } from './shared/Toggle'
-import { enqueueConfigMutation } from './shared/useAutoSaveConfig'
-import {
-  needsOpenaiModelMigration,
-  openaiModelRetired,
-  OPENAI_RECOMMENDED_MODEL,
-} from '../../lib/openaiModelMigration'
 import { TranslationTargets } from './TranslationTargets'
 import { LanguageVariants } from './LanguageVariants'
 import {
@@ -94,31 +88,6 @@ export function LlmPane({
   const { user } = useAuthStore()
   const hasCloudAccess = useAuthStore(hasManagedCloudAccess)
   const { t } = useTranslation()
-
-  const [migratingModel, setMigratingModel] = useState(false)
-  const [migrationFailed, setMigrationFailed] = useState(false)
-  const migrateModel = async () => {
-    setMigratingModel(true)
-    setMigrationFailed(false)
-    try {
-      if (browserPreview) {
-        setPreviewConfig((current) =>
-          needsOpenaiModelMigration(current)
-            ? { ...current, llm_model: OPENAI_RECOMMENDED_MODEL }
-            : current,
-        )
-      } else {
-        const saved = await enqueueConfigMutation((current) =>
-          needsOpenaiModelMigration(current) ? { llm_model: OPENAI_RECOMMENDED_MODEL } : null,
-        )
-        setMigrationFailed(!saved)
-      }
-    } catch {
-      setMigrationFailed(true)
-    } finally {
-      setMigratingModel(false)
-    }
-  }
 
   const isCloud = config.llm_provider === 'cloud'
   const requiresApiKey = llmProviderRequiresApiKey(config.llm_provider)
@@ -444,32 +413,6 @@ export function LlmPane({
     <div>
       {section === 'connection' && (
         <ModelGroup enabled={grouped}>
-          {needsOpenaiModelMigration(config) && (
-            <div role="status" className="mb-3 rounded-lg border border-border p-3 text-[12px]">
-              <p>
-                {t(
-                  openaiModelRetired()
-                    ? 'settings.openaiModelRetired'
-                    : 'settings.openaiModelRetiring',
-                )}
-              </p>
-              <p className="text-text-secondary">{t('settings.openaiMigrationCaution')}</p>
-              <button
-                type="button"
-                className="btn-outline min-h-9 cursor-pointer px-3 py-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40 my-2"
-                disabled={migratingModel}
-                onClick={() => void migrateModel()}
-              >
-                {t('settings.openaiMigrateModel')}
-              </button>
-              <p className="text-text-tertiary">{t('settings.openaiKeepModel')}</p>
-              {migrationFailed && (
-                <p role="alert" className="text-error">
-                  {t('common.saveFailed')}
-                </p>
-              )}
-            </div>
-          )}
           <SettingsRow
             title={t('settings.provider')}
             description={t('modelsPage.polishProviderDesc')}
