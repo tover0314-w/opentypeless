@@ -14,6 +14,8 @@ SPEACHES = "SPEACHES"
 visibile = "visibile"
 OT = "OT"
 flate2 = "flate2"
+# Windows Structured Exception Handling.
+SEH = "SEH"
 
 [files]
 extend-exclude = [
