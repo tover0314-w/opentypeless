@@ -1,6 +1,6 @@
 [package]
 name = "opentypeless"
-version = "1.1.97"
+version = "1.1.98"
 description = "AI-powered speech-to-text and text polishing desktop app"
 authors = ["OpenTypeless Contributors"]
 license = "MIT"

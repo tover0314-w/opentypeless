@@ -1,12 +1,15 @@
 import { useEffect, type RefObject } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { useAppStore } from '../stores/appStore'
+import { useCapsuleAlertStore } from '../stores/capsuleAlertStore'
 
 const POLL_MS = 100
 
 export function useCapsuleClickThrough(rootRef: RefObject<HTMLElement | null>) {
   const idle = useAppStore((s) => s.pipelineState === 'idle' && s.pipelineError === null)
   const menuOpen = useAppStore((s) => s.translationTargetMenuOpen)
+  const alertShown = useCapsuleAlertStore((s) => s.alert !== null)
+  const interactive = !idle || alertShown
 
   useEffect(() => {
     let cancelled = false
@@ -20,7 +23,7 @@ export function useCapsuleClickThrough(rootRef: RefObject<HTMLElement | null>) {
         if (cancelled) return
         const win = getCurrentWindow()
         const setCursor = async (icon: 'hand' | 'default') => {
-          if (cursorIcon === icon) return
+          if (cancelled || cursorIcon === icon) return
           try {
             await win.setCursorIcon(icon)
             if (!cancelled) cursorIcon = icon
@@ -43,6 +46,20 @@ export function useCapsuleClickThrough(rootRef: RefObject<HTMLElement | null>) {
         // Menus close on an outside click, so the whole panel must stay interactive.
         if (menuOpen) {
           void setIgnore(false)
+          return
+        }
+
+        // The idle bar is decorative, even when visible. Settle click-through
+        // without the three coordinate IPCs that would keep its webview awake.
+        if (!interactive) {
+          const settle = async () => {
+            await setIgnore(true)
+            if (cancelled) return
+            await setCursor('default')
+            // A Linux window may not be realized yet; retry until it accepts.
+            if (!cancelled && ignoring !== true) timer = window.setTimeout(settle, POLL_MS)
+          }
+          void settle()
           return
         }
 
@@ -85,5 +102,5 @@ export function useCapsuleClickThrough(rootRef: RefObject<HTMLElement | null>) {
       if (timer) window.clearTimeout(timer)
       resetCursor?.()
     }
-  }, [idle, menuOpen, rootRef])
+  }, [idle, interactive, menuOpen, rootRef])
 }
