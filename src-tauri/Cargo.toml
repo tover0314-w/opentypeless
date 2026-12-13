@@ -11,6 +11,11 @@ rust-version = "1.90"
 name = "opentypeless_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+[[test]]
+name = "startup_bootstrap"
+path = "tests/startup_bootstrap.rs"
+harness = false
+
 [features]
 devtools = ["tauri/devtools"]
 
