@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.99] - 2026-12-13
+
+### Fixed
+- Backport the Tauri event-loop ownership repair associated with Windows crash reports in #178. Runtime handles use weak references across worker threads while the event-loop target stays owned by its original thread.
+- Add a Windows concurrent handle clone/drop regression and include matching PDB symbols in internal Windows test packages.
+
+The original memory-copy access violation in #178 still needs Windows hardware reproduction and a caller stack. This release addresses a confirmed runtime ownership defect; it does not claim every reported crash has the same cause.
+
 ## [1.1.96] - 2026-12-08
 
 ### Fixed
