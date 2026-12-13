@@ -1,5 +1,15 @@
 # Third-Party Notices
 
+## Tauri runtime 2.12.5 ownership backport
+
+The MIT OR Apache-2.0 licensed `tauri-runtime-wry 2.12.5` crate is included under
+`src-tauri/vendor/tauri-runtime-wry`, with its original `LICENSE-MIT` and
+`LICENSE-APACHE-2.0` files preserved. Its upstream source revision is
+`9319e539f34237035cb4693bed9246660bc0a926`.
+The `src/lib.rs` change backports the owner-thread event-loop target repair from
+Tauri PR 15411, commit `84af754a644920c333c365184d9aa31d688fd055`.
+It retains version 2.12.5 and the original platform dependency versions.
+
 ## GLib 0.18.5 upstream security backport
 
 The MIT-licensed gtk-rs GLib crate is included under src-tauri/vendor/glib,
