@@ -27,6 +27,7 @@ jobs:
       - run: node --test scripts/__tests__/validate-updater-manifest.test.mjs
       - run: node --test scripts/__tests__/glib-backport.test.mjs
       - run: node scripts/verify-glib-backport.mjs
+      - run: node scripts/verify-tauri-runtime-backport.mjs
       - run: node --test scripts/__tests__/font-provenance.test.mjs
       - run: npm run build
 
@@ -88,6 +89,7 @@ jobs:
         run: ./.github/scripts/prepare-linuxdeploy-wrapper.sh "$(uname -m)"
 
       - run: cargo fmt --check --manifest-path src-tauri/Cargo.toml
+      - run: cargo fmt --check --manifest-path src-tauri/vendor/tauri-runtime-wry/Cargo.toml
       - run: cargo clippy --locked --all-targets --target ${{ matrix.target }} --manifest-path src-tauri/Cargo.toml -- -D warnings
       - name: Run Rust tests
         run: cargo test --locked --target ${{ matrix.target }} --manifest-path src-tauri/Cargo.toml

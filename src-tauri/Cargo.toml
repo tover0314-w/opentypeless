@@ -85,6 +85,8 @@ x11rb = { version = "=0.13.2", features = ["xinput"] }
 plist = "1"
 rustls = { version = "=0.23.46", default-features = false, features = ["ring"] }
 tauri = { version = "=2.12.1", features = ["test"] }
+tauri-runtime = "=2.12.4"
+tauri-runtime-wry = { version = "=2.12.5", default-features = false }
 
 [profile.release]
 codegen-units = 1
@@ -94,6 +96,8 @@ strip = true
 
 [patch.crates-io]
 glib = { path = "vendor/glib" }
+# Backport the owner-thread event-loop target repair from tauri#15411.
+tauri-runtime-wry = { path = "vendor/tauri-runtime-wry" }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 glib = "=0.18.5"
