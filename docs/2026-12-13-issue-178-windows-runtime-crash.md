@@ -67,5 +67,40 @@ using the destroyed target. The test is Windows-only and uses no unsafe code.
 The internal Windows test-package workflow now includes the matching PDB beside
 the executable, so another crash can be resolved to a function and caller stack.
 
-Validation results will be recorded after execution. This repair is not yet a
-release and is not a claim that every crash reported under #178 is resolved.
+Local validation on macOS ARM64:
+
+- Frontend: 238 files, 3,783 tests passed; production build passed.
+- Rust library: 1,911 passed, 2 existing ignored. The complete library and
+  integration run passed 2,316 tests with the same 2 ignored tests.
+- Strict all-targets Clippy, root and vendored formatting, and `git diff --check`
+  passed. Cargo metadata resolves only the local patched runtime 2.12.5, with
+  Tao 0.37.2, Wry 0.57.3 and the existing local GLib 0.18.5.
+- The base crate checksum matches the published archive. Compared with that
+  archive, only `src/lib.rs` changes (46 additions, 16 deletions); the added
+  files are the backport record and upstream formatting configuration.
+
+Remote verification is tracked in [CI/CD draft PR #32](https://github.com/toverwu-qaq/opentypeless/pull/32),
+the [Windows internal test-package run](https://github.com/toverwu-qaq/opentypeless/actions/runs/49074481513),
+and the [four-platform CI run](https://github.com/toverwu-qaq/opentypeless/actions/runs/49074894053).
+Both remote runs completed successfully. The complete Windows CI run passed
+2,280 tests with 2 existing ignored tests, including
+`concurrent_handle_clones_do_not_release_the_owner_thread_event_loop`.
+Windows, macOS Intel, Linux x64 and Linux ARM64 native checks passed, as did
+frontend checks, dependency audits and CodeQL.
+
+The [internal Windows artifact](https://github.com/toverwu-qaq/opentypeless/actions/runs/49074481513/artifacts/16660436363)
+was downloaded and independently verified. Its ZIP is 90,160,292 bytes and
+matches the published Actions SHA-256
+`2b1081dbc6612a70576d37b668fafadf94dd5383822da7a5761e72a7ebec572d`.
+Every package checksum passes, and the executable's CodeView GUID/age matches
+the PDB information stream. `BUILD-INFO.txt` identifies source
+`d32ee43488c1f9ced5e8213efdb1cdb6444133c4`. The CI merge commit has identical
+`src` and `src-tauri` inputs. The local ZIP is saved under
+`/Users/bytedance/.codex/artifacts/issue-178/OpenTypeless-issue-178-windows-test-d32ee43.zip`.
+
+The internal package still uses application version 1.1.98; distinguish it by
+its issue-specific ZIP name and `BUILD-INFO.txt`. No new public release has been
+published. Real Windows dictation and idle-soak verification with the original
+Local / Custom Whisper settings is still required before closing #178. A new
+crash should be investigated with the dump and this package's matching PDB.
+The original reporter's access violation remains unproven to share the same cause.
