@@ -54,12 +54,14 @@ tests with 2 existing ignored tests, plus all three standalone native cases.
 Headless Linux skips the native WebView executable but still compiles it;
 macOS and Windows execute it.
 
-The repair is submitted as [CI/CD draft PR #34](https://github.com/toverwu-qaq/opentypeless/pull/34),
-with matching application inputs on the source and CI worktrees. Windows CI
-status is not yet confirmed: the GitHub connector transport closed, both CLI
-REST/GraphQL reads timed out, and the public checks page/browser channel were
-also unavailable. No Windows pass is claimed from those failed status reads.
-The source branch remains a repair candidate; this task does not merge or publish it.
+The repair [CI/CD PR #34](https://github.com/toverwu-qaq/opentypeless/pull/34)
+is merged. [CI run 49114774108](https://github.com/toverwu-qaq/opentypeless/actions/runs/49114774108)
+passed Windows x64, macOS Intel, Linux x64 and Linux ARM64 checks, along with
+audits and CodeQL. Windows native logs explicitly confirm all three startup/CSP
+cases: successful first reads, invalid settings rejected before database creation,
+and no native IPC policy violations while an untrusted external connection is
+blocked. The earlier network-status blocker is resolved. These repairs are
+prepared for v1.1.100 publication with unchanged frontend sources.
 
 The native test replaces an old source-string assertion about setup ordering.
 It verifies real reads and policy enforcement rather than the presence of a

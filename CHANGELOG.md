@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.100] - 2026-12-13
+
+### Fixed
+- Initialize configuration, history, dictionary and hotkey feedback before configured WebViews can issue their first startup reads (#173).
+- Allow the required native IPC endpoints in CSP while preserving existing external connection restrictions (#179).
+- Add isolated native startup, invalid-settings and real WebView CSP regressions, without changing the interface.
+
 ## [1.1.99] - 2026-12-13
 
 ### Fixed
