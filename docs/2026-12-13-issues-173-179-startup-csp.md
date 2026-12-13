@@ -49,9 +49,17 @@ It does not touch the installed app's profile, microphone or credentials.
 
 Local macOS ARM64: all three native cases passed; frontend 238 files / 3,783
 tests passed; build passed; ESLint has zero errors and two pre-existing warnings;
-Prettier and strict all-targets Rust Clippy passed. Full Rust and Windows CI
-results will be recorded after completion. Headless Linux skips the native
-WebView executable but still compiles it; macOS and Windows execute it.
+Prettier and strict all-targets Rust Clippy passed. Full local Rust passed 2,315
+tests with 2 existing ignored tests, plus all three standalone native cases.
+Headless Linux skips the native WebView executable but still compiles it;
+macOS and Windows execute it.
+
+The repair is submitted as [CI/CD draft PR #34](https://github.com/toverwu-qaq/opentypeless/pull/34),
+with matching application inputs on the source and CI worktrees. Windows CI
+status is not yet confirmed: the GitHub connector transport closed, both CLI
+REST/GraphQL reads timed out, and the public checks page/browser channel were
+also unavailable. No Windows pass is claimed from those failed status reads.
+The source branch remains a repair candidate; this task does not merge or publish it.
 
 The native test replaces an old source-string assertion about setup ordering.
 It verifies real reads and policy enforcement rather than the presence of a
