@@ -271,7 +271,9 @@ pub fn migrate_legacy_config_secrets<V: CredentialVault + CredentialSecretReader
 ) -> Result<CredentialMigrationReport> {
     let mut pending = Vec::new();
 
-    if !config.stt_api_key.trim().is_empty() {
+    if config.stt_provider != crate::stt::config::CUSTOM_REALTIME_PROVIDER
+        && !config.stt_api_key.trim().is_empty()
+    {
         pending.push((
             "stt".to_string(),
             config.stt_provider.clone(),
@@ -380,6 +382,9 @@ pub fn resolve_stt_config_secret<V: CredentialSecretReader>(
 ) -> Result<String> {
     if config.stt_provider == crate::stt::config::APPLE_SPEECH_PROVIDER {
         return Ok(String::new());
+    }
+    if config.stt_provider == crate::stt::config::CUSTOM_REALTIME_PROVIDER {
+        return config.stt_realtime.resolve_secret(vault);
     }
     let provider = stt_credential_provider(config);
     let legacy_secret = if provider == crate::stt::config::CUSTOM_WHISPER_PROVIDER {

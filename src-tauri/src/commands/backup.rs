@@ -21,6 +21,8 @@ fn backup_snapshot_config(mut config: storage::AppConfig) -> storage::AppConfig 
     config.stt_api_key.clear();
     config.stt_custom_api_key.clear();
     config.llm_api_key.clear();
+    // Routing addresses and insecure transport consent are device-local.
+    config.stt_realtime = Default::default();
     for endpoint in [&mut config.llm_base_url, &mut config.stt_custom_base_url] {
         let safe = endpoint.is_empty()
             || reqwest::Url::parse(endpoint).is_ok_and(|url| {
@@ -511,6 +513,11 @@ mod tests {
     #[test]
     fn aggregate_backup_config_excludes_credentials_and_sensitive_endpoints() {
         let config = storage::AppConfig {
+            stt_realtime: crate::stt::openai_realtime::RealtimeConfig {
+                endpoint: "wss://example.org/realtime".into(),
+                allow_insecure_remote: true,
+                ..Default::default()
+            },
             stt_api_key: "synthetic-stt-secret".into(),
             stt_custom_api_key: "synthetic-custom-secret".into(),
             llm_api_key: "synthetic-llm-secret".into(),
@@ -519,6 +526,7 @@ mod tests {
             ..storage::AppConfig::default()
         };
         let safe = super::backup_snapshot_config(config);
+        assert_eq!(safe.stt_realtime, Default::default());
         assert!(safe.stt_api_key.is_empty());
         assert!(safe.stt_custom_api_key.is_empty());
         assert!(safe.llm_api_key.is_empty());

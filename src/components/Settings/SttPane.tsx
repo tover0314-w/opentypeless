@@ -8,6 +8,7 @@ import {
   LANGUAGES,
   APPLE_SPEECH_PROVIDER,
   CUSTOM_WHISPER_PROVIDER,
+  REALTIME_PROVIDER,
   CUSTOM_STT_DEFAULTS,
   CUSTOM_STT_PRESETS,
   VOLCENGINE_STT_RESOURCES,
@@ -20,6 +21,7 @@ import {
   type SttProviderDiagnostics,
 } from '../../lib/tauri'
 import { SettingsControlGroup, SettingsRow } from './shared/SettingsRow'
+import { RealtimeFields } from '../shared/RealtimeFields'
 import { Select } from '../shared/Select'
 import { ProviderLogo } from '../shared/ProviderLogo'
 import { useProviderCredential } from '../../hooks/useProviderCredential'
@@ -89,6 +91,7 @@ export function SttPane({ grouped = false }: { grouped?: boolean }) {
 
   const isCloud = config.stt_provider === 'cloud'
   const isAppleSpeech = config.stt_provider === APPLE_SPEECH_PROVIDER
+  const isRealtime = config.stt_provider === REALTIME_PROVIDER
   const isCustomWhisper = config.stt_provider === CUSTOM_WHISPER_PROVIDER
   const isVolcengineDoubao = config.stt_provider === 'volcengine-doubao'
   const isAliyunQwen3 = config.stt_provider === 'aliyun-qwen3-asr'
@@ -114,7 +117,12 @@ export function SttPane({ grouped = false }: { grouped?: boolean }) {
     error: credentialErrorMessage,
     edit: editCredential,
     flush: flushCredential,
-  } = useProviderCredential('stt', credentialProvider, legacyApiKey, !isCloud && !isAppleSpeech)
+  } = useProviderCredential(
+    'stt',
+    credentialProvider,
+    legacyApiKey,
+    !isCloud && !isAppleSpeech && !isRealtime,
+  )
   const [sttDiagnostics, setSttDiagnostics] = useState<SttProviderDiagnostics | null>(null)
   const supportsAppleSpeech = platformCapabilities
     ? platformCapabilities.os === 'macos'
@@ -634,7 +642,8 @@ export function SttPane({ grouped = false }: { grouped?: boolean }) {
         </SettingsRow>
       )}
 
-      {!isCloud && !isAppleSpeech && (
+      {isRealtime && <RealtimeFields />}
+      {!isCloud && !isAppleSpeech && !isRealtime && (
         <SettingsRow
           title={isCustomWhisper ? t('settings.customSttApiKeyOptional') : t('settings.apiKey')}
           description={

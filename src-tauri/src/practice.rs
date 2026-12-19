@@ -757,20 +757,8 @@ async fn run_configured(
         })?
     };
     validate_practice_credentials(&config, &stt_key, &llm_key)?;
-    let custom = if config.stt_provider == crate::stt::config::CUSTOM_WHISPER_PROVIDER {
-        Some(
-            crate::stt::config::build_custom_whisper_config(
-                &config.stt_custom_base_url,
-                &config.stt_custom_model,
-            )
-            .map_err(crate::error::AppError::Config)?,
-        )
-    } else {
-        None
-    };
     let client = app.state::<reqwest::Client>().inner().clone();
-    let mut provider =
-        crate::stt::create_provider(&config.stt_provider, custom, Some(client.clone()))?;
+    let mut provider = crate::stt::create_for_config(&config, client.clone())?;
     let stt_config = crate::stt::SttConfig {
         api_key: stt_key,
         language: (config.stt_language != "multi").then(|| config.stt_language.clone()),

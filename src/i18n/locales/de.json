@@ -1,4 +1,18 @@
 {
+  "realtime": {
+    "endpoint": "WebSocket-URL",
+    "invalid": "Vollständige ws://- oder wss://-URL ohne Zugangsdaten oder Fragment eingeben.",
+    "insecure": "Audio und Anmeldedaten für diese Adresse unverschlüsselt senden",
+    "rate": "PCM-Abtastrate",
+    "turn": "Segmentierung",
+    "manual": "Bei Stopp senden",
+    "vad": "Server-VAD",
+    "auth": "Authentifizierung",
+    "none": "Keine",
+    "silence": "Stille (ms)",
+    "vadHint": "Nur für Server, die VAD-Ereignisse vor der Ping-Antwort verarbeiten.",
+    "vaultError": "Zugriff auf den Anmeldedatenspeicher fehlgeschlagen."
+  },
   "practice": {
     "start": "Diktat ausprobieren",
     "stop": "Stoppen",
@@ -1279,6 +1293,7 @@
       "groqWhisper": "Groq Whisper",
       "siliconflow": "SiliconFlow",
       "appleSpeech": "Apple Speech (lokal)",
+      "realtime": "OpenAI Realtime (WebSocket)",
       "customWhisper": "Lokal / eigener Whisper-Dienst",
       "cloud": "OpenTypeless-Cloud-Dienst"
     },

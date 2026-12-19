@@ -1,4 +1,18 @@
 {
+  "realtime": {
+    "endpoint": "WebSocket 完整地址",
+    "invalid": "请输入完整的 ws:// 或 wss:// 地址，不含凭据或片段。",
+    "insecure": "允许向此地址明文发送音频和凭据",
+    "rate": "PCM 采样率",
+    "turn": "分段方式",
+    "manual": "停止时提交",
+    "vad": "服务端 VAD",
+    "auth": "认证方式",
+    "none": "无需认证",
+    "silence": "静音时长（毫秒）",
+    "vadHint": "仅适用于确认会在回复 Ping 前处理完 VAD 事件的服务。",
+    "vaultError": "无法读写系统凭据库。"
+  },
   "practice": {
     "start": "试试口述",
     "stop": "停止",
@@ -1279,6 +1293,7 @@
       "groqWhisper": "Groq Whisper",
       "siliconflow": "硅基流动 SiliconFlow",
       "appleSpeech": "Apple Speech（本地）",
+      "realtime": "自定义 OpenAI Realtime",
       "customWhisper": "本地 / 自定义 Whisper",
       "cloud": "OpenTypeless 云服务"
     },

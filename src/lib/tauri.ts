@@ -269,6 +269,7 @@ export async function saveOnboardingConfig(config: AppConfig): Promise<AppConfig
     config.stt_api_key?.trim() &&
     config.stt_provider !== 'cloud' &&
     config.stt_provider !== 'custom-whisper' &&
+    config.stt_provider !== 'custom-openai-realtime' &&
     config.stt_provider !== 'apple-speech'
   ) {
     await setCredential('stt', config.stt_provider, config.stt_api_key)
@@ -542,6 +543,16 @@ export async function getSttProviderDiagnostics(
 }
 
 // Connection test
+export function realtimeCredentialSlot(
+  settings: Pick<AppConfig['stt_realtime'], 'endpoint' | 'allow_insecure_remote'>,
+) {
+  return invoke<string>('realtime_credential_slot', { settings })
+}
+
+export function testRealtimeConnection(settings: AppConfig['stt_realtime'], language: string) {
+  return invoke<number>('test_realtime_connection', { settings, language })
+}
+
 export async function testSttConnection(
   apiKey: string,
   provider: string,

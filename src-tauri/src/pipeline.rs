@@ -367,7 +367,12 @@ fn history_provider_kind(config: &storage::AppConfig) -> storage::HistoryProvide
     if provider == "cloud" {
         return storage::HistoryProviderKind::ManagedCloud;
     }
-    if provider == "ollama"
+    if (provider == stt::config::CUSTOM_REALTIME_PROVIDER
+        && config
+            .stt_realtime
+            .endpoint_url()
+            .is_ok_and(|url| matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"))))
+        || provider == "ollama"
         || provider == "apple-speech"
         || (provider == "custom-whisper"
             && (config.stt_custom_base_url.contains("localhost")
@@ -992,11 +997,12 @@ fn empty_recognition_outcome(heard_audio: bool) -> SttWaitOutcome {
 
 /// History status for a take that ended without a transcript: dismissed by the user, silent, or
 /// interrupted. Superseded or system-aborted takes (`keeps_failed_take == false`) are not kept.
-/// Saved recordings can only be re-recognized by providers that accept a whole file.
+/// Only providers supporting replay of a complete PCM buffer.
 fn supports_archived_audio_recognition(provider: &str) -> bool {
     provider == "cloud"
         || provider == stt::config::APPLE_SPEECH_PROVIDER
         || provider == stt::config::CUSTOM_WHISPER_PROVIDER
+        || provider == stt::config::CUSTOM_REALTIME_PROVIDER
         || stt::config::get_whisper_config(provider).is_some()
 }
 
@@ -1552,7 +1558,6 @@ impl PipelineHandle {
     }
 
     pub async fn retry_transcription(&self) -> Result<String> {
-        use crate::stt::SttProvider;
         let _guard = self.try_voice_start_guard().map_err(anyhow::Error::msg)?;
         anyhow::ensure!(
             self.current_state() == PipelineState::Idle,
@@ -1582,27 +1587,34 @@ impl PipelineHandle {
             self.clear_retry_audio();
             anyhow::bail!("Failed audio has expired");
         }
-        let mut credential_config = config.clone();
-        if config.stt_provider != retained.provider.provider_name {
-            credential_config.stt_api_key.clear();
-            credential_config.stt_custom_api_key.clear();
-        }
-        credential_config.stt_provider = retained.provider.provider_name.clone();
-        retained.config.api_key =
-            match resolve_stt_config_secret(&credential_config, &SystemCredentialVault) {
-                Ok(secret) => secret,
-                Err(error) => {
-                    *self
-                        .retry_audio
-                        .lock()
-                        .unwrap_or_else(|error| error.into_inner()) = Some(retained);
-                    return Err(error);
+        let secret = match &retained.provider {
+            stt::ProviderConfig::Realtime(settings) => {
+                settings.resolve_secret(&SystemCredentialVault)
+            }
+            stt::ProviderConfig::Whisper(settings) => {
+                let mut credential_config = config.clone();
+                if config.stt_provider != settings.provider_name {
+                    credential_config.stt_api_key.clear();
+                    credential_config.stt_custom_api_key.clear();
                 }
-            };
-        let mut provider = crate::stt::whisper_compat::WhisperCompatProvider::with_client(
-            retained.provider.clone(),
-            self.shared_client.clone(),
-        );
+                credential_config.stt_provider = settings.provider_name.clone();
+                resolve_stt_config_secret(&credential_config, &SystemCredentialVault)
+            }
+        };
+        retained.config.api_key = match secret {
+            Ok(secret) => secret,
+            Err(error) => {
+                *self
+                    .retry_audio
+                    .lock()
+                    .unwrap_or_else(|error| error.into_inner()) = Some(retained);
+                return Err(error);
+            }
+        };
+        let mut provider = retained
+            .provider
+            .clone()
+            .build(Some(self.shared_client.clone()));
         let Some(operation) = self.begin_operation(PipelineState::Transcribing) else {
             retained.config.api_key.clear();
             *self
@@ -1689,7 +1701,7 @@ impl PipelineHandle {
         let provider_name = config.stt_provider.as_str();
         anyhow::ensure!(
             supports_archived_audio_recognition(provider_name),
-            "Choose Apple Speech or a file-based Whisper provider before retrying history"
+            "Choose a provider supporting saved recordings before retrying history"
         );
         let audio = self
             .app_handle
@@ -1698,19 +1710,7 @@ impl PipelineHandle {
             .await?
             .ok_or_else(|| anyhow::anyhow!("No saved recording for this entry"))?;
         let pcm = crate::audio::archive::decode_archive_wav(&audio).map_err(anyhow::Error::msg)?;
-        let custom = if provider_name == stt::config::CUSTOM_WHISPER_PROVIDER {
-            Some(
-                stt::config::build_custom_whisper_config(
-                    &config.stt_custom_base_url,
-                    &config.stt_custom_model,
-                )
-                .map_err(anyhow::Error::msg)?,
-            )
-        } else {
-            None
-        };
-        let mut provider =
-            stt::create_provider(provider_name, custom, Some(self.shared_client.clone()))?;
+        let mut provider = stt::create_for_config(config, self.shared_client.clone())?;
         let cloud_session = self.app_handle.state::<SessionTokenStore>().snapshot();
         let operation_id = generate_cloud_operation_id();
         let stt_config = SttConfig {
@@ -2484,43 +2484,6 @@ impl PipelineHandle {
             return Ok(());
         }
 
-        let custom_whisper_config =
-            if config_data.stt_provider == stt::config::CUSTOM_WHISPER_PROVIDER {
-                match stt::config::build_custom_whisper_config(
-                    &config_data.stt_custom_base_url,
-                    &config_data.stt_custom_model,
-                ) {
-                    Ok(cfg) => Some(cfg),
-                    Err(e) => {
-                        if let Some(attempt) = operation.experience() {
-                            attempt.stt("failed", None, Some("configuration_failed"));
-                            attempt.finish(Some("failed"), Some("stt"));
-                        }
-                        let _ = self.app_handle.emit("pipeline:error", e);
-                        *self
-                            .preloaded_config
-                            .lock()
-                            .unwrap_or_else(|e| e.into_inner()) = None;
-                        *self
-                            .preloaded_app_ctx
-                            .lock()
-                            .unwrap_or_else(|e| e.into_inner()) = None;
-                        *self
-                            .preloaded_dictionary
-                            .lock()
-                            .unwrap_or_else(|e| e.into_inner()) = None;
-                        *self
-                            .preloaded_correction_rules
-                            .lock()
-                            .unwrap_or_else(|e| e.into_inner()) = None;
-                        self.finish_operation(&operation);
-                        return Ok(());
-                    }
-                }
-            } else {
-                None
-            };
-
         // Prepare STT configuration before starting the shared audio/STT readiness phase.
         *self
             .cloud_operation_id
@@ -2557,13 +2520,13 @@ impl PipelineHandle {
             stt::cloud::warm_managed_cloud_on_intent(self.shared_client.clone(), session_token);
         }
 
-        let mut provider = match stt::create_provider(
-            &config_data.stt_provider,
-            custom_whisper_config,
-            Some(self.shared_client.clone()),
-        ) {
+        let mut provider = match stt::create_for_config(&config_data, self.shared_client.clone()) {
             Ok(provider) => provider,
             Err(e) => {
+                if let Some(attempt) = operation.experience() {
+                    attempt.stt("failed", None, Some("configuration_failed"));
+                    attempt.finish(Some("failed"), Some("stt"));
+                }
                 tracing::error!("STT provider creation failed: {}", e);
                 let _ = self
                     .app_handle

@@ -120,10 +120,12 @@ export function useProviderCredential(
     [save],
   )
 
-  const flush = useCallback(() => {
+  const flush = useCallback(async () => {
     const draft = current.current
-    if (draft?.active) return save(draft)
-    return Promise.resolve()
+    if (!draft?.active) return true
+    const version = draft.version
+    await save(draft)
+    return draft.active && draft.version === version && !draft.dirty
   }, [save])
 
   return { value, error, edit, flush }

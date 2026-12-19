@@ -215,6 +215,15 @@ mod tests {
     use super::*;
 
     #[test]
+    fn realtime_credential_slots_fit_the_vault_ipc_contract() {
+        let config = crate::stt::openai_realtime::RealtimeConfig {
+            endpoint: "wss://example.org/realtime".into(),
+            ..Default::default()
+        };
+        assert!(validate_credential_target("stt".into(), config.credential_provider()).is_ok());
+    }
+
+    #[test]
     fn credential_migration_commit_broadcast_redacts_secrets_and_preserves_owned_revision() {
         use std::sync::{Arc, Mutex};
         use tauri::Listener;

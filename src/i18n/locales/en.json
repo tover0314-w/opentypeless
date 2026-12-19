@@ -1,4 +1,18 @@
 {
+  "realtime": {
+    "endpoint": "WebSocket URL",
+    "invalid": "Enter a full ws:// or wss:// URL without credentials or fragments.",
+    "insecure": "Allow unencrypted audio and credentials for this address",
+    "rate": "PCM sample rate",
+    "turn": "Turn detection",
+    "manual": "Commit on stop",
+    "vad": "Server VAD",
+    "auth": "Authentication",
+    "none": "None",
+    "silence": "Silence (ms)",
+    "vadHint": "Only use with servers that process VAD events before replying to Ping.",
+    "vaultError": "Could not access the credential vault."
+  },
   "practice": {
     "start": "Try dictation",
     "stop": "Stop",
@@ -1279,6 +1293,7 @@
       "groqWhisper": "Groq Whisper",
       "siliconflow": "SiliconFlow",
       "appleSpeech": "Apple Speech (Local)",
+      "realtime": "OpenAI Realtime (WebSocket)",
       "customWhisper": "Local / Custom Whisper",
       "cloud": "OpenTypeless Cloud"
     },

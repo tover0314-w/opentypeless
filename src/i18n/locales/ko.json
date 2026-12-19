@@ -1,4 +1,18 @@
 {
+  "realtime": {
+    "endpoint": "WebSocket URL",
+    "invalid": "인증 정보와 프래그먼트가 없는 전체 ws:// 또는 wss:// URL을 입력하세요.",
+    "insecure": "이 주소로 암호화되지 않은 오디오와 인증 정보 전송 허용",
+    "rate": "PCM 샘플링 속도",
+    "turn": "구간 감지",
+    "manual": "중지 시 확정",
+    "vad": "서버 VAD",
+    "auth": "인증",
+    "none": "없음",
+    "silence": "무음 시간(ms)",
+    "vadHint": "Ping 응답 전에 VAD 이벤트를 처리하는 서버에서만 사용하세요.",
+    "vaultError": "자격 증명 저장소에 접근할 수 없습니다."
+  },
   "practice": {
     "start": "음성 입력 체험",
     "stop": "중지",
@@ -1279,6 +1293,7 @@
       "groqWhisper": "Groq Whisper",
       "siliconflow": "SiliconFlow",
       "appleSpeech": "Apple Speech(로컬)",
+      "realtime": "OpenAI Realtime (WebSocket)",
       "customWhisper": "로컬 / 사용자 지정 Whisper",
       "cloud": "OpenTypeless 클라우드"
     },

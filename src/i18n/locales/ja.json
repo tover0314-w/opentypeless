@@ -1,4 +1,18 @@
 {
+  "realtime": {
+    "endpoint": "WebSocket URL",
+    "invalid": "認証情報やフラグメントを含まない ws:// または wss:// の完全な URL を入力してください。",
+    "insecure": "このアドレスへの音声と認証情報の平文送信を許可する",
+    "rate": "PCM サンプルレート",
+    "turn": "区切りの検出",
+    "manual": "停止時に確定",
+    "vad": "サーバー VAD",
+    "auth": "認証",
+    "none": "なし",
+    "silence": "無音時間（ミリ秒）",
+    "vadHint": "Ping 応答前に VAD イベントを処理するサーバーでのみ使用してください。",
+    "vaultError": "資格情報ストアにアクセスできません。"
+  },
   "practice": {
     "start": "音声入力を試す",
     "stop": "停止",
@@ -1279,6 +1293,7 @@
       "groqWhisper": "Groq Whisper",
       "siliconflow": "SiliconFlow",
       "appleSpeech": "Apple Speech（ローカル）",
+      "realtime": "OpenAI Realtime (WebSocket)",
       "customWhisper": "ローカル / カスタム Whisper",
       "cloud": "OpenTypeless クラウド"
     },

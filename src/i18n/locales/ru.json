@@ -1,4 +1,18 @@
 {
+  "realtime": {
+    "endpoint": "URL WebSocket",
+    "invalid": "Введите полный URL ws:// или wss:// без учётных данных и фрагмента.",
+    "insecure": "Разрешить незашифрованную передачу аудио и учётных данных по этому адресу",
+    "rate": "Частота PCM",
+    "turn": "Сегментация",
+    "manual": "При остановке",
+    "vad": "VAD сервера",
+    "auth": "Аутентификация",
+    "none": "Нет",
+    "silence": "Тишина (мс)",
+    "vadHint": "Только для серверов, обрабатывающих события VAD до ответа на Ping.",
+    "vaultError": "Нет доступа к хранилищу учётных данных."
+  },
   "practice": {
     "start": "Попробовать диктовку",
     "stop": "Остановить",
@@ -1279,6 +1293,7 @@
       "groqWhisper": "Groq Whisper",
       "siliconflow": "SiliconFlow",
       "appleSpeech": "Apple Speech (локально)",
+      "realtime": "OpenAI Realtime (WebSocket)",
       "customWhisper": "Локальный / свой Whisper",
       "cloud": "Облако OpenTypeless"
     },

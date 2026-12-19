@@ -1,4 +1,18 @@
 {
+  "realtime": {
+    "endpoint": "URL do WebSocket",
+    "invalid": "Insira uma URL ws:// ou wss:// completa sem credenciais ou fragmentos.",
+    "insecure": "Permitir áudio e credenciais sem criptografia para este endereço",
+    "rate": "Taxa PCM",
+    "turn": "Segmentação",
+    "manual": "Enviar ao parar",
+    "vad": "VAD do servidor",
+    "auth": "Autenticação",
+    "none": "Nenhuma",
+    "silence": "Silêncio (ms)",
+    "vadHint": "Somente para servidores que processam os eventos VAD antes de responder ao ping.",
+    "vaultError": "Não foi possível acessar o cofre de credenciais."
+  },
   "practice": {
     "start": "Experimentar ditado",
     "stop": "Parar",
@@ -1279,6 +1293,7 @@
       "groqWhisper": "Groq Whisper",
       "siliconflow": "SiliconFlow",
       "appleSpeech": "Apple Speech (local)",
+      "realtime": "OpenAI Realtime (WebSocket)",
       "customWhisper": "Whisper local / personalizado",
       "cloud": "Nuvem do OpenTypeless"
     },

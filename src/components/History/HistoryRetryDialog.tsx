@@ -10,6 +10,7 @@ const SUPPORTED_PROVIDERS = new Set([
   'apple-speech',
   'cloud',
   'custom-whisper',
+  'custom-openai-realtime',
   'openai-whisper',
   'groq-whisper',
   'glm-asr',

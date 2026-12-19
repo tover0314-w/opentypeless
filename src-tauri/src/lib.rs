@@ -2382,6 +2382,8 @@ pub fn run() {
             commands::credentials::clear_credential,
             commands::credentials::migrate_legacy_credentials,
             commands::stt::get_stt_provider_diagnostics,
+            commands::stt::realtime_credential_slot,
+            commands::stt::test_realtime_connection,
             commands::stt::get_stt_recording_capability,
             commands::stt::cache_managed_stt_capability,
             commands::stt::clear_managed_stt_capability,

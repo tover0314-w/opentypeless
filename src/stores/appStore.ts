@@ -37,7 +37,17 @@ export type SttProvider =
   | 'siliconflow'
   | 'apple-speech'
   | 'custom-whisper'
+  | 'custom-openai-realtime'
   | 'cloud'
+
+export interface RealtimeSettings {
+  endpoint: string
+  model: string
+  authentication: 'none' | 'bearer'
+  wire_rate: 16000 | 24000
+  turn_detection: 'manual' | { server_vad_ordered_pong: { silence_ms: number } }
+  allow_insecure_remote: boolean
+}
 
 export type AliyunQwenRegion = 'china-mainland' | 'international'
 export type LlmProvider =
@@ -216,6 +226,7 @@ export interface AppConfig {
   stt_custom_preset: 'speaches' | 'custom'
   stt_custom_base_url: string
   stt_custom_model: string
+  stt_realtime: RealtimeSettings
   stt_volcengine_resource_id: string
   stt_aliyun_qwen_region: AliyunQwenRegion
   stt_language: string
@@ -821,17 +832,19 @@ function syncHotkeyConfig(previous: AppConfig, partial: Partial<AppConfig>): App
 }
 
 function modelStateForConfigChange(previous: AppConfig, next: AppConfig) {
-  const sttChanged = (
-    [
-      'stt_provider',
-      'stt_api_key',
-      'stt_custom_api_key',
-      'stt_custom_base_url',
-      'stt_custom_model',
-      'stt_volcengine_resource_id',
-      'stt_aliyun_qwen_region',
-    ] as const
-  ).some((field) => previous[field] !== next[field])
+  const sttChanged =
+    !valuesEqual(previous.stt_realtime, next.stt_realtime) ||
+    (
+      [
+        'stt_provider',
+        'stt_api_key',
+        'stt_custom_api_key',
+        'stt_custom_base_url',
+        'stt_custom_model',
+        'stt_volcengine_resource_id',
+        'stt_aliyun_qwen_region',
+      ] as const
+    ).some((field) => previous[field] !== next[field])
   const endpointChanged =
     previous.llm_provider !== next.llm_provider ||
     previous.llm_base_url !== next.llm_base_url ||
@@ -853,6 +866,14 @@ const defaultConfig: AppConfig = {
   stt_custom_preset: 'speaches',
   stt_custom_base_url: 'http://localhost:8000/v1',
   stt_custom_model: 'Systran/faster-whisper-large-v3',
+  stt_realtime: {
+    endpoint: '',
+    model: '',
+    authentication: 'bearer',
+    wire_rate: 24000,
+    turn_detection: 'manual',
+    allow_insecure_remote: false,
+  },
   stt_volcengine_resource_id: 'volc.seedasr.sauc.duration',
   stt_aliyun_qwen_region: 'china-mainland',
   stt_language: 'multi',

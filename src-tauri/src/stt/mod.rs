@@ -6,6 +6,7 @@ pub mod cloud;
 pub mod config;
 pub mod deepgram;
 pub mod managed_audio;
+pub mod openai_realtime;
 pub mod volcengine;
 pub mod whisper_compat;
 
@@ -71,9 +72,67 @@ pub trait SttProvider: Send + Sync {
     fn name(&self) -> &str;
 }
 
+#[derive(Clone)]
+pub enum ProviderConfig {
+    Whisper(WhisperCompatConfig),
+    Realtime(openai_realtime::RealtimeConfig),
+}
+
+impl ProviderConfig {
+    pub fn name(&self) -> &str {
+        match self {
+            Self::Whisper(c) => &c.provider_name,
+            Self::Realtime(_) => config::CUSTOM_REALTIME_PROVIDER,
+        }
+    }
+
+    pub fn build(self, client: Option<reqwest::Client>) -> Box<dyn SttProvider> {
+        match self {
+            Self::Whisper(c) => match client {
+                Some(client) => Box::new(WhisperCompatProvider::with_client(c, client)),
+                None => Box::new(WhisperCompatProvider::new(c)),
+            },
+            Self::Realtime(c) => Box::new(openai_realtime::RealtimeProvider::new(c)),
+        }
+    }
+}
+
+/// Shared by dictation, Ask, practice and explicit history replay.
+pub fn create_for_config(
+    config: &crate::storage::AppConfig,
+    client: reqwest::Client,
+) -> Result<Box<dyn SttProvider>, AppError> {
+    let custom = match config.stt_provider.as_str() {
+        config::CUSTOM_REALTIME_PROVIDER => {
+            Some(ProviderConfig::Realtime(config.stt_realtime.clone()))
+        }
+        config::CUSTOM_WHISPER_PROVIDER => Some(ProviderConfig::Whisper(
+            config::build_custom_whisper_config(
+                &config.stt_custom_base_url,
+                &config.stt_custom_model,
+            )
+            .map_err(AppError::Config)?,
+        )),
+        _ => None,
+    };
+    create_configured_provider(&config.stt_provider, custom, Some(client))
+}
+
 pub fn create_provider(
     provider_name: &str,
     custom_whisper_config: Option<WhisperCompatConfig>,
+    client: Option<reqwest::Client>,
+) -> Result<Box<dyn SttProvider>, AppError> {
+    create_configured_provider(
+        provider_name,
+        custom_whisper_config.map(ProviderConfig::Whisper),
+        client,
+    )
+}
+
+pub fn create_configured_provider(
+    provider_name: &str,
+    custom: Option<ProviderConfig>,
     client: Option<reqwest::Client>,
 ) -> Result<Box<dyn SttProvider>, AppError> {
     match provider_name {
@@ -98,24 +157,24 @@ pub fn create_provider(
         volcengine::VOLCENGINE_DOUBAO_PROVIDER => {
             Ok(Box::new(volcengine::VolcengineDoubaoProvider::new()))
         }
-        config::CUSTOM_WHISPER_PROVIDER => {
-            let wc = custom_whisper_config.ok_or_else(|| {
-                AppError::Config("Local / Custom Whisper is missing base URL or model".to_string())
-            })?;
-            Ok(match client {
-                Some(ref c) => Box::new(WhisperCompatProvider::with_client(wc, c.clone())),
-                None => Box::new(WhisperCompatProvider::new(wc)),
-            })
-        }
+        config::CUSTOM_REALTIME_PROVIDER => match custom {
+            Some(ProviderConfig::Realtime(c)) => Ok(ProviderConfig::Realtime(c).build(client)),
+            _ => Err(AppError::Config(
+                "Missing Custom Realtime configuration".into(),
+            )),
+        },
+        config::CUSTOM_WHISPER_PROVIDER => match custom {
+            Some(ProviderConfig::Whisper(c)) => Ok(ProviderConfig::Whisper(c).build(client)),
+            _ => Err(AppError::Config(
+                "Local / Custom Whisper is missing base URL or model".into(),
+            )),
+        },
         name => {
             // All Whisper-compatible providers share the same HTTP upload logic.
             // Config is centralised in config::build_known_whisper_config.
             let wc = config::build_known_whisper_config(name)
                 .ok_or_else(|| AppError::Config(format!("Unknown STT provider: {}", name)))?;
-            Ok(match client {
-                Some(ref c) => Box::new(WhisperCompatProvider::with_client(wc, c.clone())),
-                None => Box::new(WhisperCompatProvider::new(wc)),
-            })
+            Ok(ProviderConfig::Whisper(wc).build(client))
         }
     }
 }

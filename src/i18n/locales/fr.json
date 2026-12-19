@@ -1,4 +1,18 @@
 {
+  "realtime": {
+    "endpoint": "URL WebSocket",
+    "invalid": "Saisissez une URL ws:// ou wss:// complète sans identifiants ni fragment.",
+    "insecure": "Autoriser l’envoi en clair de l’audio et des identifiants à cette adresse",
+    "rate": "Fréquence PCM",
+    "turn": "Segmentation",
+    "manual": "Valider à l’arrêt",
+    "vad": "VAD serveur",
+    "auth": "Authentification",
+    "none": "Aucune",
+    "silence": "Silence (ms)",
+    "vadHint": "Uniquement si le serveur traite les événements VAD avant de répondre au ping.",
+    "vaultError": "Accès au coffre des identifiants impossible."
+  },
   "practice": {
     "start": "Essayer la dictée",
     "stop": "Arrêter",
@@ -1279,6 +1293,7 @@
       "groqWhisper": "Groq Whisper",
       "siliconflow": "SiliconFlow",
       "appleSpeech": "Apple Speech (local)",
+      "realtime": "OpenAI Realtime (WebSocket)",
       "customWhisper": "Whisper local / personnalisé",
       "cloud": "Cloud OpenTypeless"
     },

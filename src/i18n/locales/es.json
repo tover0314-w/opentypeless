@@ -1,4 +1,18 @@
 {
+  "realtime": {
+    "endpoint": "URL de WebSocket",
+    "invalid": "Usa una URL ws:// o wss:// completa sin credenciales ni fragmentos.",
+    "insecure": "Permitir audio y credenciales sin cifrar para esta dirección",
+    "rate": "Frecuencia PCM",
+    "turn": "Segmentación",
+    "manual": "Enviar al detener",
+    "vad": "VAD del servidor",
+    "auth": "Autenticación",
+    "none": "Ninguna",
+    "silence": "Silencio (ms)",
+    "vadHint": "Solo para servidores que procesan los eventos VAD antes de responder al ping.",
+    "vaultError": "No se pudo acceder al almacén de credenciales."
+  },
   "practice": {
     "start": "Probar dictado",
     "stop": "Detener",
@@ -1279,6 +1293,7 @@
       "groqWhisper": "Groq Whisper",
       "siliconflow": "SiliconFlow",
       "appleSpeech": "Apple Speech (local)",
+      "realtime": "OpenAI Realtime (WebSocket)",
       "customWhisper": "Whisper local / personalizado",
       "cloud": "Nube de OpenTypeless"
     },

@@ -4,10 +4,12 @@ import { isMacPlatform, useAppStore, type AppConfig } from '../../stores/appStor
 import {
   APPLE_SPEECH_PROVIDER,
   CUSTOM_WHISPER_PROVIDER,
+  REALTIME_PROVIDER,
   ONBOARDING_STT_PROVIDERS,
   STT_PROVIDERS,
 } from '../../lib/constants'
 import { testSttConnection } from '../../lib/tauri'
+import { RealtimeFields } from '../shared/RealtimeFields'
 import { Select } from '../shared/Select'
 import { CheckCircle2, XCircle, Loader2 } from 'lucide-react'
 
@@ -132,7 +134,12 @@ export function SttSetupStep() {
             aria-label={t('onboarding.stt.serviceLabel')}
             value={selectedProvider}
             onChange={(value) => {
-              updateConfig({ stt_provider: value as AppConfig['stt_provider'] })
+              updateConfig({
+                stt_provider: value as AppConfig['stt_provider'],
+                ...(value === REALTIME_PROVIDER || selectedProvider === REALTIME_PROVIDER
+                  ? { stt_api_key: '' }
+                  : {}),
+              })
               setSttTestStatus('idle')
             }}
             options={availableProviders.map((p) => ({
@@ -163,43 +170,47 @@ export function SttSetupStep() {
         </div>
       )}
 
-      <Field label={t(isAppleSpeech ? 'modelsPage.connection' : 'onboarding.stt.apiKeyLabel')}>
-        <div className="flex gap-2">
-          {!isAppleSpeech && (
-            <input
-              type="password"
-              aria-label={t('onboarding.stt.apiKeyLabel')}
-              value={isCustomWhisper ? config.stt_custom_api_key : config.stt_api_key}
-              onChange={(e) => {
-                updateConfig(
-                  isCustomWhisper
-                    ? { stt_custom_api_key: e.target.value }
-                    : { stt_api_key: e.target.value },
-                )
-                setSttTestStatus('idle')
-              }}
-              placeholder={t('onboarding.stt.apiKeyPlaceholder')}
-              className="field-control min-w-0 flex-1"
-            />
-          )}
-          <button
-            type="button"
-            onClick={handleTest}
-            disabled={
-              sttTestStatus === 'testing' ||
-              (!isAppleSpeech &&
-                (isCustomWhisper
-                  ? !config.stt_custom_base_url.trim() || !config.stt_custom_model.trim()
-                  : !config.stt_api_key))
-            }
-            className="btn-outline flex h-10 shrink-0 cursor-pointer items-center gap-1.5 px-4 text-[13px] disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {sttTestStatus === 'testing' && <Loader2 size={14} className="animate-spin" />}
-            {t('onboarding.stt.testButton')}
-          </button>
-        </div>
-        <TestStatusHint status={sttTestStatus} />
-      </Field>
+      {selectedProvider === REALTIME_PROVIDER ? (
+        <RealtimeFields />
+      ) : (
+        <Field label={t(isAppleSpeech ? 'modelsPage.connection' : 'onboarding.stt.apiKeyLabel')}>
+          <div className="flex gap-2">
+            {!isAppleSpeech && (
+              <input
+                type="password"
+                aria-label={t('onboarding.stt.apiKeyLabel')}
+                value={isCustomWhisper ? config.stt_custom_api_key : config.stt_api_key}
+                onChange={(e) => {
+                  updateConfig(
+                    isCustomWhisper
+                      ? { stt_custom_api_key: e.target.value }
+                      : { stt_api_key: e.target.value },
+                  )
+                  setSttTestStatus('idle')
+                }}
+                placeholder={t('onboarding.stt.apiKeyPlaceholder')}
+                className="field-control min-w-0 flex-1"
+              />
+            )}
+            <button
+              type="button"
+              onClick={handleTest}
+              disabled={
+                sttTestStatus === 'testing' ||
+                (!isAppleSpeech &&
+                  (isCustomWhisper
+                    ? !config.stt_custom_base_url.trim() || !config.stt_custom_model.trim()
+                    : !config.stt_api_key))
+              }
+              className="btn-outline flex h-10 shrink-0 cursor-pointer items-center gap-1.5 px-4 text-[13px] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {sttTestStatus === 'testing' && <Loader2 size={14} className="animate-spin" />}
+              {t('onboarding.stt.testButton')}
+            </button>
+          </div>
+          <TestStatusHint status={sttTestStatus} />
+        </Field>
+      )}
     </div>
   )
 }

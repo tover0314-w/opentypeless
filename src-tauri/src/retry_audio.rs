@@ -1,7 +1,7 @@
-use crate::stt::{whisper_compat::WhisperCompatConfig, SttConfig};
+use crate::stt::{whisper_compat::WhisperCompatConfig, ProviderConfig, SttConfig};
 use std::time::{Duration, Instant};
 
-const MAX_RETRY_AUDIO_BYTES: usize = 24 * 1024 * 1024;
+pub(crate) const MAX_RETRY_AUDIO_BYTES: usize = 24 * 1024 * 1024;
 const RETENTION: Duration = Duration::from_secs(600);
 
 pub async fn cancellable_retry<F, T>(
@@ -24,14 +24,22 @@ where
 }
 
 pub struct RetryAudio {
-    pub provider: WhisperCompatConfig,
+    pub provider: ProviderConfig,
     pub config: SttConfig,
     pub pcm: Vec<u8>,
     captured_at: Instant,
 }
 
 impl RetryAudio {
-    pub fn new(provider: WhisperCompatConfig, mut config: SttConfig, pcm: Vec<u8>) -> Option<Self> {
+    pub fn new(provider: WhisperCompatConfig, config: SttConfig, pcm: Vec<u8>) -> Option<Self> {
+        Self::from_provider(ProviderConfig::Whisper(provider), config, pcm)
+    }
+
+    pub(crate) fn from_provider(
+        provider: ProviderConfig,
+        mut config: SttConfig,
+        pcm: Vec<u8>,
+    ) -> Option<Self> {
         if pcm.is_empty() || pcm.len() > MAX_RETRY_AUDIO_BYTES {
             return None;
         }

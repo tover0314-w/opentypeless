@@ -643,7 +643,7 @@ mod tests {
         provider.send_audio(&[1, 0, 2, 0]).await.unwrap();
         assert!(provider.disconnect().await.is_err());
         let retained = provider.take_retry_audio().unwrap();
-        let mut replay = WhisperCompatProvider::new(retained.provider);
+        let mut replay = retained.provider.build(None);
         replay.connect(&retained.config).await.unwrap();
         replay.send_audio(&retained.pcm).await.unwrap();
         assert_eq!(

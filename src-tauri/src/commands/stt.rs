@@ -15,6 +15,38 @@ fn ensure_stt_configuration_window(label: &str) -> Result<(), String> {
 }
 
 #[tauri::command]
+pub fn realtime_credential_slot<R: tauri::Runtime>(
+    window: tauri::Window<R>,
+    settings: stt::openai_realtime::RealtimeConfig,
+) -> Result<String, String> {
+    ensure_stt_configuration_window(window.label())?;
+    settings.endpoint_url().map_err(|e| e.to_string())?;
+    Ok(settings.credential_provider())
+}
+
+/// Negotiate a transcription session without opening a microphone or uploading audio.
+#[tauri::command]
+pub async fn test_realtime_connection<R: tauri::Runtime>(
+    window: tauri::Window<R>,
+    settings: stt::openai_realtime::RealtimeConfig,
+    language: String,
+) -> Result<u32, String> {
+    ensure_stt_configuration_window(window.label())?;
+    settings.endpoint_url().map_err(|e| e.to_string())?;
+    let config = stt::SttConfig {
+        api_key: settings
+            .resolve_secret(&SystemCredentialVault)
+            .map_err(|e| e.to_string())?,
+        language: (language != "multi").then_some(language),
+        ..Default::default()
+    };
+    let mut provider = stt::openai_realtime::RealtimeProvider::new(settings);
+    let start = std::time::Instant::now();
+    provider.connect(&config).await.map_err(|e| e.to_string())?;
+    Ok(start.elapsed().as_millis() as u32)
+}
+
+#[tauri::command]
 pub async fn get_stt_recording_capability(
     state: tauri::State<'_, storage::ConfigManager>,
     provider: String,
@@ -663,7 +695,9 @@ mod tests {
             .invoke_handler(tauri::generate_handler![
                 get_stt_provider_diagnostics,
                 test_stt_connection,
-                bench_stt_connection
+                bench_stt_connection,
+                realtime_credential_slot,
+                test_realtime_connection,
             ])
             .build(tauri::test::mock_context(tauri::test::noop_assets()))
             .unwrap();
@@ -675,6 +709,8 @@ mod tests {
                 "get_stt_provider_diagnostics",
                 "test_stt_connection",
                 "bench_stt_connection",
+                "realtime_credential_slot",
+                "test_realtime_connection",
             ] {
                 let response = tauri::test::get_ipc_response(
                     &webview,
@@ -684,6 +720,7 @@ mod tests {
                         error: tauri::ipc::CallbackFn(1),
                         url: crate::test_ipc_origin().parse().unwrap(),
                         body: tauri::ipc::InvokeBody::Json(serde_json::json!({
+                            "settings": {}, "language": "multi",
                             "apiKey": "synthetic-key",
                             "provider": "cloud"
                         })),
