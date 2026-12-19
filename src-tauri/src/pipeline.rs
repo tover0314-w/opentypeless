@@ -2900,6 +2900,28 @@ impl PipelineHandle {
         let operation_for_retry = operation.clone();
 
         tokio::spawn(async move {
+            let publish_retry = |audio: crate::retry_audio::RetryAudio| {
+                let published = operations_for_retry.update_if_active(&operation_for_retry, || {
+                    *retry_audio_ref
+                        .lock()
+                        .unwrap_or_else(|error| error.into_inner()) = Some(audio);
+                    let _ = app_handle.emit("pipeline:retry_available", true);
+                });
+                if published {
+                    let retry_cache = retry_audio_ref.clone();
+                    let retry_app = app_handle.clone();
+                    tokio::spawn(async move {
+                        tokio::time::sleep(std::time::Duration::from_secs(600)).await;
+                        let mut cached = retry_cache
+                            .lock()
+                            .unwrap_or_else(|error| error.into_inner());
+                        if cached.as_ref().is_some_and(|audio| audio.is_expired()) {
+                            *cached = None;
+                            let _ = retry_app.emit("pipeline:retry_available", false);
+                        }
+                    });
+                }
+            };
             // Forward audio to STT and receive transcripts
             loop {
                 if !should_finalize_stt_task(
@@ -2950,6 +2972,9 @@ impl PipelineHandle {
                                         stt_control.id,
                                         &error,
                                     ) {
+                                        if let Some(audio) = provider.take_retry_audio() {
+                                            publish_retry(audio);
+                                        }
                                         let _ = app_handle.emit("pipeline:error", user_error);
                                     }
                                     break;
@@ -2993,33 +3018,7 @@ impl PipelineHandle {
                                             stt_control.id,
                                         ) {
                                             if let Some(audio) = provider.take_retry_audio() {
-                                                *retry_audio_ref
-                                                    .lock()
-                                                    .unwrap_or_else(|error| error.into_inner()) =
-                                                    Some(audio);
-                                                let _ = app_handle
-                                                    .emit("pipeline:retry_available", true);
-                                                let retry_cache = retry_audio_ref.clone();
-                                                let retry_app = app_handle.clone();
-                                                tokio::spawn(async move {
-                                                    tokio::time::sleep(
-                                                        std::time::Duration::from_secs(600),
-                                                    )
-                                                    .await;
-                                                    let mut cached = retry_cache
-                                                        .lock()
-                                                        .unwrap_or_else(|error| error.into_inner());
-                                                    if cached
-                                                        .as_ref()
-                                                        .is_some_and(|audio| audio.is_expired())
-                                                    {
-                                                        *cached = None;
-                                                        let _ = retry_app.emit(
-                                                            "pipeline:retry_available",
-                                                            false,
-                                                        );
-                                                    }
-                                                });
+                                                publish_retry(audio);
                                             }
                                             if let Some(epoch) = stt_session_epoch.as_deref() {
                                                 crate::error::emit_owned_cloud_session_invalid(
@@ -3090,6 +3089,9 @@ impl PipelineHandle {
                                     active_session_id_ref.as_ref(),
                                     stt_control.id,
                                 ) {
+                                    if let Some(audio) = provider.take_retry_audio() {
+                                        publish_retry(audio);
+                                    }
                                     if let Some(epoch) = stt_session_epoch.as_deref() {
                                         crate::error::emit_owned_cloud_session_invalid(
                                             &app_handle,
@@ -3125,27 +3127,7 @@ impl PipelineHandle {
                 )
                 .await;
                 if let Some(audio) = provider.take_retry_audio() {
-                    let published =
-                        operations_for_retry.update_if_active(&operation_for_retry, || {
-                            *retry_audio_ref
-                                .lock()
-                                .unwrap_or_else(|error| error.into_inner()) = Some(audio);
-                            let _ = app_handle.emit("pipeline:retry_available", true);
-                        });
-                    if published {
-                        let retry_cache = retry_audio_ref.clone();
-                        let retry_app = app_handle.clone();
-                        tokio::spawn(async move {
-                            tokio::time::sleep(std::time::Duration::from_secs(600)).await;
-                            let mut cached = retry_cache
-                                .lock()
-                                .unwrap_or_else(|error| error.into_inner());
-                            if cached.as_ref().is_some_and(|audio| audio.is_expired()) {
-                                *cached = None;
-                                let _ = retry_app.emit("pipeline:retry_available", false);
-                            }
-                        });
-                    }
+                    publish_retry(audio);
                 }
                 if let Some(user_error) = latch_stt_task_error_if_active(
                     abort_flag_ref.as_ref(),
@@ -5972,7 +5954,21 @@ mod tests {
         ] {
             assert!(worker.contains(&format!("tracing::error!(\"{message}\");")));
         }
-        assert!(worker.contains("provider.take_retry_audio()"));
+        for failure in [
+            "STT send audio failed",
+            "STT disconnect failed",
+            "STT receive failed",
+        ] {
+            let branch = worker
+                .split(failure)
+                .nth(1)
+                .unwrap()
+                .split("break;")
+                .next()
+                .unwrap();
+            assert!(branch.contains("provider.take_retry_audio()"), "{failure}");
+            assert!(branch.contains("publish_retry(audio)"), "{failure}");
+        }
         assert!(worker.contains("e.to_user_error()"));
     }
 

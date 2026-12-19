@@ -414,6 +414,25 @@ async fn mismatched_session_is_rejected_before_any_audio() {
 }
 
 #[tokio::test]
+async fn midstream_disconnect_retains_the_unsent_tail_for_one_explicit_retry() {
+    let (listener, cfg) = fixture(VAD).await;
+    let peer = tokio::spawn(async move {
+        let mut ws = accept(listener, false).await;
+        assert_eq!(audio(&mut ws).await, [5; FRAME_BYTES]);
+        ws.close(None).await.unwrap();
+    });
+    let mut provider = RealtimeProvider::new(cfg.clone());
+    provider.connect(&SttConfig::default()).await.unwrap();
+    provider.send_audio(&[5; FRAME_BYTES + 6]).await.unwrap();
+    assert!(provider.recv_transcript().await.is_err());
+    let saved = provider.take_retry_audio().unwrap();
+    assert_eq!(saved.pcm, [5; FRAME_BYTES + 6]);
+    assert!(matches!(saved.provider, ProviderConfig::Realtime(value) if value == cfg));
+    assert!(provider.take_retry_audio().is_none());
+    peer.await.unwrap();
+}
+
+#[tokio::test]
 async fn missing_completion_times_out_with_original_audio() {
     let (listener, cfg) = fixture(TurnDetection::Manual).await;
     let peer = tokio::spawn(async move {
