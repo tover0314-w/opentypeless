@@ -37,6 +37,18 @@ export function GeneralPane() {
   const accessibilityTrusted = useAppStore((s) => s.accessibilityTrusted)
   const { t } = useTranslation()
   const isMac = isMacPlatform()
+  const [diagnosticsEnabled, setDiagnosticsEnabled] = useState<boolean | null>(null)
+  useEffect(() => {
+    let active = true
+    void invoke<boolean>('experience_diagnostics_enabled')
+      .then((value) => {
+        if (active) setDiagnosticsEnabled(value)
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [])
   const [hotkeyStatus, setHotkeyStatus] = useState<HotkeyStatus | null>(null)
   const accessibilityRecoveryAttemptedRef = useRef(false)
 
@@ -261,6 +273,22 @@ export function GeneralPane() {
             />
           </div>
         </SettingsRow>
+        {diagnosticsEnabled !== null && (
+          <SettingsRow
+            title={t('experience.diagnostics')}
+            description={t('experience.diagnosticsDescription')}
+          >
+            <Toggle
+              ariaLabel={t('experience.diagnostics')}
+              checked={diagnosticsEnabled}
+              onChange={(checked) => {
+                void invoke('set_experience_diagnostics', { enabled: checked })
+                  .then(() => setDiagnosticsEnabled(checked))
+                  .catch(() => undefined)
+              }}
+            />
+          </SettingsRow>
+        )}
         {isMac && (
           <SettingsRow
             title={t('generalPane.showInDock')}

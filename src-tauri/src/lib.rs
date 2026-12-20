@@ -9,6 +9,7 @@ pub mod dictionary_io;
 pub mod edit_learning;
 pub mod error;
 pub mod escape_cancel;
+mod experience;
 mod history_sync_commands;
 pub mod history_sync_consent;
 pub mod history_sync_proposal;
@@ -62,6 +63,9 @@ mod update_install_request;
 pub mod voice_intent;
 mod voice_operation;
 mod window_state;
+
+#[doc(hidden)]
+pub use experience::ExperienceAttempt;
 
 pub use hotkey::{default_ask_shortcut, default_shortcut, parse_hotkey};
 pub use tray::{refresh_tray, TrayHandle};
@@ -1968,6 +1972,7 @@ pub fn run() {
         .manage(history_sync_consent::ConsentStore::default())
         .manage(history_sync_proposal::ProposalStore::default())
         .manage(session_commit::SessionCommitAttempts::default())
+        .manage(experience::ExperienceService::default())
         .manage(SessionTokenStore(
             Arc::new(Mutex::new(String::new())),
             std::sync::atomic::AtomicBool::new(false),
@@ -2018,6 +2023,7 @@ pub fn run() {
             let config_manager = app.state::<storage::ConfigManager>();
             let mut initial_config = tauri::async_runtime::block_on(config_manager.load())?;
 
+            experience::ExperienceService::start(&app_handle);
             let shared_client = build_shared_http_client();
 
             let app_registry = app_detector::registry::AppRegistry::builtin()
@@ -2321,6 +2327,9 @@ pub fn run() {
             secure_update::install_secure_update,
             update_install_request::request_update_install,
             update_install_request::consume_update_install_request,
+            experience::record_experience_event,
+            experience::experience_diagnostics_enabled,
+            experience::set_experience_diagnostics,
             commands::config::load_onboarding_completed,
             commands::config::save_onboarding_completed,
             start_recording,

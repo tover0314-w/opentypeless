@@ -7,6 +7,7 @@ struct OperationState {
     dismissed: AtomicBool,
     finished: AtomicBool,
     cancelled: watch::Sender<bool>,
+    experience: Mutex<Option<crate::ExperienceAttempt>>,
 }
 
 impl Default for OperationState {
@@ -16,6 +17,7 @@ impl Default for OperationState {
             dismissed: AtomicBool::default(),
             finished: AtomicBool::default(),
             cancelled: watch::channel(false).0,
+            experience: Mutex::new(None),
         }
     }
 }
@@ -28,6 +30,14 @@ impl OperationState {
     fn abort(&self) {
         self.aborted.store(true, Ordering::SeqCst);
         self.cancelled.send_replace(true);
+        if let Some(attempt) = self
+            .experience
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+        {
+            attempt.finish(Some("cancelled"), None);
+        }
     }
 }
 
@@ -169,6 +179,22 @@ impl VoiceOperations {
 }
 
 impl VoiceOperationToken {
+    pub(crate) fn set_experience(&self, attempt: Option<crate::ExperienceAttempt>) {
+        *self
+            .state
+            .experience
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = attempt;
+    }
+
+    pub(crate) fn experience(&self) -> Option<crate::ExperienceAttempt> {
+        self.state
+            .experience
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+    }
+
     /// True once the operation was aborted, superseded, or has finished.
     pub(crate) fn is_cancelled(&self) -> bool {
         !self.state.is_active()
@@ -289,10 +315,14 @@ mod tests {
     fn beginning_supersedes_an_unfinished_operation() {
         let operations = VoiceOperations::default();
         let old = begin(&operations);
+        // Diagnostics are optional; an operation without them must still cancel normally.
+        old.set_experience(None);
         let new = begin(&operations);
 
         assert!(old.is_aborted());
         assert!(!new.is_cancelled());
+        assert!(old.experience().is_none());
+        assert!(new.experience().is_none());
     }
 
     #[test]

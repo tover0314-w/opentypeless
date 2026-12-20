@@ -21,7 +21,7 @@ afterEach(() => {
 })
 
 describe('sidebar usage and upgrade', () => {
-  it('shows one estimated word allowance without exposing raw legacy meters', () => {
+  it('shows the actual speech and AI quotas for a fresh legacy entitlement', () => {
     const previous = useAuthStore.getState()
     try {
       useAuthStore.setState({
@@ -43,9 +43,11 @@ describe('sidebar usage and upgrade', () => {
       expect(screen.queryByText('shell.estimatedWordsRemaining')).toBeNull()
       expect(screen.queryByText('0 / 0 words')).toBeNull()
       const meters = screen.getAllByRole('progressbar')
-      expect(meters).toHaveLength(1)
-      expect(Number(meters[0].getAttribute('aria-valuenow'))).toBe(75)
-      expect(screen.getByText('1,500 / 2,000 words')).toBeInTheDocument()
+      expect(meters).toHaveLength(2)
+      expect(Number(meters[0].getAttribute('aria-valuenow'))).toBeCloseTo(66.6667)
+      expect(Number(meters[1].getAttribute('aria-valuenow'))).toBe(75)
+      expect(screen.getByText('10 experience.minutes')).toBeInTheDocument()
+      expect(screen.getByText('75,000 tokens')).toBeInTheDocument()
       expect(screen.queryByText('upgrade.stt')).toBeNull()
       expect(screen.queryByText('upgrade.llm')).toBeNull()
       act(() =>
@@ -62,7 +64,7 @@ describe('sidebar usage and upgrade', () => {
       expect(screen.queryByRole('progressbar')).toBeNull()
       expect(screen.getByText('—')).toBeInTheDocument()
       act(() => useAuthStore.setState({ quotaDataAvailable: true }))
-      expect(screen.getAllByRole('progressbar')).toHaveLength(1)
+      expect(screen.getAllByRole('progressbar')).toHaveLength(2)
       act(() => useAuthStore.setState({ user: null }))
       expect(screen.queryByRole('progressbar')).toBeNull()
     } finally {

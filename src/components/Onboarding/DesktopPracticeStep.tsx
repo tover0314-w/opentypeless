@@ -3,24 +3,75 @@ import { useTranslation } from 'react-i18next'
 import { useAppStore, type ShortcutBinding } from '../../stores/appStore'
 import { useVoiceHotkeys } from '../../lib/hotkeyLabels'
 import { TARGET_LANGUAGES } from '../../lib/constants'
-import { isMacPlatform } from '../../lib/accessibility'
+import { isMacPlatform, needsMacAccessibility } from '../../lib/accessibility'
 import { queueShortcutCaptureSave } from '../../hooks/useHotkeyCapture'
 import { useVoiceShortcuts } from '../../hooks/useVoiceShortcuts'
 import { Keycaps } from '../shared/Keycaps'
 import { MacFnKeyboardSetup } from '../shared/MacFnKeyboardSetup'
 import { ShortcutRecorderBox } from '../Settings/ShortcutKeycapInput'
 import { enqueueConfigSave } from '../Settings/shared/useAutoSaveConfig'
+import { useOnboardingAccessibility } from './useOnboardingAccessibility'
 import { usePracticeSession } from './usePracticeSession'
 import { usePracticeShortcut } from './usePracticeShortcut'
 import { PracticeSurface } from './PracticeSurface'
 
-export function DesktopPracticeStep({
-  onCompleted,
-  onSurfaceChange,
-}: {
+type DesktopPracticeProps = {
   onCompleted: (complete: boolean) => void
   onSurfaceChange: (surface: React.ReactNode) => void
-}) {
+}
+
+export function DesktopPracticeStep(props: DesktopPracticeProps) {
+  const { t } = useTranslation()
+  const { onCompleted } = props
+  const required = useAppStore((state) => needsMacAccessibility(state.config))
+  const { accessibilityTrusted, requesting, requestFailed, handleAccessibility } =
+    useOnboardingAccessibility(required, { recoverShortcut: false })
+  const canPractice = !required || (accessibilityTrusted === true && !requesting)
+
+  useEffect(() => {
+    if (required && accessibilityTrusted !== null) {
+      useAppStore.getState().setAccessibilityTrusted(accessibilityTrusted)
+    }
+  }, [required, accessibilityTrusted])
+
+  useEffect(() => {
+    if (!canPractice) onCompleted(false)
+  }, [canPractice, onCompleted])
+
+  if (canPractice) return <DesktopPractice {...props} />
+
+  return (
+    <div className="flex h-full flex-col justify-center gap-4 pb-10">
+      <h1 className="text-[30px] font-semibold leading-[38px]">
+        {t('onboarding.desktopPractice.title')}
+      </h1>
+      <p role="status" className="text-[14px] text-text-secondary">
+        {t(
+          accessibilityTrusted === false
+            ? 'settings.accessibilityRequired'
+            : 'settings.diagnosticStatusChecking',
+        )}
+      </p>
+      {accessibilityTrusted === false && (
+        <button
+          type="button"
+          className="btn-primary w-fit rounded-full px-4 py-2 text-[13px] disabled:opacity-50"
+          disabled={requesting}
+          onClick={() => void handleAccessibility()}
+        >
+          {t('onboarding.done.grantPermission')}
+        </button>
+      )}
+      {requestFailed && (
+        <p role="alert" className="text-[13px] text-error">
+          {t('common.saveFailed')}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function DesktopPractice({ onCompleted, onSurfaceChange }: DesktopPracticeProps) {
   const { t } = useTranslation()
   const [mode, setMode] = useState<'dictate' | 'translate' | 'ask'>('dictate')
   const [retry, setRetry] = useState(0)

@@ -1263,10 +1263,12 @@ dependencies = [
  "foreign-types-shared 0.3.1",
  "libc",
  "log",
+ "nom",
  "objc2 0.6.4",
  "objc2-app-kit",
  "objc2-foundation",
  "windows 0.61.3",
+ "x11rb",
  "xkbcommon",
  "xkeysym",
 ]
@@ -3384,7 +3386,7 @@ dependencies = [
 
 [[package]]
 name = "opentypeless"
-version = "1.1.100"
+version = "1.1.101"
 dependencies = [
  "anyhow",
  "arboard",
@@ -3412,6 +3414,7 @@ dependencies = [
  "rustls",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "tar",
  "tauri",
  "tauri-build",

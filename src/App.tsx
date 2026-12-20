@@ -35,10 +35,13 @@ import { ToastContainer } from './components/Toast'
 import { UpdatePrompt } from './components/UpdatePrompt'
 import { BackgroundMuteNotice } from './components/BackgroundMuteNotice'
 import { useCapsulePractice } from './hooks/useCapsulePractice'
+import { useExperienceMain, useExperienceCapsule } from './hooks/useExperienceHints'
+import { upgradeHash } from './lib/experience'
 
 function CapsuleApp() {
   useCapsulePractice()
-  useConfigSync()
+  const configSyncStatus = useConfigSync()
+  useExperienceCapsule(configSyncStatus === 'ready')
   useTauriEvents({ legacyConfigEvents: false })
   useTheme()
   useInteractionSounds()
@@ -73,6 +76,7 @@ function MainApp() {
   const { t } = useTranslation()
   const [startupAttempt, setStartupAttempt] = useState(0)
   const [startupComplete, setStartupComplete] = useState(false)
+  useExperienceMain(startupComplete)
   const configSyncStatus = useConfigSync(startupAttempt)
   useHistorySyncScheduler()
   useTauriEvents({ legacyConfigEvents: false })
@@ -185,7 +189,9 @@ function MainApp() {
 
   useEffect(() => {
     if (!loaded || authLoading || !user || route !== 'account') return
-    if (readPendingDesktopCheckout(localStorage)) navigate('upgrade')
+    const pending = readPendingDesktopCheckout(localStorage)
+    if (pending?.journey) window.location.hash = upgradeHash(pending.journey)
+    else if (pending) navigate('upgrade')
   }, [authLoading, loaded, navigate, route, user])
 
   useEffect(() => {
@@ -246,9 +252,15 @@ function MainApp() {
         </ModalFrame>
       )}
       {modal === 'upgrade' && (
-        <ModalFrame onClose={closeModal} maxWidth={720} title={t('upgrade.title')}>
-          <div className="h-full overflow-y-auto bg-bg-elevated">
-            <UpgradePage />
+        <ModalFrame
+          onClose={closeModal}
+          maxWidth={660}
+          maxHeight={640}
+          fitContent
+          title={t('upgrade.title')}
+        >
+          <div className="bg-bg-elevated">
+            <UpgradePage onClose={closeModal} />
           </div>
         </ModalFrame>
       )}

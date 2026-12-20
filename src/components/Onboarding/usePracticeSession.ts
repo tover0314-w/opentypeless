@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { recordExperience } from '../../lib/experience'
 import {
   cancelPractice,
   getPractice,
@@ -37,6 +38,18 @@ export function usePracticeSession(options?: PracticeOptions) {
   const [starting, setStarting] = useState(false)
   const [stopping, setStopping] = useState(false)
   const [failed, setFailed] = useState(false)
+  const displayed = useRef<string | null>(null)
+  useEffect(() => {
+    if (
+      snapshot?.phase === 'complete' &&
+      snapshot.result.trim() &&
+      displayed.current !== snapshot.session &&
+      document.visibilityState !== 'hidden'
+    ) {
+      displayed.current = snapshot.session
+      recordExperience({ eventName: 'practice_result_displayed', attemptId: snapshot.session })
+    }
+  }, [snapshot])
   const mounted = useRef(true)
   const identity = useRef<object | null>(null)
   const session = useRef<string | null>(null)

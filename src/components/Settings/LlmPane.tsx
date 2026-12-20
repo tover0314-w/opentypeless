@@ -1,3 +1,4 @@
+import { enterUpgrade, newUpgradeJourney, useExperienceExposure } from '../../lib/experience'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAppStore } from '../../stores/appStore'
@@ -93,8 +94,18 @@ export function LlmPane({
   const requiresApiKey = llmProviderRequiresApiKey(config.llm_provider)
   const polishPromptLength = config.polish_custom_prompt.length
   const hasCustomPolishConfig = config.polish_custom_prompt.trim().length > 0
+  const [upgradeJourney] = useState(() => newUpgradeJourney('llm_settings'))
+  const upgradeRef = useExperienceExposure<HTMLButtonElement>(
+    isCloud && user && !hasCloudAccess
+      ? {
+          eventName: 'upgrade_entry_shown',
+          source: 'llm_settings',
+          upgradeJourneyId: upgradeJourney.id,
+        }
+      : null,
+  )
   const goUpgrade = () => {
-    window.location.hash = '#/upgrade'
+    window.location.hash = enterUpgrade('llm_settings', upgradeJourney)
   }
 
   const models = useAppStore((s) => s.llmModels)
@@ -457,6 +468,7 @@ export function LlmPane({
                     <span className="text-text-tertiary">{t('settings.llmUpgradeHint')}</span>
                     <button
                       type="button"
+                      ref={upgradeRef}
                       onClick={goUpgrade}
                       className="btn-accent cursor-pointer px-3 py-1 text-[12px] font-medium"
                     >

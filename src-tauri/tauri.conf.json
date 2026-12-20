@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "OpenTypeless",
-  "version": "1.1.100",
+  "version": "1.1.101",
   "identifier": "com.opentypeless.app",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -108,9 +108,11 @@
         "depends": [
           "libwebkit2gtk-4.1-0 (>= 2.42)",
           "libssl3t64 | libssl3",
-          "libasound2t64 | libasound2",
-          "libxdo3"
+          "libasound2t64 | libasound2"
         ]
+      },
+      "rpm": {
+        "depends": ["libssl.so.3()(64bit)", "libcrypto.so.3()(64bit)", "libasound.so.2()(64bit)"]
       },
       "appimage": {
         "files": {

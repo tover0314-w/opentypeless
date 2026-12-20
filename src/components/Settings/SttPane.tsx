@@ -1,3 +1,4 @@
+import { enterUpgrade, newUpgradeJourney, useExperienceExposure } from '../../lib/experience'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isMacPlatform, useAppStore } from '../../stores/appStore'
@@ -128,8 +129,18 @@ export function SttPane({ grouped = false }: { grouped?: boolean }) {
     : isCustomWhisper
       ? Boolean(config.stt_custom_base_url.trim() && config.stt_custom_model.trim())
       : Boolean(apiKeyDraft.trim())
+  const [upgradeJourney] = useState(() => newUpgradeJourney('stt_settings'))
+  const upgradeRef = useExperienceExposure<HTMLButtonElement>(
+    isCloud && user && !hasCloudAccess
+      ? {
+          eventName: 'upgrade_entry_shown',
+          source: 'stt_settings',
+          upgradeJourneyId: upgradeJourney.id,
+        }
+      : null,
+  )
   const goUpgrade = () => {
-    window.location.hash = '#/upgrade'
+    window.location.hash = enterUpgrade('stt_settings', upgradeJourney)
   }
 
   useEffect(() => {
@@ -452,6 +463,7 @@ export function SttPane({ grouped = false }: { grouped?: boolean }) {
                 <span className="text-text-tertiary">{t('settings.sttUpgradeHint')}</span>
                 <button
                   type="button"
+                  ref={upgradeRef}
                   onClick={goUpgrade}
                   className="btn-accent cursor-pointer px-3 py-1 text-[12px] font-medium"
                 >

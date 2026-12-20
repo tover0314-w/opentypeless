@@ -24,6 +24,7 @@ extend-exclude = [
   "target/",
   "dist/",
   "src/i18n/locales/*.json",
+  "src/i18n/experience.ts",
   "*.min.js",
   "*.min.css",
   "CHANGELOG.md",

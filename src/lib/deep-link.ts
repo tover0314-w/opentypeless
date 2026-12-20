@@ -1,6 +1,6 @@
 import { onOpenUrl } from '@tauri-apps/plugin-deep-link'
 import { useAuthStore } from '../stores/authStore'
-import { API_BASE_URL } from './constants'
+import { API_BASE_URL, APP_VERSION_HEADER_VALUE, CLIENT_VERSION_HEADER } from './constants'
 import { cloudFetch } from './cloudTransport'
 import { refreshDesktopCheckout } from './desktop-checkout-order'
 
@@ -241,7 +241,10 @@ async function exchangeOAuthCode(
     const response = await Promise.race([
       cloudFetch(`${API_BASE_URL}/api/auth/desktop-handoff/exchange`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          [CLIENT_VERSION_HEADER]: APP_VERSION_HEADER_VALUE,
+        },
         body: JSON.stringify({ code, verifier }),
         signal: controller.signal,
       }).then((response) => {

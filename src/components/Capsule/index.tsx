@@ -1,7 +1,7 @@
 import { useRef, useCallback, useEffect, useState, useId } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { useTranslation } from 'react-i18next'
-import { X, Check, AlertTriangle, CircleAlert } from 'lucide-react'
+import { X, Check, AlertTriangle, CircleAlert, ArrowUpRight } from 'lucide-react'
 import { isMacPlatform, useAppStore } from '../../stores/appStore'
 import { claimPressToFinishHint, useCapsuleAlertStore } from '../../stores/capsuleAlertStore'
 import { useRecording } from '../../hooks/useRecording'
@@ -31,6 +31,8 @@ import { ThinkingLabel } from './ThinkingLabel'
 import { useRetryAndCopy } from './useRetryAndCopy'
 import { useCountdownRemainingMs } from './useCountdown'
 import { capsuleSystemSettingsUrl, openCapsuleSettings } from '../../lib/capsuleNavigation'
+import { useQuotaUpgrade } from '../../stores/quotaUpgradeStore'
+import { enterUpgrade, newUpgradeJourney, useExperienceExposure } from '../../lib/experience'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { useCapsuleUpdateNotice } from '../../hooks/useUpdateEvents'
 import { useSceneShortcutNotice } from '../../hooks/useSceneShortcutNotice'
@@ -420,6 +422,24 @@ function ErrorAlert() {
   const { t } = useTranslation()
   const pipelineError = useAppStore((s) => s.pipelineError)
   const errorKey = useAppStore((s) => s.pipelineErrorKey)
+  const blockedSource = useQuotaUpgrade((s) => s.source)
+  const upgradeSource =
+    (errorKey === 'stt_quota_exceeded' && blockedSource === 'stt_quota_blocked') ||
+    (errorKey === 'llm_quota_exceeded' && blockedSource === 'llm_quota_blocked')
+      ? blockedSource
+      : null
+  const [upgradeJourneyId] = useState(() => newUpgradeJourney('other').id)
+  const upgradeRef = useExperienceExposure<HTMLButtonElement>(
+    upgradeSource
+      ? {
+          eventName: 'upgrade_entry_shown',
+          source: upgradeSource,
+          upgradeJourneyId,
+          meter: upgradeSource === 'stt_quota_blocked' ? 'stt' : 'llm',
+          remainingBucket: 'blocked',
+        }
+      : null,
+  )
   const messageKey = useAppStore((s) => s.pipelineErrorMessageKey)
   const retryAvailable = useAppStore((s) => s.retryAvailable)
   const failedTakeId = useAppStore((s) => s.failedTakeId)
@@ -500,15 +520,17 @@ function ErrorAlert() {
 
   const showRetryTitle =
     errorKey !== 'stt_empty_result' && (recoverable || (retryable && errorKey !== 'unknown'))
-  const title = showRetryTitle
-    ? t(
-        errorKey === 'stt_timeout'
-          ? 'capsule.alerts.unstableNetworkTitle'
-          : errorKey === 'stt_connection_failed'
-            ? 'capsule.alerts.poorNetworkTitle'
-            : 'capsule.alerts.somethingWrongTitle',
-      )
-    : message
+  const title = upgradeSource
+    ? t('experience.quotaBlocked')
+    : showRetryTitle
+      ? t(
+          errorKey === 'stt_timeout'
+            ? 'capsule.alerts.unstableNetworkTitle'
+            : errorKey === 'stt_connection_failed'
+              ? 'capsule.alerts.poorNetworkTitle'
+              : 'capsule.alerts.somethingWrongTitle',
+        )
+      : message
   const description = recoverable
     ? t('capsule.alerts.retryToContinue')
     : errorKey === 'stt_empty_result'
@@ -522,12 +544,20 @@ function ErrorAlert() {
     <div
       role="alert"
       data-capsule-error={errorKey ?? 'unknown'}
-      className={`capsule-alert pointer-events-auto absolute bottom-[50px] left-1/2 flex w-max max-w-[360px] -translate-x-1/2 flex-col gap-2 ${description ? 'p-4' : 'p-2'}`}
+      className={`capsule-alert pointer-events-auto absolute bottom-[50px] left-1/2 flex w-max max-w-[360px] -translate-x-1/2 flex-col gap-2 ${upgradeSource ? 'experience-quota-blocked' : description ? 'p-4' : 'p-2'}`}
     >
       <div className="flex items-start gap-2">
         <div className="mx-auto flex min-w-0 items-start justify-center gap-2">
-          <span className="grid h-5 w-5 shrink-0 place-items-center">
-            {warning ? (
+          <span
+            className={
+              upgradeSource
+                ? 'experience-capsule-mark experience-capsule-mark-warning'
+                : 'grid h-5 w-5 shrink-0 place-items-center'
+            }
+          >
+            {upgradeSource ? (
+              <CircleAlert size={19} strokeWidth={1.8} />
+            ) : warning ? (
               <AlertTriangle size={16} className="text-[#ff9e6c]" />
             ) : (
               <CircleAlert size={16} className="text-[#ea4d00]" />
@@ -541,7 +571,11 @@ function ErrorAlert() {
           type="button"
           aria-label={t('common.close')}
           onClick={() => setPipelineError(null)}
-          className="grid h-5 w-5 shrink-0 place-items-center rounded border-none bg-transparent text-[#8f8f8f] cursor-pointer hover:bg-white/10"
+          className={
+            upgradeSource
+              ? 'experience-capsule-close'
+              : 'grid h-5 w-5 shrink-0 place-items-center rounded border-none bg-transparent text-[#8f8f8f] cursor-pointer hover:bg-white/10'
+          }
         >
           <X size={16} />
         </button>
@@ -551,8 +585,25 @@ function ErrorAlert() {
           {description}
         </p>
       )}
-      {(recoverable || retryAvailable || showSettings) && (
-        <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+      {(recoverable || retryAvailable || showSettings || upgradeSource) && (
+        <div
+          className={`flex flex-wrap items-center justify-center gap-2 ${upgradeSource ? 'experience-blocked-actions' : 'mt-2'}`}
+        >
+          {upgradeSource && (
+            <button
+              ref={upgradeRef}
+              type="button"
+              className="experience-capsule-primary"
+              onClick={() =>
+                void openCapsuleSettings(
+                  enterUpgrade(upgradeSource, { source: upgradeSource, id: upgradeJourneyId }),
+                ).catch(() => undefined)
+              }
+            >
+              {t('experience.upgradePro')}
+              <ArrowUpRight size={13} aria-hidden="true" />
+            </button>
+          )}
           {recoverable ? (
             <button type="button" disabled={!idle} onClick={retryTake} className={ALERT_PILL}>
               {t('capsule.alerts.retry')}
@@ -577,7 +628,7 @@ function ErrorAlert() {
                   systemSettingsUrl ? openUrl(systemSettingsUrl) : openCapsuleSettings(route)
                 ).catch(() => console.error('Failed to open capsule settings'))
               }
-              className={ALERT_PILL}
+              className={upgradeSource ? 'experience-capsule-secondary' : ALERT_PILL}
             >
               {systemSettingsUrl
                 ? t('capsule.alerts.openSystemSettings')

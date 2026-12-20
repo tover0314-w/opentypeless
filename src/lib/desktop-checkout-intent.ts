@@ -1,4 +1,5 @@
 import type { CheckoutProduct } from './constants'
+import { isUpgradeSource, type UpgradeJourney } from './experience'
 
 const STORAGE_KEY = 'opentypeless.desktop-checkout-intent.v1'
 const TRACKED_ORDER_PREFIX = 'opentypeless.desktop-checkout-order.v1:'
@@ -9,6 +10,7 @@ export interface PendingDesktopCheckout {
   product: CheckoutProduct
   createdAt: number
   expiresAt: number
+  journey?: UpgradeJourney
 }
 
 function isCheckoutProduct(value: unknown): value is CheckoutProduct {
@@ -27,11 +29,13 @@ export function savePendingDesktopCheckout(
   storage: Pick<Storage, 'setItem'>,
   product: CheckoutProduct,
   now = Date.now(),
+  journey?: UpgradeJourney,
 ): PendingDesktopCheckout {
   const pending = {
     product,
     createdAt: now,
     expiresAt: now + DESKTOP_CHECKOUT_INTENT_TTL_MS,
+    ...(journey ? { journey } : {}),
   }
   storage.setItem(STORAGE_KEY, JSON.stringify(pending))
   return pending
@@ -58,6 +62,12 @@ export function readPendingDesktopCheckout(
     if (invalid) {
       discardPendingDesktopCheckout(storage)
       return null
+    }
+    if (
+      parsed.journey &&
+      (!isUpgradeSource(parsed.journey.source) || !isCheckoutIntentId(parsed.journey.id))
+    ) {
+      delete parsed.journey
     }
     return parsed as PendingDesktopCheckout
   } catch {

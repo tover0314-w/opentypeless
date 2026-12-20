@@ -73,7 +73,7 @@ jobs:
         if: matrix.platform_group == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libasound2-dev libxdo-dev
+          sudo apt-get install -y cmake libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libasound2-dev xvfb xauth
 
       - name: Verify bundled Opus build tool
         run: cmake --version
@@ -93,6 +93,16 @@ jobs:
       - run: cargo clippy --locked --all-targets --target ${{ matrix.target }} --manifest-path src-tauri/Cargo.toml -- -D warnings
       - name: Run Rust tests
         run: cargo test --locked --target ${{ matrix.target }} --manifest-path src-tauri/Cargo.toml
+      - name: Verify X11 input and Linux runtime dependencies
+        if: matrix.platform_group == 'linux'
+        run: |
+          xvfb-run -a cargo test --locked --target ${{ matrix.target }} --manifest-path src-tauri/Cargo.toml --test linux_x11_output -- --ignored
+          cargo build --locked --target ${{ matrix.target }} --manifest-path src-tauri/Cargo.toml --bin opentypeless
+          readelf -d src-tauri/target/${{ matrix.target }}/debug/opentypeless > "$RUNNER_TEMP/opentypeless-dynamic.txt"
+          if grep -q 'libxdo\.so' "$RUNNER_TEMP/opentypeless-dynamic.txt"; then
+            echo 'Unexpected libxdo runtime dependency'
+            exit 1
+          fi
       - name: Verify optimized GLib string iteration
         if: matrix.platform_group == 'linux'
         run: cargo test --locked --release --test glib_variant_iteration --target ${{ matrix.target }} --manifest-path src-tauri/Cargo.toml

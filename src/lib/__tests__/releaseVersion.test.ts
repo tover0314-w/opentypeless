@@ -70,7 +70,7 @@ describe('release version wiring', () => {
   })
 
   it('keeps Vite on the reviewed server security patch with aligned native bindings', () => {
-    expect(dependencyLock.packages['node_modules/vite'].version).toBe('8.1.6')
+    expect(dependencyLock.packages['node_modules/vite'].version).toBe('8.1.7')
     expect(dependencyLock.packages['node_modules/rolldown'].version).toBe('1.1.8')
     for (const [path, dependency] of Object.entries(dependencyLock.packages)) {
       if (path.startsWith('node_modules/@rolldown/binding-')) {
@@ -208,10 +208,19 @@ describe('release version wiring', () => {
     expect(audit).not.toContain('--target-os')
   })
 
-  it('updates Enigo without silently switching the existing Linux input backend', () => {
+  it('uses the native X11 backend without a distribution-specific libxdo dependency', () => {
     expect(cargoManifestSource).toContain(
-      'enigo = { version = "=0.6.1", default-features = false, features = ["xdo"] }',
+      'enigo = { version = "=0.6.1", default-features = false, features = ["x11rb"] }',
     )
+    expect(tauriConfig.bundle.linux.deb.depends).not.toContain('libxdo3')
+    expect(tauriConfig.bundle.linux.rpm.depends).toEqual([
+      'libssl.so.3()(64bit)',
+      'libcrypto.so.3()(64bit)',
+      'libasound.so.2()(64bit)',
+    ])
+    expect(ciWorkflowSource).not.toContain('libxdo-dev')
+    expect(ciWorkflowSource).toContain('--test linux_x11_output')
+    expect(ciWorkflowSource).toContain('readelf -d')
   })
 
   it('uses Node 24 in every CI job and rejects incompatible dependency engines during installation', () => {

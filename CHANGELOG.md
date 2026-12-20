@@ -4,6 +4,22 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.101] - 2026-12-20
+
+### Added
+- Optional content-free diagnostics for managed-cloud first use, recognition, polishing, text insertion, and purchase flow.
+- A short, dismissible quality feedback prompt after the first successful real dictation and direct upgrade actions at cloud quota limits.
+- Check required macOS Accessibility permission before onboarding practice and recover the practice screen after permission is granted.
+
+### Changed
+- Redesign the upgrade dialog, highlight monthly Pro, and display the current cloud allowances and usage.
+
+### Fixed
+- Send the desktop client version when initiating and exchanging a login handoff.
+- Omit unsupported sampling parameters for newer native Anthropic models (#186).
+- Remove Linux runtime dependency on libxdo and declare TLS and ALSA RPM library providers (#187).
+- Update vulnerable Vite and semver dependencies.
+
 ## [1.1.100] - 2026-12-13
 
 ### Fixed
