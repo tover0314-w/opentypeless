@@ -70,7 +70,7 @@ describe('release version wiring', () => {
   })
 
   it('keeps Vite on the reviewed server security patch with aligned native bindings', () => {
-    expect(dependencyLock.packages['node_modules/vite'].version).toBe('8.1.6')
+    expect(dependencyLock.packages['node_modules/vite'].version).toBe('8.1.7')
     expect(dependencyLock.packages['node_modules/rolldown'].version).toBe('1.1.8')
     for (const [path, dependency] of Object.entries(dependencyLock.packages)) {
       if (path.startsWith('node_modules/@rolldown/binding-')) {
