@@ -98,3 +98,8 @@ signes = "signes"
 significato = "significato"
 transforme = "transforme"
 tre = "tre"
+
+# Experience messages contain localized prose alongside English keys.
+[type.localized-experience]
+extend-glob = ["src/i18n/experience.ts"]
+extend-words = { fonctions = "fonctions", ist = "ist", Lokale = "Lokale", Ein = "Ein", Comparte = "Comparte", atual = "atual" }
