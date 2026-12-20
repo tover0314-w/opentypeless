@@ -3,14 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { Check, Mic, MousePointer2, Globe2, Speech, AlertCircle } from 'lucide-react'
 import { useAppStore } from '../../stores/appStore'
 import { isMacPlatform, needsMacAccessibility } from '../../lib/accessibility'
-import {
-  checkAccessibilityPermission,
-  requestAccessibilityPermission,
-  resumeHotkey,
-  waitForAccessibilityPermission,
-  startMicrophonePreview,
-  stopMicrophonePreview,
-} from '../../lib/tauri'
+import { startMicrophonePreview, stopMicrophonePreview } from '../../lib/tauri'
+import { useOnboardingAccessibility } from './useOnboardingAccessibility'
 
 type PermissionState = 'ready' | 'needed' | 'later'
 type PermissionRowModel = {
@@ -25,64 +19,13 @@ type PermissionRowModel = {
 export function PermissionsStep() {
   const { t } = useTranslation()
   const config = useAppStore((s) => s.config)
-  const [accessibilityTrusted, setAccessibilityTrusted] = useState<boolean | null>(null)
-  const [requestFailed, setRequestFailed] = useState(false)
-  const [shortcutFailed, setShortcutFailed] = useState<boolean | null>(null)
-  const [requesting, setRequesting] = useState(false)
   const [microphoneReady, setMicrophoneReady] = useState(false)
   const [microphoneRequesting, setMicrophoneRequesting] = useState(false)
   const [microphoneError, setMicrophoneError] = useState(false)
   const microphoneGeneration = useRef(0)
-  const pendingRequest = useRef(false)
-  const shortcutReady = useRef(false)
-  const requestGeneration = useRef(0)
   const textOutputNeedsPermission = needsMacAccessibility(config)
-
-  useEffect(() => {
-    if (!textOutputNeedsPermission) {
-      setAccessibilityTrusted(true)
-      return
-    }
-    let active = true
-    shortcutReady.current = false
-    setShortcutFailed(null)
-    setAccessibilityTrusted(null)
-    let checking = false
-    const check = async () => {
-      if (pendingRequest.current || checking) return
-      checking = true
-      try {
-        const trusted = (await checkAccessibilityPermission()) === true
-        if (!active || pendingRequest.current) return
-        setAccessibilityTrusted(trusted)
-        setRequestFailed(false)
-        if (!trusted) shortcutReady.current = false
-        if (trusted && !shortcutReady.current) {
-          const failed = await resumeHotkey().then(
-            () => false,
-            () => true,
-          )
-          if (active && !pendingRequest.current) {
-            shortcutReady.current = !failed
-            setShortcutFailed(failed)
-          }
-        }
-      } catch {
-        if (active && !pendingRequest.current) {
-          setAccessibilityTrusted(false)
-          setRequestFailed(true)
-        }
-      } finally {
-        checking = false
-      }
-    }
-    void check()
-    window.addEventListener('focus', check)
-    return () => {
-      active = false
-      window.removeEventListener('focus', check)
-    }
-  }, [textOutputNeedsPermission])
+  const { accessibilityTrusted, requestFailed, shortcutFailed, requesting, handleAccessibility } =
+    useOnboardingAccessibility(textOutputNeedsPermission)
 
   const rows = useMemo(() => {
     const items: PermissionRowModel[] = [
@@ -138,48 +81,6 @@ export function PermissionsStep() {
     textOutputNeedsPermission,
     microphoneReady,
   ])
-
-  const handleAccessibility = async () => {
-    if (pendingRequest.current) return
-    const generation = requestGeneration.current
-    pendingRequest.current = true
-    setRequesting(true)
-    setRequestFailed(false)
-    try {
-      const currentPermission = await checkAccessibilityPermission()
-      const trusted =
-        currentPermission === true
-          ? currentPermission
-          : await requestAccessibilityPermission().then(() => waitForAccessibilityPermission())
-      if (generation !== requestGeneration.current) return
-      if (typeof trusted !== 'boolean') throw new Error('Invalid permission response')
-      setAccessibilityTrusted(trusted)
-      if (trusted) {
-        const failed = await resumeHotkey().then(
-          () => false,
-          () => true,
-        )
-        if (generation === requestGeneration.current) {
-          shortcutReady.current = !failed
-          setShortcutFailed(failed)
-        }
-      }
-    } catch {
-      if (generation === requestGeneration.current) setRequestFailed(true)
-    } finally {
-      if (generation === requestGeneration.current) {
-        pendingRequest.current = false
-        setRequesting(false)
-      }
-    }
-  }
-  useEffect(() => {
-    setRequesting(false)
-    return () => {
-      requestGeneration.current += 1
-      pendingRequest.current = false
-    }
-  }, [textOutputNeedsPermission])
 
   const handleMicrophone = async () => {
     if (microphoneRequesting) return

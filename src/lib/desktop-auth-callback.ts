@@ -1,4 +1,4 @@
-import { API_BASE_URL } from './constants'
+import { API_BASE_URL, APP_VERSION_HEADER_VALUE, CLIENT_VERSION_HEADER } from './constants'
 import { cloudFetch } from './cloudTransport'
 import {
   clearOAuthState,
@@ -72,7 +72,10 @@ async function registerDesktopAuthFlow(
       }
       return cloudFetch(`${API_BASE_URL}/api/auth/desktop-handoff/initiate`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          [CLIENT_VERSION_HEADER]: APP_VERSION_HEADER_VALUE,
+        },
         body: JSON.stringify({
           state,
           challenge,
