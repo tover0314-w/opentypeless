@@ -34,7 +34,8 @@ tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 cpal = "=0.18.2"
-enigo = { version = "=0.6.1", default-features = false, features = ["xdo"] }
+# The Rust X11 backend avoids a link-time dependency on a distribution-specific libxdo SONAME.
+enigo = { version = "=0.6.1", default-features = false, features = ["x11rb"] }
 ogg = "=0.9.2"
 opusic-c = "=1.6.1"
 tokio = { version = "1", features = ["rt", "macros", "sync", "time", "test-util"] }

@@ -173,6 +173,26 @@ fn normalize_anthropic_model(model: &str) -> String {
     }
 }
 
+// Anthropic's older Messages API still supports sampling controls for these
+// legacy model families. Newer and unknown model IDs use the provider default.
+fn anthropic_accepts_temperature(model: &str) -> bool {
+    [
+        "claude-3",
+        "claude-opus-4-0",
+        "claude-opus-4-20250514",
+        "claude-opus-4-1",
+        "claude-opus-4-5",
+        "claude-opus-4-6",
+        "claude-sonnet-4-0",
+        "claude-sonnet-4-20250514",
+        "claude-sonnet-4-5",
+        "claude-sonnet-4-6",
+        "claude-haiku-4-5",
+    ]
+    .iter()
+    .any(|family| is_model_family(model, family))
+}
+
 pub fn build_chat_body(
     provider: &str,
     base_url: &str,
@@ -198,13 +218,17 @@ pub fn build_chat_body(
                 }
             }
 
+            let model = normalize_anthropic_model(model);
+            let accepts_temperature = anthropic_accepts_temperature(&model);
             let mut body = json!({
-                "model": normalize_anthropic_model(model),
+                "model": model,
                 "messages": anthropic_messages,
                 "max_tokens": max_tokens,
-                "temperature": temperature.clamp(0.0, 1.0),
                 "stream": stream
             });
+            if accepts_temperature {
+                body["temperature"] = json!(temperature.clamp(0.0, 1.0));
+            }
             if !system_parts.is_empty() {
                 body.as_object_mut().unwrap().insert(
                     "system".to_string(),
@@ -562,7 +586,87 @@ mod tests {
         assert_eq!(body["system"], "Be concise.");
         assert_eq!(body["messages"].as_array().unwrap().len(), 1);
         assert_eq!(body["max_tokens"], 256);
+        assert_eq!(body["temperature"], 0.3);
         assert!(body.get("max_completion_tokens").is_none());
+    }
+
+    #[test]
+    fn native_anthropic_current_models_omit_deprecated_sampling_controls() {
+        for model in [
+            "claude-opus-4-7",
+            "claude-opus-4-8",
+            "claude-opus-5-5",
+            "claude-sonnet-5",
+            "claude-sonnet-5-5",
+            " claude-haiku-5-5 ",
+            "anthropic/claude-haiku-5-5",
+            "claude-fable-5-2",
+            "claude-mythos-preview",
+            "claude-opus-6",
+            "claude-sonnet-4-60",
+            "unknown-future-model",
+        ] {
+            for stream in [false, true] {
+                let body = build_chat_body(
+                    "claude",
+                    "https://api.anthropic.com/v1",
+                    model,
+                    messages(),
+                    256,
+                    0.3,
+                    stream,
+                );
+                assert!(body.get("temperature").is_none(), "model={model}");
+                assert!(body.get("top_p").is_none());
+                assert!(body.get("top_k").is_none());
+                assert_eq!(body["stream"], stream);
+                assert_eq!(body["max_tokens"], 256);
+                assert_eq!(body["system"], "Be concise.");
+            }
+        }
+    }
+
+    #[test]
+    fn native_anthropic_legacy_models_keep_sampling_and_proxies_are_unchanged() {
+        for stream in [false, true] {
+            for model in [
+                "claude-3-7-sonnet-20250219",
+                "claude-haiku-4-5-20251001",
+                "claude-sonnet-4-6",
+                "anthropic/claude-opus-4-6",
+                "claude-opus-4",
+                "claude-opus-4-20250514",
+                "claude-sonnet-4-20250514",
+            ] {
+                let body = build_chat_body(
+                    "anthropic",
+                    "https://api.anthropic.com/v1",
+                    model,
+                    messages(),
+                    256,
+                    0.3,
+                    stream,
+                );
+                assert_eq!(body["temperature"], 0.3, "model={model}");
+            }
+            for (provider, url) in [
+                ("claude", "https://proxy.example/v1"),
+                ("openrouter", "https://openrouter.ai/api/v1"),
+                ("custom", "https://api.anthropic.com/v1"),
+            ] {
+                let body = build_chat_body(
+                    provider,
+                    url,
+                    "anthropic/claude-haiku-5-5",
+                    messages(),
+                    256,
+                    0.3,
+                    stream,
+                );
+                assert_eq!(body["temperature"], 0.3);
+                assert_eq!(body["messages"].as_array().unwrap().len(), 2);
+            }
+        }
     }
 
     #[test]
