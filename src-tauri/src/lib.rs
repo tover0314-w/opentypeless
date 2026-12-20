@@ -64,6 +64,9 @@ pub mod voice_intent;
 mod voice_operation;
 mod window_state;
 
+#[doc(hidden)]
+pub use experience::ExperienceAttempt;
+
 pub use hotkey::{default_ask_shortcut, default_shortcut, parse_hotkey};
 pub use tray::{refresh_tray, TrayHandle};
 

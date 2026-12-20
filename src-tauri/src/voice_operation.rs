@@ -7,7 +7,7 @@ struct OperationState {
     dismissed: AtomicBool,
     finished: AtomicBool,
     cancelled: watch::Sender<bool>,
-    experience: Mutex<Option<crate::experience::ExperienceAttempt>>,
+    experience: Mutex<Option<crate::ExperienceAttempt>>,
 }
 
 impl Default for OperationState {
@@ -179,7 +179,7 @@ impl VoiceOperations {
 }
 
 impl VoiceOperationToken {
-    pub(crate) fn set_experience(&self, attempt: Option<crate::experience::ExperienceAttempt>) {
+    pub(crate) fn set_experience(&self, attempt: Option<crate::ExperienceAttempt>) {
         *self
             .state
             .experience
@@ -187,7 +187,7 @@ impl VoiceOperationToken {
             .unwrap_or_else(|e| e.into_inner()) = attempt;
     }
 
-    pub(crate) fn experience(&self) -> Option<crate::experience::ExperienceAttempt> {
+    pub(crate) fn experience(&self) -> Option<crate::ExperienceAttempt> {
         self.state
             .experience
             .lock()
@@ -315,10 +315,14 @@ mod tests {
     fn beginning_supersedes_an_unfinished_operation() {
         let operations = VoiceOperations::default();
         let old = begin(&operations);
+        // Diagnostics are optional; an operation without them must still cancel normally.
+        old.set_experience(None);
         let new = begin(&operations);
 
         assert!(old.is_aborted());
         assert!(!new.is_cancelled());
+        assert!(old.experience().is_none());
+        assert!(new.experience().is_none());
     }
 
     #[test]

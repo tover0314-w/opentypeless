@@ -5,7 +5,7 @@ mod input_session_regression;
 #[path = "../src/voice_operation.rs"]
 mod voice_operation;
 use input_session_regression::input_session;
-use opentypeless_lib::retry_audio;
+use opentypeless_lib::{retry_audio, ExperienceAttempt};
 
 use input_command_queue::InputCommandQueue;
 use input_session::{InputAction, InputBinding, InputMode, InputSession, SessionPhase, VoiceRole};
