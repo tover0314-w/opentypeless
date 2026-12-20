@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, act } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { capsuleErrorKeyFromPayload } from '../../../lib/capsuleError'
 import { isAppConfigSnapshot } from '../../../lib/appConfigSnapshot'
 import { useAppStore } from '../../../stores/appStore'
 import { readCredential, setCredential, testRealtimeConnection } from '../../../lib/tauri'
@@ -115,3 +116,51 @@ it('probes a keyless 16 kHz server VAD session without reading the vault', async
   )
   expect(readCredential).not.toHaveBeenCalled()
 })
+
+it.each([
+  'realtime_permission',
+  'realtime_tls',
+  'realtime_network',
+  'stt_timeout',
+  'private-marker',
+])('only shows safe connection errors: %s', async (code) => {
+  endpoint('ws://localhost/stream')
+  chooseOption(screen.getByLabelText('realtime.auth'), 'none')
+  vi.mocked(testRealtimeConnection).mockRejectedValueOnce(code)
+  fireEvent.click(await testButton())
+  const expected =
+    code === 'private-marker' ? 'onboarding.stt.connectionFail' : 'capsule.errors.' + code
+  await screen.findByText(expected)
+  expect(screen.queryByText('private-marker')).toBeNull()
+  if (code.startsWith('realtime_')) {
+    expect(capsuleErrorKeyFromPayload({ code })).toBe(code)
+    expect(capsuleErrorKeyFromPayload(code)).toBe(code)
+  }
+})
+it('edits silence only in VAD mode and restores the last valid value', () => {
+  chooseOption(screen.getByLabelText('realtime.turn'), 'vad')
+  const input = () =>
+    screen.getByRole('spinbutton', { name: 'realtime.silence' }) as HTMLInputElement
+  expect(input().value).toBe('640')
+  expect(screen.getByText('realtime.vadHint')).toBeTruthy()
+  for (const value of ['2000', '65536', '0', '1.5', '']) {
+    fireEvent.change(input(), { target: { value } })
+    fireEvent.blur(input())
+    expect(input().value).toBe('2000')
+  }
+  chooseOption(screen.getByLabelText('realtime.turn'), 'manual')
+  expect(screen.queryByRole('spinbutton')).toBeNull()
+  expect(screen.getByText('realtime.manualHint')).toBeTruthy()
+  expect(screen.queryByText('realtime.vadHint')).toBeNull()
+})
+
+it.each(['\u0001', '\u000b', '\u007f', '\u009f'])(
+  'rejects a control character in the endpoint before saving: %j',
+  (bad) => {
+    endpoint('wss://a.example/stream' + bad)
+    expect(screen.getByRole('alert')).toBeTruthy()
+    expect(settings().endpoint).toBe('')
+    expect(screen.queryByText('onboarding.stt.testButton')).toBeNull()
+    expect(readCredential).not.toHaveBeenCalled()
+  },
+)

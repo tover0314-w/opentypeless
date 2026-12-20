@@ -6,6 +6,9 @@ use crate::error::AppError;
 pub fn finalize_timeout(provider: &str, streaming_timeout: Duration) -> Duration {
     if provider == "cloud" {
         crate::cloud_request::STT_MAX_TIMEOUT + Duration::from_secs(15)
+    } else if provider == crate::stt::config::CUSTOM_REALTIME_PROVIDER {
+        // Include the pending capture queue. Never shorten dictation's larger budget.
+        streaming_timeout.max(crate::stt::openai_realtime::FINALIZE_BUDGET)
     } else if provider == crate::stt::config::CUSTOM_WHISPER_PROVIDER
         || crate::stt::config::get_whisper_config(provider).is_some()
     {
@@ -71,6 +74,24 @@ mod tests {
         .await
         .unwrap();
         worker.await.unwrap();
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn realtime_ask_allows_tail_and_queue_without_shortening_dictation() {
+        let name = crate::stt::config::CUSTOM_REALTIME_PROVIDER;
+        let done = Arc::new(Notify::new());
+        let worker = done.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_secs(16)).await;
+            worker.notify_one();
+        });
+        wait_for_completion(&done, finalize_timeout(name, Duration::from_secs(12)))
+            .await
+            .unwrap();
+        assert_eq!(
+            finalize_timeout(name, Duration::from_secs(120)),
+            Duration::from_secs(120)
+        );
     }
 
     #[tokio::test(start_paused = true)]

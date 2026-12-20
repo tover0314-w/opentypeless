@@ -886,7 +886,7 @@ mod tests {
                     callback: tauri::ipc::CallbackFn(0),
                     error: tauri::ipc::CallbackFn(1),
                     url: crate::test_ipc_origin().parse().unwrap(),
-                    body: tauri::ipc::InvokeBody::Json(serde_json::json!({})),
+                    body: tauri::ipc::InvokeBody::Json(serde_json::json!({"sessionId": 7})),
                     headers: Default::default(),
                     invoke_key: tauri::test::INVOKE_KEY.into(),
                 },
@@ -1429,6 +1429,7 @@ async fn stop_recording(
 
 #[tauri::command]
 async fn retry_transcription<R: tauri::Runtime>(
+    session_id: u64,
     window: tauri::Window<R>,
     app: tauri::AppHandle<R>,
 ) -> Result<String, String> {
@@ -1439,7 +1440,7 @@ async fn retry_transcription<R: tauri::Runtime>(
         .try_state::<pipeline::PipelineHandle>()
         .ok_or_else(|| "Transcription retry is unavailable".to_string())?;
     state
-        .retry_transcription()
+        .retry_transcription(session_id)
         .await
         .map_err(|error| error.to_string())
 }
@@ -1941,21 +1942,34 @@ fn dispatch_cli_action(app: &tauri::AppHandle, action: CliAction) {
     }
 }
 
+fn init_logging(filter: EnvFilter) {
+    // The WebSocket crates log serialized headers, frames and close reasons via
+    // log, after HeaderValue's sensitive flag has been lost. Filter at the bridge,
+    // before RUST_LOG directives (including module-specific TRACE) can expose them.
+    let subscriber = tracing_subscriber::fmt()
+        .with_env_filter(
+            filter.add_directive(
+                "opentypeless=debug"
+                    .parse()
+                    .expect("static directive is valid"),
+            ),
+        )
+        .finish();
+    tracing::subscriber::set_global_default(subscriber).expect("install tracing subscriber");
+    tracing_log::LogTracer::builder()
+        .ignore_crate("tungstenite")
+        .ignore_crate("tokio_tungstenite")
+        .init()
+        .expect("install filtered log bridge");
+}
+
 pub fn run() {
     #[cfg(target_os = "linux")]
     let xinitthreads_status = linux_x11::init_xlib_threads();
 
     apply_linux_workarounds();
 
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            EnvFilter::from_default_env().add_directive(
-                "opentypeless=debug"
-                    .parse()
-                    .expect("static directive is valid"),
-            ),
-        )
-        .init();
+    init_logging(EnvFilter::from_default_env());
 
     #[cfg(target_os = "linux")]
     log_linux_launch_diagnostics(xinitthreads_status);
@@ -2382,6 +2396,7 @@ pub fn run() {
             commands::credentials::clear_credential,
             commands::credentials::migrate_legacy_credentials,
             commands::stt::get_stt_provider_diagnostics,
+            commands::stt::custom_whisper_credential_slot,
             commands::stt::realtime_credential_slot,
             commands::stt::test_realtime_connection,
             commands::stt::get_stt_recording_capability,

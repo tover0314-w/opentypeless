@@ -24,7 +24,7 @@ import { SettingsControlGroup, SettingsRow } from './shared/SettingsRow'
 import { RealtimeFields } from '../shared/RealtimeFields'
 import { Select } from '../shared/Select'
 import { ProviderLogo } from '../shared/ProviderLogo'
-import { useProviderCredential } from '../../hooks/useProviderCredential'
+import { useCustomWhisperSlot, useProviderCredential } from '../../hooks/useProviderCredential'
 import { credentialErrorDetails } from '../../lib/credentialErrorDetails'
 import { providerErrorMessage } from '../../lib/providerErrorMessage'
 import { CheckCircle2, XCircle, Loader2, Crown } from 'lucide-react'
@@ -108,8 +108,9 @@ export function SttPane({ grouped = false }: { grouped?: boolean }) {
         ? 'wss://dashscope-intl.aliyuncs.com/api-ws/v1/realtime'
         : 'wss://dashscope.aliyuncs.com/api-ws/v1/realtime',
   }
-  const credentialProvider = isCustomWhisper ? CUSTOM_WHISPER_PROVIDER : config.stt_provider
-  const legacyApiKey = isCustomWhisper ? config.stt_custom_api_key : config.stt_api_key
+  const customSlot = useCustomWhisperSlot(isCustomWhisper ? config.stt_custom_base_url : null)
+  const credentialProvider = isCustomWhisper ? customSlot : config.stt_provider
+  const legacyApiKey = isCustomWhisper ? '' : config.stt_api_key
   const volcengineResourceId =
     config.stt_volcengine_resource_id || VOLCENGINE_STT_RESOURCES[0].value
   const {
@@ -119,9 +120,9 @@ export function SttPane({ grouped = false }: { grouped?: boolean }) {
     flush: flushCredential,
   } = useProviderCredential(
     'stt',
-    credentialProvider,
+    credentialProvider ?? '',
     legacyApiKey,
-    !isCloud && !isAppleSpeech && !isRealtime,
+    Boolean(credentialProvider) && !isCloud && !isAppleSpeech && !isRealtime,
   )
   const [sttDiagnostics, setSttDiagnostics] = useState<SttProviderDiagnostics | null>(null)
   const supportsAppleSpeech = platformCapabilities
@@ -656,6 +657,7 @@ export function SttPane({ grouped = false }: { grouped?: boolean }) {
               aria-label={
                 isCustomWhisper ? t('settings.customSttApiKeyOptional') : t('settings.apiKey')
               }
+              disabled={!credentialProvider}
               value={apiKeyDraft}
               onChange={(e) => {
                 editCredential(e.target.value)

@@ -104,6 +104,8 @@ export function mergeAppConfigDraft(
   )
   return {
     ...merged,
+    stt_custom_api_key:
+      merged.stt_custom_base_url === draft.stt_custom_base_url ? merged.stt_custom_api_key : '',
     hotkeys,
     hotkey: hotkeyFromBinding(hotkeys.dictation),
     ask_hotkey: hotkeys.ask ? hotkeyFromBinding(hotkeys.ask) : '',

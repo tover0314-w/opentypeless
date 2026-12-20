@@ -57,9 +57,19 @@ pub enum TranscriptEvent {
 pub trait SttProvider: Send + Sync {
     async fn connect(&mut self, config: &SttConfig) -> Result<(), AppError>;
     async fn send_audio(&mut self, chunk: &[u8]) -> Result<(), AppError>;
+    /// Replay a saved take after connect. File providers upload once; duplex
+    /// providers can consume inbound events during the upload.
+    async fn replay_audio(&mut self, pcm: &[u8]) -> Result<Option<String>, AppError> {
+        self.send_audio(pcm).await?;
+        self.disconnect().await
+    }
     async fn recv_transcript(&mut self) -> Result<Option<TranscriptEvent>, AppError>;
     /// Disconnect and optionally return a final transcript (for file-based providers).
     async fn disconnect(&mut self) -> Result<Option<String>, AppError>;
+    /// End transport ownership before extracting retry PCM, even with an empty capture queue.
+    fn abort_transport(&mut self) {}
+    /// Local-only PCM retention after a failed transport. Never perform I/O here.
+    fn retain_unsent_audio(&mut self, _chunk: &[u8]) {}
     fn take_retry_audio(&mut self) -> Option<crate::retry_audio::RetryAudio> {
         None
     }
@@ -104,35 +114,24 @@ pub fn create_for_config(
 ) -> Result<Box<dyn SttProvider>, AppError> {
     let custom = match config.stt_provider.as_str() {
         config::CUSTOM_REALTIME_PROVIDER => {
-            Some(ProviderConfig::Realtime(config.stt_realtime.clone()))
+            return Ok(ProviderConfig::Realtime(config.stt_realtime.clone()).build(Some(client)));
         }
-        config::CUSTOM_WHISPER_PROVIDER => Some(ProviderConfig::Whisper(
+        config::CUSTOM_WHISPER_PROVIDER => Some(
             config::build_custom_whisper_config(
                 &config.stt_custom_base_url,
                 &config.stt_custom_model,
             )
             .map_err(AppError::Config)?,
-        )),
+        ),
         _ => None,
     };
-    create_configured_provider(&config.stt_provider, custom, Some(client))
+    create_provider(&config.stt_provider, custom, Some(client))
 }
 
+/// Compatibility entry point for callers without a full application config.
 pub fn create_provider(
     provider_name: &str,
     custom_whisper_config: Option<WhisperCompatConfig>,
-    client: Option<reqwest::Client>,
-) -> Result<Box<dyn SttProvider>, AppError> {
-    create_configured_provider(
-        provider_name,
-        custom_whisper_config.map(ProviderConfig::Whisper),
-        client,
-    )
-}
-
-pub fn create_configured_provider(
-    provider_name: &str,
-    custom: Option<ProviderConfig>,
     client: Option<reqwest::Client>,
 ) -> Result<Box<dyn SttProvider>, AppError> {
     match provider_name {
@@ -157,18 +156,14 @@ pub fn create_configured_provider(
         volcengine::VOLCENGINE_DOUBAO_PROVIDER => {
             Ok(Box::new(volcengine::VolcengineDoubaoProvider::new()))
         }
-        config::CUSTOM_REALTIME_PROVIDER => match custom {
-            Some(ProviderConfig::Realtime(c)) => Ok(ProviderConfig::Realtime(c).build(client)),
-            _ => Err(AppError::Config(
-                "Missing Custom Realtime configuration".into(),
-            )),
-        },
-        config::CUSTOM_WHISPER_PROVIDER => match custom {
-            Some(ProviderConfig::Whisper(c)) => Ok(ProviderConfig::Whisper(c).build(client)),
-            _ => Err(AppError::Config(
-                "Local / Custom Whisper is missing base URL or model".into(),
-            )),
-        },
+        config::CUSTOM_REALTIME_PROVIDER => Err(AppError::Config(
+            "Missing Custom Realtime configuration".into(),
+        )),
+        config::CUSTOM_WHISPER_PROVIDER => custom_whisper_config
+            .map(|c| ProviderConfig::Whisper(c).build(client))
+            .ok_or_else(|| {
+                AppError::Config("Local / Custom Whisper is missing base URL or model".into())
+            }),
         name => {
             // All Whisper-compatible providers share the same HTTP upload logic.
             // Config is centralised in config::build_known_whisper_config.
@@ -197,12 +192,16 @@ mod tests {
             ("siliconflow", "siliconflow"),
             ("apple-speech", "Apple Speech"),
             ("custom-whisper", "custom-whisper"),
+            (config::CUSTOM_REALTIME_PROVIDER, "Custom OpenAI Realtime"),
             ("cloud", "Cloud"),
         ] {
-            let custom = (identifier == "custom-whisper").then(|| {
-                config::build_custom_whisper_config("http://localhost:8000/v1", "whisper").unwrap()
-            });
-            let provider = create_provider(identifier, custom, Some(client.clone())).unwrap();
+            let app = crate::storage::AppConfig {
+                stt_provider: identifier.into(),
+                stt_custom_base_url: "http://localhost:8000/v1".into(),
+                stt_custom_model: "whisper".into(),
+                ..Default::default()
+            };
+            let provider = create_for_config(&app, client.clone()).unwrap();
             assert_eq!(provider.name(), expected, "{identifier}");
         }
     }

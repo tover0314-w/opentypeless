@@ -215,12 +215,23 @@ mod tests {
     use super::*;
 
     #[test]
-    fn realtime_credential_slots_fit_the_vault_ipc_contract() {
+    fn unbound_legacy_credentials_are_not_renderer_credentials() {
+        assert!(validate_credential_target(
+            crate::credentials::UNBOUND_NAMESPACE.into(),
+            "custom-whisper".into()
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn endpoint_credential_slots_fit_the_vault_ipc_contract() {
         let config = crate::stt::openai_realtime::RealtimeConfig {
             endpoint: "wss://example.org/realtime".into(),
             ..Default::default()
         };
         assert!(validate_credential_target("stt".into(), config.credential_provider()).is_ok());
+        let slot = crate::credentials::custom_whisper_slot("https://a.example/v1").unwrap();
+        assert!(validate_credential_target("stt".into(), slot).is_ok());
     }
 
     #[test]

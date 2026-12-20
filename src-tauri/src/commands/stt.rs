@@ -1,4 +1,4 @@
-use crate::credentials::{resolve_config_secret, SystemCredentialVault};
+use crate::credentials::{resolve_stt_endpoint_secret, SystemCredentialVault};
 use crate::storage;
 use crate::stt;
 use crate::stt::SttProvider;
@@ -15,12 +15,23 @@ fn ensure_stt_configuration_window(label: &str) -> Result<(), String> {
 }
 
 #[tauri::command]
+pub fn custom_whisper_credential_slot<R: tauri::Runtime>(
+    window: tauri::Window<R>,
+    base_url: String,
+) -> Result<String, String> {
+    ensure_stt_configuration_window(window.label())?;
+    crate::credentials::custom_whisper_slot(&base_url)
+}
+
+#[tauri::command]
 pub fn realtime_credential_slot<R: tauri::Runtime>(
     window: tauri::Window<R>,
     settings: stt::openai_realtime::RealtimeConfig,
 ) -> Result<String, String> {
     ensure_stt_configuration_window(window.label())?;
-    settings.endpoint_url().map_err(|e| e.to_string())?;
+    settings
+        .endpoint_url()
+        .map_err(|e| e.to_user_error().code)?;
     Ok(settings.credential_provider())
 }
 
@@ -32,18 +43,20 @@ pub async fn test_realtime_connection<R: tauri::Runtime>(
     language: String,
 ) -> Result<u32, String> {
     ensure_stt_configuration_window(window.label())?;
-    settings.endpoint_url().map_err(|e| e.to_string())?;
+    settings
+        .endpoint_url()
+        .map_err(|e| e.to_user_error().code)?;
     let config = stt::SttConfig {
         api_key: settings
             .resolve_secret(&SystemCredentialVault)
-            .map_err(|e| e.to_string())?,
+            .map_err(|_| crate::error::RealtimeFailure::Vault.code().to_string())?,
         language: (language != "multi").then_some(language),
         ..Default::default()
     };
-    let mut provider = stt::openai_realtime::RealtimeProvider::new(settings);
-    let start = std::time::Instant::now();
-    provider.connect(&config).await.map_err(|e| e.to_string())?;
-    Ok(start.elapsed().as_millis() as u32)
+    settings
+        .probe(&config)
+        .await
+        .map_err(|e| e.to_user_error().code)
 }
 
 #[tauri::command]
@@ -444,11 +457,23 @@ pub fn get_stt_provider_diagnostics<R: tauri::Runtime>(
     provider_region: Option<String>,
 ) -> Result<SttProviderDiagnostics, String> {
     ensure_stt_configuration_window(window.label())?;
-    let resolved_api_key = if provider == "cloud" {
+    // Invalid drafts still need diagnostics, but must never trigger a vault lookup.
+    let resolved_api_key = if provider == "cloud"
+        || (provider == stt::config::CUSTOM_WHISPER_PROVIDER
+            && stt::config::normalize_custom_whisper_endpoint(
+                custom_base_url.as_deref().unwrap_or_default(),
+            )
+            .is_err())
+    {
         String::new()
     } else {
-        resolve_config_secret(&api_key, "stt", &provider, &SystemCredentialVault)
-            .map_err(|e| e.to_string())?
+        resolve_stt_endpoint_secret(
+            &provider,
+            custom_base_url.as_deref(),
+            &api_key,
+            &SystemCredentialVault,
+        )
+        .map_err(|e| e.to_string())?
     };
 
     Ok(build_stt_provider_diagnostics(
@@ -507,8 +532,13 @@ pub async fn test_stt_connection<R: tauri::Runtime>(
         return Ok(has_managed_cloud_access(&body));
     }
 
-    let api_key = resolve_config_secret(&api_key, "stt", &provider, &SystemCredentialVault)
-        .map_err(|e| e.to_string())?;
+    let api_key = resolve_stt_endpoint_secret(
+        &provider,
+        custom_base_url.as_deref(),
+        &api_key,
+        &SystemCredentialVault,
+    )
+    .map_err(|e| e.to_string())?;
 
     if stt::config::stt_provider_requires_api_key(&provider) && api_key.is_empty() {
         return Ok(false);
@@ -1022,8 +1052,13 @@ pub async fn bench_stt_connection<R: tauri::Runtime>(
         return Ok(elapsed);
     }
 
-    let api_key = resolve_config_secret(&api_key, "stt", &provider, &SystemCredentialVault)
-        .map_err(|e| e.to_string())?;
+    let api_key = resolve_stt_endpoint_secret(
+        &provider,
+        custom_base_url.as_deref(),
+        &api_key,
+        &SystemCredentialVault,
+    )
+    .map_err(|e| e.to_string())?;
 
     if stt::config::stt_provider_requires_api_key(&provider) && api_key.is_empty() {
         return Err("API key is empty".to_string());

@@ -216,6 +216,8 @@ impl PipelineState {
     }
 }
 
+mod stt_worker;
+
 #[derive(Clone)]
 struct SttTaskControl {
     id: u64,
@@ -371,7 +373,7 @@ fn history_provider_kind(config: &storage::AppConfig) -> storage::HistoryProvide
         && config
             .stt_realtime
             .endpoint_url()
-            .is_ok_and(|url| matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"))))
+            .is_ok_and(|url| stt::openai_realtime::is_loopback(&url)))
         || provider == "ollama"
         || provider == "apple-speech"
         || (provider == "custom-whisper"
@@ -737,6 +739,54 @@ async fn run_streaming_insert_worker(
     report
 }
 
+#[derive(Clone, serde::Serialize)]
+struct TakeError {
+    #[serde(rename = "sessionId")]
+    session_id: u64,
+    #[serde(flatten)]
+    error: crate::error::UserError,
+}
+
+// Some streaming providers report terminal failures as an event rather
+// than returning Err. Both must follow the same capture/cleanup path.
+fn checked_transcript(
+    result: Result<Option<TranscriptEvent>, crate::error::AppError>,
+) -> Result<Option<TranscriptEvent>, crate::error::AppError> {
+    match result {
+        Ok(Some(TranscriptEvent::Error { message })) => {
+            Err(crate::error::AppError::Config(message))
+        }
+        other => other,
+    }
+}
+
+fn has_matching_stt_error(
+    stt_error: &Mutex<Option<(u64, crate::error::UserError)>>,
+    session_id: u64,
+) -> bool {
+    stt_error
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .is_some_and(|(id, _)| *id == session_id)
+}
+
+// Read the failure before notifying: a concurrent manual stop can consume the latch.
+// Notify first so our own stop can use the normal wait_for_stt path without deadlocking.
+async fn complete_stt_worker<F: std::future::Future<Output = Result<()>>>(
+    stt_control: &SttTaskControl,
+    stt_error: &Mutex<Option<(u64, crate::error::UserError)>>,
+    stop: impl FnOnce(u64) -> F,
+) {
+    let failed = has_matching_stt_error(stt_error, stt_control.id);
+    stt_control.done.notify_one();
+    if failed {
+        if let Err(error) = stop(stt_control.id).await {
+            tracing::error!("Failed to clean up interrupted recording: {error}");
+        }
+    }
+}
+
 fn take_matching_stt_error(
     stt_error: &Mutex<Option<(u64, crate::error::UserError)>>,
     session_id: u64,
@@ -758,11 +808,11 @@ fn latch_stt_task_error_if_active(
     task_session_id: u64,
     error: &crate::error::AppError,
 ) -> Option<crate::error::UserError> {
+    let mut latched = stt_error.lock().unwrap_or_else(|error| error.into_inner());
     if !should_finalize_stt_task(abort_flag, active_session_id, task_session_id) {
         return None;
     }
     let user_error = error.to_user_error();
-    let mut latched = stt_error.lock().unwrap_or_else(|error| error.into_inner());
     if latched
         .as_ref()
         .is_some_and(|(session, _)| *session == task_session_id)
@@ -884,7 +934,7 @@ pub struct PipelineHandle {
     accumulated_text: Arc<Mutex<String>>,
     stt_session: Arc<Mutex<Option<SttTaskControl>>>,
     stt_error: Arc<Mutex<Option<(u64, crate::error::UserError)>>>,
-    active_stt_session_id: Arc<AtomicU64>,
+    stt_ids: Arc<stt_worker::SessionIds>,
     active_deadline_session_id: Arc<AtomicU64>,
     operations: VoiceOperations,
     preloaded_config: Arc<Mutex<Option<storage::AppConfig>>>,
@@ -900,7 +950,8 @@ pub struct PipelineHandle {
     recording_start: Arc<Mutex<Option<std::time::Instant>>>,
     active_translation_operation: Arc<Mutex<Option<TranslationOperationState>>>,
     shared_client: reqwest::Client,
-    retry_audio: Arc<Mutex<Option<crate::retry_audio::RetryAudio>>>,
+    retry_audio: Arc<Mutex<crate::retry_audio::RetrySlot>>,
+    recovery_targets: Arc<Mutex<crate::retry_audio::RecoveryTargets>>,
     history_retry_operation: Arc<Mutex<Option<VoiceOperationToken>>>,
     recording_archive: Arc<Mutex<Option<RecordingArchive>>>,
     /// Serializes start()/stop() so that stop() waits for start() to finish
@@ -980,6 +1031,7 @@ impl HistoryOutputMetadata {
 
 #[derive(Debug, PartialEq, Eq)]
 enum SttWaitOutcome {
+    Unconfirmed,
     Text(String),
     NoSpeech,
     RecognitionEmpty,
@@ -1037,7 +1089,7 @@ fn unfinished_take_status(
     keeps_failed_take: bool,
 ) -> Option<HistoryOutputMetadata> {
     match outcome {
-        SttWaitOutcome::Text(_) => None,
+        SttWaitOutcome::Text(_) | SttWaitOutcome::Unconfirmed => None,
         _ if dismissed => Some(HistoryOutputMetadata::dismissed()),
         _ if !keeps_failed_take => None,
         SttWaitOutcome::NoSpeech => Some(HistoryOutputMetadata::silent()),
@@ -1049,7 +1101,7 @@ fn unfinished_take_status(
     }
 }
 
-type RecordingArchive = Arc<Mutex<crate::audio::archive::ArchiveBuffer>>;
+use stt_worker::{take_archived_wav, RecordingArchive};
 
 struct DismissedTake {
     session_id: Option<u64>,
@@ -1064,15 +1116,6 @@ struct TakeRecoveryContext {
     duration_ms: Option<i64>,
     session_id: Option<u64>,
     experience: Option<crate::experience::ExperienceAttempt>,
-}
-
-fn take_archived_wav(archive: Option<RecordingArchive>) -> Option<Vec<u8>> {
-    archive.and_then(|archive| {
-        archive
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .take_wav()
-    })
 }
 
 struct HistorySaveContext {
@@ -1407,7 +1450,7 @@ impl PipelineHandle {
             accumulated_text: Arc::new(Mutex::new(String::new())),
             stt_session: Arc::new(Mutex::new(None)),
             stt_error: Arc::new(Mutex::new(None)),
-            active_stt_session_id: Arc::new(AtomicU64::new(0)),
+            stt_ids: Default::default(),
             active_deadline_session_id: Arc::new(AtomicU64::new(0)),
             operations: VoiceOperations::default(),
             preloaded_config: Arc::new(Mutex::new(None)),
@@ -1423,7 +1466,8 @@ impl PipelineHandle {
             recording_start: Arc::new(Mutex::new(None)),
             active_translation_operation: Arc::new(Mutex::new(None)),
             shared_client,
-            retry_audio: Arc::new(Mutex::new(None)),
+            retry_audio: Default::default(),
+            recovery_targets: Default::default(),
             history_retry_operation: Arc::new(Mutex::new(None)),
             recording_archive: Arc::new(Mutex::new(None)),
             pipeline_lock: Arc::new(tokio::sync::Mutex::new(())),
@@ -1550,14 +1594,43 @@ impl PipelineHandle {
     }
 
     fn clear_retry_audio(&self) {
-        *self
+        let mut slot = self
             .retry_audio
             .lock()
-            .unwrap_or_else(|error| error.into_inner()) = None;
-        let _ = self.app_handle.emit("pipeline:retry_available", false);
+            .unwrap_or_else(|error| error.into_inner());
+        *slot = Default::default();
+        let _ = self
+            .app_handle
+            .emit("pipeline:retry_available", slot.available());
     }
 
-    pub async fn retry_transcription(&self) -> Result<String> {
+    fn clear_retry_for_session(&self, session_id: u64) {
+        let mut slot = self.retry_audio.lock().unwrap_or_else(|e| e.into_inner());
+        if slot.clear(session_id) {
+            let _ = self
+                .app_handle
+                .emit("pipeline:retry_available", slot.available());
+        }
+    }
+
+    fn publish_retry_audio(&self, id: u64, audio: crate::retry_audio::RetryAudio) {
+        let mut slot = self.retry_audio.lock().unwrap_or_else(|e| e.into_inner());
+        slot.publish(id, audio);
+        let _ = self
+            .app_handle
+            .emit("pipeline:retry_available", slot.available());
+        let cache = self.retry_audio.clone();
+        let app = self.app_handle.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(crate::retry_audio::RETENTION).await;
+            let mut slot = cache.lock().unwrap_or_else(|e| e.into_inner());
+            if slot.clear(id) {
+                let _ = app.emit("pipeline:retry_available", slot.available());
+            }
+        });
+    }
+
+    pub async fn retry_transcription(&self, session_id: u64) -> Result<String> {
         let _guard = self.try_voice_start_guard().map_err(anyhow::Error::msg)?;
         anyhow::ensure!(
             self.current_state() == PipelineState::Idle,
@@ -1579,35 +1652,36 @@ impl PipelineHandle {
             .retry_audio
             .lock()
             .unwrap_or_else(|error| error.into_inner())
-            .take();
+            .take(session_id);
         let Some(mut retained) = retained else {
             anyhow::bail!("No failed audio available");
         };
+        let clear = || self.clear_retry_for_session(session_id);
         if retained.is_expired() {
-            self.clear_retry_audio();
+            clear();
             anyhow::bail!("Failed audio has expired");
         }
-        let secret = match &retained.provider {
-            stt::ProviderConfig::Realtime(settings) => {
-                settings.resolve_secret(&SystemCredentialVault)
-            }
-            stt::ProviderConfig::Whisper(settings) => {
-                let mut credential_config = config.clone();
-                if config.stt_provider != settings.provider_name {
-                    credential_config.stt_api_key.clear();
-                    credential_config.stt_custom_api_key.clear();
-                }
-                credential_config.stt_provider = settings.provider_name.clone();
-                resolve_stt_config_secret(&credential_config, &SystemCredentialVault)
-            }
+        // Never use a previously granted plaintext exception or the new
+        // Custom Whisper secret against an old URL. Check before vault access.
+        if let Err(error) = retained.check_target(&config) {
+            clear();
+            return Err(error);
+        }
+        let restore = |audio: crate::retry_audio::RetryAudio| {
+            let mut slot = self
+                .retry_audio
+                .lock()
+                .unwrap_or_else(|error| error.into_inner());
+            slot.restore(session_id, audio);
+            let _ = self
+                .app_handle
+                .emit("pipeline:retry_available", slot.available());
         };
+        let secret = resolve_stt_config_secret(&config, &SystemCredentialVault);
         retained.config.api_key = match secret {
             Ok(secret) => secret,
             Err(error) => {
-                *self
-                    .retry_audio
-                    .lock()
-                    .unwrap_or_else(|error| error.into_inner()) = Some(retained);
+                restore(retained);
                 return Err(error);
             }
         };
@@ -1617,23 +1691,21 @@ impl PipelineHandle {
             .build(Some(self.shared_client.clone()));
         let Some(operation) = self.begin_operation(PipelineState::Transcribing) else {
             retained.config.api_key.clear();
-            *self
-                .retry_audio
-                .lock()
-                .unwrap_or_else(|error| error.into_inner()) = Some(retained);
+            restore(retained);
             anyhow::bail!("Pipeline is busy");
         };
         let _idle_on_drop = self.idle_when_dropped(&operation);
-        let _ = self.app_handle.emit("pipeline:retry_available", false);
+        let _ = self
+            .app_handle
+            .emit("pipeline:retry_available", None::<u64>);
         let result = crate::retry_audio::cancellable_retry(operation.cancel_receiver(), async {
             provider.connect(&retained.config).await?;
-            provider.send_audio(&retained.pcm).await?;
-            provider.disconnect().await
+            provider.replay_audio(&retained.pcm).await
         })
         .await;
         retained.config.api_key.clear();
         let Some(result) = result.filter(|_| !operation.is_cancelled()) else {
-            self.clear_retry_audio();
+            clear();
             anyhow::bail!("Retry cancelled");
         };
         let result = match result {
@@ -1641,29 +1713,21 @@ impl PipelineHandle {
                 use tauri_plugin_clipboard_manager::ClipboardExt;
                 match self.app_handle.clipboard().write_text(text.clone()) {
                     Ok(()) => {
-                        self.clear_retry_audio();
+                        clear();
                         Ok(text)
                     }
                     Err(error) => {
-                        *self
-                            .retry_audio
-                            .lock()
-                            .unwrap_or_else(|error| error.into_inner()) = Some(retained);
-                        let _ = self.app_handle.emit("pipeline:retry_available", true);
+                        restore(retained);
                         Err(anyhow::anyhow!(error))
                     }
                 }
             }
             Ok(_) => {
-                self.clear_retry_audio();
+                clear();
                 Err(anyhow::anyhow!("No speech detected"))
             }
             Err(error) => {
-                *self
-                    .retry_audio
-                    .lock()
-                    .unwrap_or_else(|error| error.into_inner()) = Some(retained);
-                let _ = self.app_handle.emit("pipeline:retry_available", true);
+                restore(retained);
                 Err(anyhow::anyhow!(error))
             }
         };
@@ -1701,7 +1765,7 @@ impl PipelineHandle {
         let provider_name = config.stt_provider.as_str();
         anyhow::ensure!(
             supports_archived_audio_recognition(provider_name),
-            "Choose a provider supporting saved recordings before retrying history"
+            "history_retry_unsupported"
         );
         let audio = self
             .app_handle
@@ -1762,8 +1826,7 @@ impl PipelineHandle {
         let recognition =
             crate::retry_audio::cancellable_retry(operation.cancel_receiver(), async {
                 provider.connect(&stt_config).await?;
-                provider.send_audio(pcm).await?;
-                provider.disconnect().await
+                provider.replay_audio(pcm).await
             })
             .await;
         let owner_changed = provider_name == "cloud"
@@ -1900,6 +1963,13 @@ impl PipelineHandle {
             .state::<storage::ConfigManager>()
             .load()
             .await?;
+        // Quick recovery is not permission to route saved audio to a newly selected service.
+        // Use this same immutable destination snapshot for validation and recognition.
+        let original_session_id = self
+            .recovery_targets
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .check(id, &config)?;
         if voice_mode == crate::voice_intent::VoiceMode::Translate {
             config = apply_pipeline_start_options(
                 config,
@@ -2011,8 +2081,9 @@ impl PipelineHandle {
             Err(error) => tracing::warn!("Failed to store restored take: {error}"),
         }
         if failed_take {
-            // The in-memory "retry and copy" audio belongs to the same failure.
-            self.clear_retry_audio();
+            if let Some(session_id) = original_session_id {
+                self.clear_retry_for_session(session_id);
+            }
         }
         self.finish_operation(&operation);
         Ok(())
@@ -2127,7 +2198,7 @@ impl PipelineHandle {
                         take.duration_ms,
                         &take.config,
                         take.voice_mode,
-                        take_archived_wav(Some(take.archive)),
+                        take_archived_wav(Some(take.archive)).await,
                         take.session_id,
                     )
                     .await;
@@ -2153,7 +2224,7 @@ impl PipelineHandle {
             .unwrap_or_else(|error| error.into_inner())
             .take()?;
         Some(DismissedTake {
-            session_id: Some(self.active_stt_session_id.load(Ordering::SeqCst)),
+            session_id: Some(self.stt_ids.active.load(Ordering::SeqCst)),
             archive,
             config,
             app_ctx,
@@ -2181,7 +2252,7 @@ impl PipelineHandle {
                 .lock()
                 .unwrap_or_else(|error| error.into_inner()) = None;
         }
-        self.active_stt_session_id.fetch_add(1, Ordering::SeqCst);
+        self.stt_ids.active.store(0, Ordering::SeqCst);
         self.active_deadline_session_id.store(0, Ordering::SeqCst);
         // Stopping capture closes the channel, so the STT task ends naturally.
         if let Some(mut handle) = self
@@ -2199,7 +2270,6 @@ impl PipelineHandle {
             .clone()
         {
             control.abort.notify_one();
-            control.done.notify_one();
         }
         self.accumulated_text
             .lock()
@@ -2418,11 +2488,18 @@ impl PipelineHandle {
                         attempt.stt("failed", None, Some("configuration_failed"));
                         attempt.finish(Some("failed"), Some("stt"));
                     }
-                    tracing::warn!("Failed to read STT credential: {error}");
-                    let _ = self.app_handle.emit(
-                        "pipeline:error",
-                        "Failed to read STT credential from the system vault.",
-                    );
+                    if config_data.stt_provider == stt::config::CUSTOM_REALTIME_PROVIDER {
+                        let _ = self.app_handle.emit(
+                            "pipeline:error",
+                            crate::error::RealtimeFailure::Vault.code(),
+                        );
+                    } else {
+                        tracing::warn!("Failed to read STT credential: {error}");
+                        let _ = self.app_handle.emit(
+                            "pipeline:error",
+                            "Failed to read STT credential from the system vault.",
+                        );
+                    }
                     *self
                         .preloaded_config
                         .lock()
@@ -2618,6 +2695,14 @@ impl PipelineHandle {
                         }
                     }
                 }
+                let realtime_error = match &error {
+                    crate::audio::RecordingStartupError::Stt(e)
+                        if config_data.stt_provider == stt::config::CUSTOM_REALTIME_PROVIDER =>
+                    {
+                        Some(e.to_user_error())
+                    }
+                    _ => None,
+                };
                 let message = match error {
                     crate::audio::RecordingStartupError::Audio(error) => {
                         format!("Audio capture failed: {error}")
@@ -2632,7 +2717,11 @@ impl PipelineHandle {
                 };
                 tracing::error!("Recording startup failed: {}", message);
                 handle.stop();
-                let _ = self.app_handle.emit("pipeline:error", message);
+                if let Some(error) = realtime_error {
+                    let _ = self.app_handle.emit("pipeline:error", error);
+                } else {
+                    let _ = self.app_handle.emit("pipeline:error", message);
+                }
                 *self
                     .preloaded_config
                     .lock()
@@ -2712,7 +2801,7 @@ impl PipelineHandle {
             return Ok(());
         }
 
-        let session_id = self.active_stt_session_id.fetch_add(1, Ordering::SeqCst) + 1;
+        let session_id = self.stt_ids.begin();
         let resolved_limit = stt::capabilities::resolve_recording_limit(
             &config_data,
             None,
@@ -2771,7 +2860,23 @@ impl PipelineHandle {
             translation.recording_session_id = Some(session_id);
             translation
         });
+        // Publish the take-specific receiver before Recording becomes dismissible.
+        let (archive, receiver) = if config_data.save_recording_audio && config_data.history_enabled
+        {
+            let (sink, receiver) = stt_worker::ArchiveSink::channel();
+            (Some(sink), Some(receiver))
+        } else {
+            (None, None)
+        };
+        *self
+            .recording_archive
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = receiver;
         if !self.set_operation_state(&operation, PipelineState::Recording) {
+            self.recording_archive
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .take();
             tracing::info!("Pipeline aborted before recording started");
             self.active_deadline_session_id.store(0, Ordering::SeqCst);
             *self
@@ -2808,7 +2913,7 @@ impl PipelineHandle {
         let volume_operation = operation.clone();
         let volume_operations = self.operations.clone();
         let volume_abort = operation.abort_flag();
-        let volume_session_id = self.active_stt_session_id.clone();
+        let volume_session_id = self.stt_ids.clone();
         let silence_pipeline = self.clone();
         let silence_transcript = self.accumulated_text.clone();
         tokio::spawn(async move {
@@ -2817,7 +2922,11 @@ impl PipelineHandle {
                 tokio::time::sleep(std::time::Duration::from_millis(VOLUME_POLL_INTERVAL_MS)).await;
                 let current = PipelineState::from_u8(state_ref.load(Ordering::SeqCst));
                 if current != PipelineState::Recording
-                    || !should_finalize_stt_task(&volume_abort, &volume_session_id, session_id)
+                    || !should_finalize_stt_task(
+                        &volume_abort,
+                        &volume_session_id.active,
+                        session_id,
+                    )
                 {
                     break;
                 }
@@ -2886,269 +2995,80 @@ impl PipelineHandle {
         };
         *self.stt_session.lock().unwrap_or_else(|e| e.into_inner()) = Some(stt_control.clone());
         let abort_flag_ref = operation.abort_flag();
-        let active_session_id_ref = self.active_stt_session_id.clone();
+        let active_session_id_ref = self.stt_ids.clone();
         let stt_error_ref = self.stt_error.clone();
-        let retry_audio_ref = self.retry_audio.clone();
-        let archive = (config_data.save_recording_audio && config_data.history_enabled)
-            .then(|| Arc::new(Mutex::new(crate::audio::archive::ArchiveBuffer::default())));
-        *self
-            .recording_archive
-            .lock()
-            .unwrap_or_else(|error| error.into_inner()) = archive.clone();
         let capture_failure_pipeline = self.clone();
         let operations_for_retry = self.operations.clone();
         let operation_for_retry = operation.clone();
 
         tokio::spawn(async move {
-            let publish_retry = |audio: crate::retry_audio::RetryAudio| {
-                let published = operations_for_retry.update_if_active(&operation_for_retry, || {
-                    *retry_audio_ref
-                        .lock()
-                        .unwrap_or_else(|error| error.into_inner()) = Some(audio);
-                    let _ = app_handle.emit("pipeline:retry_available", true);
-                });
-                if published {
-                    let retry_cache = retry_audio_ref.clone();
-                    let retry_app = app_handle.clone();
-                    tokio::spawn(async move {
-                        tokio::time::sleep(std::time::Duration::from_secs(600)).await;
-                        let mut cached = retry_cache
-                            .lock()
-                            .unwrap_or_else(|error| error.into_inner());
-                        if cached.as_ref().is_some_and(|audio| audio.is_expired()) {
-                            *cached = None;
-                            let _ = retry_app.emit("pipeline:retry_available", false);
-                        }
-                    });
-                }
+            use stt_worker::Output;
+            let mut stream = stt_worker::Stream {
+                provider: provider.as_mut(),
+                receiver: &mut audio_rx,
+                capture: &capture_status,
+                archive,
+                control: &stt_control,
+                cancel: operation_for_retry.cancel_receiver(),
             };
-            // Forward audio to STT and receive transcripts
-            loop {
-                if !should_finalize_stt_task(
-                    abort_flag_ref.as_ref(),
-                    active_session_id_ref.as_ref(),
-                    stt_control.id,
-                ) {
-                    break;
-                }
-
-                tokio::select! {
-                    _ = stt_control.abort.notified() => {
-                        tracing::info!("STT task received abort signal");
-                        break;
+            let result = stream
+                .run(|event| {
+                    if !should_finalize_stt_task(
+                        &abort_flag_ref,
+                        &active_session_id_ref.active,
+                        stt_control.id,
+                    ) {
+                        return;
                     }
-                    chunk = audio_rx.recv() => {
-                        if let (Some(archive), Some(data)) = (&archive, chunk.as_ref()) {
-                            archive.lock().unwrap_or_else(|error| error.into_inner())
-                                .append(data);
+                    let separated = matches!(event, Output::Final(_));
+                    match event {
+                        Output::Partial(text) => {
+                            let _ = app_handle.emit("stt:partial", &text);
                         }
-                        if let Some(error) = capture_status.error() {
-                            if let Some(user_error) = latch_stt_task_error_if_active(
-                                abort_flag_ref.as_ref(),
-                                active_session_id_ref.as_ref(),
-                                stt_error_ref.as_ref(),
-                                stt_control.id,
-                                &error,
-                            ) {
-                                let _ = app_handle.emit("pipeline:error", user_error);
+                        Output::Final(text) | Output::Finished(text) => {
+                            let mut acc = accumulated.lock().unwrap_or_else(|e| e.into_inner());
+                            acc.push_str(&text);
+                            if separated {
+                                acc.push(' ');
                             }
-                            break;
-                        }
-                        match chunk {
-                            Some(data) => {
-                                if let Err(error) = provider.send_audio(&data).await {
-                                    tracing::error!("STT send audio failed");
-                                    if let Some(epoch) = stt_session_epoch.as_deref() {
-                                        crate::error::emit_owned_cloud_session_invalid(
-                                            &app_handle,
-                                            &error,
-                                            epoch,
-                                        );
-                                    }
-                                    if let Some(user_error) = latch_stt_task_error_if_active(
-                                        abort_flag_ref.as_ref(),
-                                        active_session_id_ref.as_ref(),
-                                        stt_error_ref.as_ref(),
-                                        stt_control.id,
-                                        &error,
-                                    ) {
-                                        if let Some(audio) = provider.take_retry_audio() {
-                                            publish_retry(audio);
-                                        }
-                                        let _ = app_handle.emit("pipeline:error", user_error);
-                                    }
-                                    break;
-                                }
-                            }
-                            None => {
-                                // Audio channel closed — disconnect and capture final transcript
-                                if !should_finalize_stt_task(
-                                    abort_flag_ref.as_ref(),
-                                    active_session_id_ref.as_ref(),
-                                    stt_control.id,
-                                ) {
-                                    break;
-                                }
-
-                                let disconnect_result = tokio::select! {
-                                    _ = stt_control.abort.notified() => None,
-                                    result = provider.disconnect() => Some(result),
-                                };
-
-                                match disconnect_result {
-                                    Some(Ok(Some(text))) => {
-                                        if should_finalize_stt_task(
-                                            abort_flag_ref.as_ref(),
-                                            active_session_id_ref.as_ref(),
-                                            stt_control.id,
-                                        ) {
-                                            let mut acc = accumulated.lock().unwrap_or_else(|e| e.into_inner());
-                                            acc.push_str(&text);
-                                            let current = acc.clone();
-                                            drop(acc);
-                                            let _ = app_handle.emit("stt:final", &current);
-                                        }
-                                    }
-                                    Some(Ok(None)) => {}
-                                    Some(Err(e)) => {
-                                        tracing::error!("STT disconnect failed");
-                                        if should_finalize_stt_task(
-                                            abort_flag_ref.as_ref(),
-                                            active_session_id_ref.as_ref(),
-                                            stt_control.id,
-                                        ) {
-                                            if let Some(audio) = provider.take_retry_audio() {
-                                                publish_retry(audio);
-                                            }
-                                            if let Some(epoch) = stt_session_epoch.as_deref() {
-                                                crate::error::emit_owned_cloud_session_invalid(
-                                                    &app_handle,
-                                                    &e,
-                                                    epoch,
-                                                );
-                                            }
-                                            let user_error = e.to_user_error();
-                                            *stt_error_ref.lock().unwrap_or_else(|e| e.into_inner()) =
-                                                Some((stt_control.id, user_error.clone()));
-                                            let _ = app_handle.emit("pipeline:error", user_error);
-                                        }
-                                    }
-                                    None => {}
-                                }
-                                break;
-                            }
+                            let current = acc.clone();
+                            drop(acc);
+                            let _ = app_handle.emit("stt:final", &current);
                         }
                     }
-                    transcript = provider.recv_transcript() => {
-                        match transcript {
-                            Ok(Some(TranscriptEvent::Partial { text })) => {
-                                if should_finalize_stt_task(
-                                    abort_flag_ref.as_ref(),
-                                    active_session_id_ref.as_ref(),
-                                    stt_control.id,
-                                ) {
-                                    let _ = app_handle.emit("stt:partial", &text);
-                                }
-                            }
-                            Ok(Some(TranscriptEvent::Final { text, .. })) => {
-                                if should_finalize_stt_task(
-                                    abort_flag_ref.as_ref(),
-                                    active_session_id_ref.as_ref(),
-                                    stt_control.id,
-                                ) {
-                                    let mut acc = accumulated.lock().unwrap_or_else(|e| e.into_inner());
-                                    acc.push_str(&text);
-                                    acc.push(' ');
-                                    let current = acc.clone();
-                                    drop(acc);
-                                    let _ = app_handle.emit("stt:final", &current);
-                                }
-                            }
-                            Ok(Some(TranscriptEvent::Error { message })) => {
-                                tracing::error!("STT provider reported an error");
-                                if should_finalize_stt_task(
-                                    abort_flag_ref.as_ref(),
-                                    active_session_id_ref.as_ref(),
-                                    stt_control.id,
-                                ) {
-                                    let user_error =
-                                        crate::error::AppError::Config(message.clone()).to_user_error();
-                                    *stt_error_ref.lock().unwrap_or_else(|e| e.into_inner()) =
-                                        Some((stt_control.id, user_error.clone()));
-                                    let _ = app_handle.emit("pipeline:error", user_error);
-                                }
-                                // Break out of the loop — STT has failed, no point
-                                // continuing. Without break, the loop keeps running
-                                // and the pipeline stays stuck in Recording forever.
-                                break;
-                            }
-                            Err(e) => {
-                                tracing::error!("STT receive failed");
-                                if should_finalize_stt_task(
-                                    abort_flag_ref.as_ref(),
-                                    active_session_id_ref.as_ref(),
-                                    stt_control.id,
-                                ) {
-                                    if let Some(audio) = provider.take_retry_audio() {
-                                        publish_retry(audio);
-                                    }
-                                    if let Some(epoch) = stt_session_epoch.as_deref() {
-                                        crate::error::emit_owned_cloud_session_invalid(
-                                            &app_handle,
-                                            &e,
-                                            epoch,
-                                        );
-                                    }
-                                    let user_error = e.to_user_error();
-                                    *stt_error_ref.lock().unwrap_or_else(|e| e.into_inner()) =
-                                        Some((stt_control.id, user_error.clone()));
-                                    let _ = app_handle.emit("pipeline:error", user_error);
-                                }
-                                break;
-                            }
-                            _ => {}
-                        }
-                    }
-                }
-            }
-
-            if let Some(error) = capture_status.error() {
-                crate::audio::interrupted_tail::drain(
-                    &mut audio_rx,
-                    operation_for_retry.cancel_receiver(),
-                    |data| {
-                        if let Some(archive) = &archive {
-                            archive
-                                .lock()
-                                .unwrap_or_else(|error| error.into_inner())
-                                .append(&data);
-                        }
-                    },
-                )
+                })
                 .await;
-                if let Some(audio) = provider.take_retry_audio() {
-                    publish_retry(audio);
-                }
+            if let Err(error) = result {
                 if let Some(user_error) = latch_stt_task_error_if_active(
-                    abort_flag_ref.as_ref(),
-                    active_session_id_ref.as_ref(),
-                    stt_error_ref.as_ref(),
+                    &abort_flag_ref,
+                    &active_session_id_ref.active,
+                    &stt_error_ref,
                     stt_control.id,
                     &error,
                 ) {
-                    let _ = app_handle.emit("pipeline:error", user_error);
+                    if let Some(epoch) = stt_session_epoch.as_deref() {
+                        crate::error::emit_owned_cloud_session_invalid(&app_handle, &error, epoch);
+                    }
+                    let _ = app_handle.emit(
+                        "pipeline:error",
+                        TakeError {
+                            session_id: stt_control.id,
+                            error: user_error,
+                        },
+                    );
                 }
             }
-            // Signal that STT processing is complete
-            stt_control.done.notify_one();
-            if capture_status.error().is_some() {
-                if let Err(error) = capture_failure_pipeline
-                    .stop_recording(Some(stt_control.id))
-                    .await
-                {
-                    tracing::error!("Failed to clean up interrupted audio capture: {error}");
-                }
+            let failed = has_matching_stt_error(&stt_error_ref, stt_control.id);
+            if let Some(audio) = stream.finish(failed).await {
+                operations_for_retry.update_if_active(&operation_for_retry, || {
+                    capture_failure_pipeline.publish_retry_audio(stt_control.id, audio);
+                });
             }
+            drop(audio_rx);
+            complete_stt_worker(&stt_control, &stt_error_ref, |id| {
+                capture_failure_pipeline.stop_recording_operation(Some(id), operation_for_retry)
+            })
+            .await;
         });
 
         let deadline_pipeline = self.clone();
@@ -3191,7 +3111,10 @@ impl PipelineHandle {
             )
             .await;
             if reached {
-                if let Err(error) = deadline_pipeline.stop().await {
+                if let Err(error) = deadline_pipeline
+                    .stop_recording_operation(Some(session_id), operation)
+                    .await
+                {
                     tracing::error!("Failed to stop recording at the provider deadline: {error}");
                 }
             }
@@ -3215,7 +3138,7 @@ impl PipelineHandle {
             let _guard = self.pipeline_lock.lock().await;
             if operation.is_cancelled()
                 || self.current_state() != PipelineState::Recording
-                || self.active_stt_session_id.load(Ordering::SeqCst) != session_id
+                || self.stt_ids.active.load(Ordering::SeqCst) != session_id
             {
                 return Ok(());
             }
@@ -3280,9 +3203,9 @@ impl PipelineHandle {
         let Some(guard) = acquire_voice_stop_guard(&self.pipeline_lock, practice_busy).await else {
             return Ok(());
         };
-        if expected_session_id.is_some_and(|session_id| {
-            self.active_stt_session_id.load(Ordering::SeqCst) != session_id
-        }) {
+        if expected_session_id
+            .is_some_and(|session_id| self.stt_ids.active.load(Ordering::SeqCst) != session_id)
+        {
             return Ok(());
         }
 
@@ -3358,18 +3281,23 @@ impl PipelineHandle {
                 capture_failed.then_some("audio_failed"),
             );
         }
-        let selection_result = if config_data.selected_text_enabled && !capture_failed {
-            tokio::time::sleep(std::time::Duration::from_millis(
-                SELECTED_TEXT_CAPTURE_DELAY_MS,
-            ))
-            .await;
-            tokio::task::block_in_place(|| self.capture_selected_text(&operation))
-        } else {
-            Ok(crate::selection::SelectionReceipt {
-                text: None,
-                restoration_error: None,
-            })
-        };
+        // A transport failure can stop an otherwise healthy microphone. Don't
+        // trigger a clipboard/selection read for a take that cannot be output.
+        let stt_failed =
+            has_matching_stt_error(&self.stt_error, self.stt_ids.active.load(Ordering::SeqCst));
+        let selection_result =
+            if config_data.selected_text_enabled && !capture_failed && !stt_failed {
+                tokio::time::sleep(std::time::Duration::from_millis(
+                    SELECTED_TEXT_CAPTURE_DELAY_MS,
+                ))
+                .await;
+                tokio::task::block_in_place(|| self.capture_selected_text(&operation))
+            } else {
+                Ok(crate::selection::SelectionReceipt {
+                    text: None,
+                    restoration_error: None,
+                })
+            };
         let selected_text = match selection_result {
             Ok(receipt) => {
                 *self
@@ -3499,6 +3427,12 @@ impl PipelineHandle {
             )
             .await?;
         let raw_text = match outcome {
+            SttWaitOutcome::Unconfirmed => {
+                if let Some(control) = &stt_control {
+                    self.clear_stt_session(control.id);
+                }
+                return Ok(());
+            }
             SttWaitOutcome::Text(text) => text,
             SttWaitOutcome::NoSpeech
             | SttWaitOutcome::RecognitionEmpty
@@ -3507,7 +3441,7 @@ impl PipelineHandle {
                     crate::audio::archive::should_save_failed_recording(
                         operation.is_aborted(),
                         control.id,
-                        self.active_stt_session_id.load(Ordering::SeqCst),
+                        self.stt_ids.active.load(Ordering::SeqCst),
                     )
                 });
                 if operation.is_dismissed() {
@@ -3516,7 +3450,7 @@ impl PipelineHandle {
                         failed_recording_duration_ms,
                         &config,
                         voice_mode,
-                        take_archived_wav(recording_archive),
+                        take_archived_wav(recording_archive).await,
                         stt_control.as_ref().map(|control| control.id),
                     )
                     .await;
@@ -3532,7 +3466,7 @@ impl PipelineHandle {
                         },
                         &config,
                         voice_mode,
-                        take_archived_wav(recording_archive),
+                        take_archived_wav(recording_archive).await,
                         output,
                     )
                     .await;
@@ -3562,7 +3496,7 @@ impl PipelineHandle {
                     failed_recording_duration_ms,
                     &config,
                     voice_mode,
-                    take_archived_wav(recording_archive),
+                    take_archived_wav(recording_archive).await,
                     stt_control.as_ref().map(|control| control.id),
                 )
                 .await;
@@ -3715,7 +3649,7 @@ impl PipelineHandle {
                 duration_ms,
                 &config,
                 voice_mode,
-                take_archived_wav(recording_archive),
+                take_archived_wav(recording_archive).await,
                 stt_control.as_ref().map(|control| control.id),
             )
             .await;
@@ -3728,7 +3662,7 @@ impl PipelineHandle {
                 &config,
                 HistorySaveContext {
                     voice_mode,
-                    audio: take_archived_wav(recording_archive),
+                    audio: take_archived_wav(recording_archive).await,
                     output: HistoryOutputMetadata {
                         status: polish_outcome.history_output_status,
                         error: polish_outcome.history_output_error,
@@ -3755,35 +3689,48 @@ impl PipelineHandle {
     ) -> Result<SttWaitOutcome> {
         let wait_started = std::time::Instant::now();
         if let Some(control) = &stt_control {
-            if let Err(error) =
-                crate::stt_finalize::wait_for_completion(&control.done, timeout).await
-            {
-                if self
-                    .active_stt_session_id
-                    .compare_exchange(control.id, 0, Ordering::SeqCst, Ordering::SeqCst)
-                    .is_ok()
-                {
-                    control.abort.notify_one();
-                    let _ = self
-                        .app_handle
-                        .emit("pipeline:error", error.to_user_error());
+            let completion = stt_worker::wait(control, timeout, |error| {
+                if let Some(error) = latch_stt_task_error_if_active(
+                    &operation.abort_flag(),
+                    &self.stt_ids.active,
+                    &self.stt_error,
+                    control.id,
+                    &error,
+                ) {
                     if let Some(attempt) = operation.experience() {
                         attempt.stt(
                             "failed",
                             Some(wait_started.elapsed().as_millis() as u64),
-                            Some(&error.to_user_error().code),
+                            Some(&error.code),
                         );
                         attempt.finish(Some("failed"), Some("stt"));
                     }
-                    self.finish_operation(operation);
+                    let _ = self.app_handle.emit(
+                        "pipeline:error",
+                        TakeError {
+                            session_id: control.id,
+                            error,
+                        },
+                    );
                 }
+            });
+            // Dismissal wakes the stop waiter, but only the worker can complete the archive.
+            let Some(confirmed) =
+                crate::retry_audio::cancellable_retry(operation.cancel_receiver(), completion)
+                    .await
+            else {
                 return Ok(SttWaitOutcome::Interrupted);
+            };
+            if !confirmed {
+                self.stt_ids.retire(control.id);
+                self.finish_operation(operation);
+                return Ok(SttWaitOutcome::Unconfirmed);
             }
             tracing::debug!("STT task completed");
 
             if !should_finalize_stt_task(
                 operation.abort_flag().as_ref(),
-                self.active_stt_session_id.as_ref(),
+                &self.stt_ids.active,
                 control.id,
             ) {
                 tracing::info!("Ignoring stale or aborted STT task");
@@ -3834,10 +3781,13 @@ impl PipelineHandle {
             if outcome == SttWaitOutcome::RecognitionEmpty {
                 let _ = self.app_handle.emit(
                     "pipeline:error",
-                    crate::error::UserError {
-                        code: "stt_empty_result".into(),
-                        details: None,
-                        retry_count: 0,
+                    TakeError {
+                        session_id: stt_control.as_ref().map_or(0, |c| c.id),
+                        error: crate::error::UserError {
+                            code: "stt_empty_result".into(),
+                            details: None,
+                            retry_count: 0,
+                        },
                     },
                 );
                 tracing::warn!("Speech recognition completed without text despite captured audio");
@@ -4713,6 +4663,10 @@ impl PipelineHandle {
             attempt.remember_history(history_id);
         }
         if let (Some(event), Some(history_id)) = (event, id) {
+            self.recovery_targets
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .remember(history_id, recovery.session_id, config);
             let _ = self.app_handle.emit(
                 event,
                 serde_json::json!({
@@ -5449,46 +5403,6 @@ mod tests {
     }
 
     #[test]
-    fn late_capture_failure_is_latched_before_stt_completion_notification() {
-        let source = include_str!("pipeline.rs");
-        let finalization = source
-            .split("// Signal that STT processing is complete")
-            .next()
-            .unwrap();
-        let last_capture_check = finalization
-            .rfind("if let Some(error) = capture_status.error()")
-            .unwrap();
-        assert!(finalization[last_capture_check..].contains("latch_stt_task_error_if_active("));
-        assert!(source.contains("stt_control.done.notify_one();"));
-    }
-
-    #[test]
-    fn microphone_failure_preserves_queued_audio_before_reporting_failure() {
-        let source = include_str!("pipeline.rs");
-        let branch = source
-            .split("chunk = audio_rx.recv() => {")
-            .nth(1)
-            .unwrap()
-            .split("transcript = provider.recv_transcript()")
-            .next()
-            .unwrap();
-        assert!(
-            branch.find("archive").unwrap()
-                < branch
-                    .find("if let Some(error) = capture_status.error()")
-                    .unwrap()
-        );
-        let finalization = source
-            .split("// Signal that STT processing is complete")
-            .next()
-            .unwrap();
-        let last_capture_check = finalization
-            .rfind("if let Some(error) = capture_status.error()")
-            .unwrap();
-        assert!(finalization[last_capture_check..].contains("provider.take_retry_audio()"));
-    }
-
-    #[test]
     fn stop_requests_audio_shutdown_before_waiting_for_selection_capture() {
         let source = include_str!("pipeline.rs");
         let stop = source
@@ -5741,14 +5655,14 @@ mod tests {
     fn retry_reads_fallible_config_before_taking_retained_audio() {
         let source = include_str!("pipeline.rs");
         let method = source
-            .split("    pub async fn retry_transcription(&self)")
+            .split("    pub async fn retry_transcription(")
             .nth(1)
             .unwrap()
             .split("    fn ensure_voice_idle(")
             .next()
             .unwrap();
         assert!(!method.contains("self.load_config().await"));
-        assert!(method.find(".load()").unwrap() < method.find(".take()").unwrap());
+        assert!(method.find(".load()").unwrap() < method.find(".take(session_id)").unwrap());
         assert!(method.contains(".await?"));
     }
 
@@ -5922,54 +5836,38 @@ mod tests {
         assert!(method.contains("Duration::from_secs(5)"));
     }
 
-    #[test]
-    fn stt_error_event_logs_do_not_include_provider_message() {
-        let source = include_str!("pipeline.rs");
-        let branch = source
-            .split("Ok(Some(TranscriptEvent::Error { message })) => {")
-            .nth(1)
-            .unwrap()
-            .split("Err(e) => {")
-            .next()
-            .unwrap();
-        assert!(branch.contains("tracing::error!(\"STT provider reported an error\");"));
-        assert!(!branch.contains("tracing::error!(\"STT error: {}\", message)"));
-        assert!(branch.contains("AppError::Config(message.clone()).to_user_error()"));
-    }
-
-    #[test]
-    fn stt_transport_logs_do_not_format_provider_errors() {
-        let source = include_str!("pipeline.rs");
-        let worker = source
-            .split("tracing::info!(\"STT task received abort signal\")")
-            .nth(1)
-            .unwrap()
-            .split("// Signal that STT processing is complete")
-            .next()
-            .unwrap();
-        for message in [
-            "STT send audio failed",
-            "STT disconnect failed",
-            "STT receive failed",
-        ] {
-            assert!(worker.contains(&format!("tracing::error!(\"{message}\");")));
-        }
-        for failure in [
-            "STT send audio failed",
-            "STT disconnect failed",
-            "STT receive failed",
-        ] {
-            let branch = worker
-                .split(failure)
-                .nth(1)
-                .unwrap()
-                .split("break;")
-                .next()
-                .unwrap();
-            assert!(branch.contains("provider.take_retry_audio()"), "{failure}");
-            assert!(branch.contains("publish_retry(audio)"), "{failure}");
-        }
-        assert!(worker.contains("e.to_user_error()"));
+    #[tokio::test]
+    async fn streaming_error_event_requests_the_same_scoped_stop_as_transport_failure() {
+        let event = TranscriptEvent::Error {
+            message: "synthetic failure".into(),
+        };
+        let Err(error) = checked_transcript(Ok(Some(event))) else {
+            panic!("provider error ignored")
+        };
+        let active = AtomicU64::new(21);
+        let abort = std::sync::atomic::AtomicBool::new(false);
+        let latch = Mutex::new(None);
+        let user_error =
+            latch_stt_task_error_if_active(&abort, &active, &latch, 21, &error).unwrap();
+        let payload = serde_json::to_value(TakeError {
+            session_id: 21,
+            error: user_error,
+        })
+        .unwrap();
+        assert_eq!(payload["sessionId"], 21);
+        assert_eq!(payload["code"], "stt_failed");
+        let control = SttTaskControl {
+            id: 21,
+            done: Default::default(),
+            abort: Default::default(),
+        };
+        complete_stt_worker(&control, &latch, |id| {
+            assert_eq!(id, 21);
+            assert!(take_matching_stt_error(&latch, id).is_some());
+            std::future::ready(Ok(()))
+        })
+        .await;
+        assert!(!has_matching_stt_error(&latch, 21));
     }
 
     #[test]
@@ -6009,6 +5907,59 @@ mod tests {
         next: super::PipelineState,
     ) -> bool {
         operations.update_if_active(operation, || state.store(next.as_u8(), Ordering::SeqCst))
+    }
+
+    #[tokio::test]
+    async fn transport_failure_notifies_before_stop_and_never_stops_another_take() {
+        use super::PipelineState::*;
+        let operations = VoiceOperations::default();
+        let state = AtomicU8::new(Idle.as_u8());
+        let op = claim(&operations, &state, Idle, Preparing).unwrap();
+        assert!(publish(&operations, &op, &state, Recording));
+        let control = SttTaskControl {
+            id: 7,
+            done: Default::default(),
+            abort: Default::default(),
+        };
+        let latch = Mutex::new(None);
+        let active = AtomicU64::new(7);
+        let failure = crate::error::AppError::Realtime(crate::error::RealtimeFailure::Closed);
+        latch_stt_task_error_if_active(op.abort_flag().as_ref(), &active, &latch, 7, &failure)
+            .unwrap();
+        let stale = SttTaskControl {
+            id: 6,
+            done: Default::default(),
+            abort: Default::default(),
+        };
+        complete_stt_worker(&stale, &latch, |_| async {
+            panic!("stale worker requested stop")
+        })
+        .await;
+        assert_eq!(state_of(&state), Recording);
+        assert!(!has_matching_stt_error(&latch, stale.id));
+        assert!(has_matching_stt_error(&latch, control.id));
+        complete_stt_worker(&control, &latch, |id| {
+            assert_eq!(id, 7);
+            async {
+                let stopping = claim(&operations, &state, Recording, Transcribing).unwrap();
+                crate::stt_finalize::wait_for_completion(
+                    &control.done,
+                    std::time::Duration::from_secs(1),
+                )
+                .await
+                .unwrap();
+                let error = take_matching_stt_error(&latch, 7).unwrap();
+                assert_eq!(error.code, "realtime_closed");
+                assert!(error.details.is_none());
+                assert!(
+                    operations.finish(&stopping, || state.store(Idle.as_u8(), Ordering::SeqCst))
+                );
+                Ok(())
+            }
+        })
+        .await;
+        assert_eq!(state_of(&state), Idle);
+        complete_stt_worker(&control, &latch, |_| async { panic!("duplicate stop") }).await;
     }
 
     #[test]
@@ -7379,6 +7330,28 @@ mod tests {
         assert_eq!(diagnostics.name, None);
         assert_eq!(diagnostics.prompt_chars, None);
         assert!(!diagnostics.prompt_truncated);
+    }
+
+    #[test]
+    fn history_and_transport_agree_on_loopback_addresses() {
+        let mut cfg = storage::AppConfig {
+            polish_enabled: false,
+            stt_provider: stt::config::CUSTOM_REALTIME_PROVIDER.into(),
+            ..Default::default()
+        };
+        for host in ["localhost", "127.0.0.1", "127.3.2.1", "[::1]"] {
+            cfg.stt_realtime.endpoint = format!("ws://{host}/stream");
+            assert!(cfg.stt_realtime.endpoint_url().is_ok());
+            assert_eq!(
+                history_provider_kind(&cfg),
+                storage::HistoryProviderKind::Local
+            );
+        }
+        cfg.stt_realtime.endpoint = "wss://localhost.example.org/stream".into();
+        assert_eq!(
+            history_provider_kind(&cfg),
+            storage::HistoryProviderKind::Byok
+        );
     }
 
     #[test]

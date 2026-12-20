@@ -103,6 +103,8 @@ describe('history recording retry', () => {
 
   it.each([
     ['Another voice operation is busy', 'history.retryBusy'],
+    ['history_retry_unsupported', 'history.retryUnsupported'],
+    ['history_retry_target_changed', 'history.retryTargetChanged'],
     ['No saved recording for this entry', 'history.retryMissingAudio'],
     ['Unsupported or incomplete recording format', 'history.retryUnreadableAudio'],
     [

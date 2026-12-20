@@ -1873,8 +1873,8 @@ async fn start_reserved_ask_with_options(
         if let Some(session_token) = managed_cloud_session_token.clone() {
             stt::cloud::warm_managed_cloud_on_intent(client.inner().clone(), session_token);
         }
-        let mut provider = stt::create_for_config(&config,client.inner().clone())
-        .map_err(|e| e.to_string())?;
+        let mut provider = stt::create_for_config(&config, client.inner().clone())
+            .map_err(|e| e.to_string())?;
         let (mut handle, mut audio_rx) =
             AudioCaptureHandle::start(AudioConfig::for_device(&config.microphone_device))
             .map_err(|e| map_audio_capture_error(&e.to_string()))?;

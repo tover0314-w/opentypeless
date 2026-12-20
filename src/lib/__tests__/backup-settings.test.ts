@@ -832,3 +832,17 @@ describe('createBackupSettings', () => {
     })
   })
 })
+
+it('never activates a device-local Realtime endpoint from a backup', () => {
+  const local = structuredClone(useAppStore.getInitialState().config)
+  local.stt_provider = 'custom-whisper'
+  local.stt_realtime.endpoint = 'wss://example.org/local'
+  const incoming: AppConfig = { ...local, stt_provider: 'custom-openai-realtime' }
+  expect(createBackupSettings(incoming)).not.toHaveProperty('stt_provider')
+  for (const endpoint of ['', 'wss://example.org/local']) {
+    local.stt_realtime.endpoint = endpoint
+    const restored = mergeBackupSettings(local, incoming)
+    expect(restored.stt_provider).toBe('custom-whisper')
+    expect(restored.stt_realtime.endpoint).toBe(endpoint)
+  }
+})

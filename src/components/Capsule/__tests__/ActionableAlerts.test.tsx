@@ -87,7 +87,8 @@ describe('actionable capsule alerts', () => {
         pipelineState: 'idle',
         pipelineError: 'Previous failure',
         pipelineErrorKey: 'stt_failed',
-        retryAvailable: true,
+        pipelineErrorSessionId: 7,
+        retrySessionId: 7,
       })
       render(<Capsule />)
       fireEvent.click(screen.getByRole('button', { name: 'capsule.alerts.retryAndCopy' }))
@@ -98,7 +99,7 @@ describe('actionable capsule alerts', () => {
         else fail(new Error('Synthetic old failure'))
       })
       expect(useAppStore.getState().pipelineError).toBe('Previous failure')
-      expect(useAppStore.getState().retryAvailable).toBe(true)
+      expect(useAppStore.getState().retrySessionId).toBe(7)
       expect(useCapsuleAlertStore.getState().alert).toBeNull()
     },
   )
@@ -117,7 +118,8 @@ describe('actionable capsule alerts', () => {
         pipelineState: 'idle',
         pipelineError: 'Previous failure',
         pipelineErrorKey: 'stt_failed',
-        retryAvailable: true,
+        pipelineErrorSessionId: 7,
+        retrySessionId: 7,
       })
       const { unmount } = render(<Capsule />)
       const originalSubscribe = useAppStore.subscribe
@@ -166,7 +168,8 @@ describe('actionable capsule alerts', () => {
         pipelineState: 'idle',
         pipelineError: 'Previous failure',
         pipelineErrorKey: 'stt_failed',
-        retryAvailable: true,
+        pipelineErrorSessionId: 7,
+        retrySessionId: 7,
       })
       render(<Capsule />)
       fireEvent.click(screen.getByRole('button', { name: 'capsule.alerts.retryAndCopy' }))
@@ -177,7 +180,7 @@ describe('actionable capsule alerts', () => {
         else fail(new Error('Synthetic old failure'))
       })
       expect(useAppStore.getState().pipelineError).toBe('Previous failure')
-      expect(useAppStore.getState().retryAvailable).toBe(true)
+      expect(useAppStore.getState().retrySessionId).toBe(7)
       expect(useCapsuleAlertStore.getState().alert).toBeNull()
     },
   )
@@ -222,21 +225,23 @@ describe('actionable capsule alerts', () => {
       pipelineState: 'idle',
       pipelineError: 'Previous failure',
       pipelineErrorKey: 'stt_failed',
-      retryAvailable: true,
+      pipelineErrorSessionId: 7,
+      retrySessionId: 7,
     })
     render(<Capsule />)
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'capsule.alerts.retryAndCopy' }))
     })
-    expect(useAppStore.getState().retryAvailable).toBe(true)
+    expect(useAppStore.getState().retrySessionId).toBe(7)
     expect(useCapsuleAlertStore.getState().alert).toBeNull()
     expect(screen.getByRole('button', { name: 'capsule.alerts.retryAndCopy' })).toBeEnabled()
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'capsule.alerts.retryAndCopy' }))
     })
     expect(retryTranscription).toHaveBeenCalledTimes(2)
+    expect(retryTranscription).toHaveBeenLastCalledWith(7)
     expect(useAppStore.getState().pipelineError).toBeNull()
-    expect(useAppStore.getState().retryAvailable).toBe(false)
+    expect(useAppStore.getState().retrySessionId).toBeNull()
     expect(useCapsuleAlertStore.getState().alert?.kind).toBe('retry_copied')
   })
 
@@ -286,19 +291,20 @@ describe('actionable capsule alerts', () => {
       pipelineState: 'idle',
       pipelineError: 'Previous failure',
       pipelineErrorKey: 'stt_failed',
-      retryAvailable: true,
+      pipelineErrorSessionId: 7,
+      retrySessionId: 7,
     })
     render(<Capsule />)
     fireEvent.click(screen.getByRole('button', { name: 'capsule.alerts.retryAndCopy' }))
     await act(async () => {
-      useAppStore.setState({ pipelineState: 'transcribing', retryAvailable: false })
+      useAppStore.setState({ pipelineState: 'transcribing', retrySessionId: null })
     })
     await act(async () => {
       useAppStore.setState({ pipelineState: 'idle' })
       finish('synthetic recovered text')
     })
     expect(useAppStore.getState().pipelineError).toBeNull()
-    expect(useAppStore.getState().retryAvailable).toBe(false)
+    expect(useAppStore.getState().retrySessionId).toBeNull()
     expect(useCapsuleAlertStore.getState().alert?.kind).toBe('retry_copied')
   })
 
@@ -318,7 +324,8 @@ describe('actionable capsule alerts', () => {
         pipelineState: 'idle',
         pipelineError: 'Previous failure',
         pipelineErrorKey: 'stt_failed',
-        retryAvailable: true,
+        pipelineErrorSessionId: 7,
+        retrySessionId: 7,
       })
       render(<Capsule />)
       fireEvent.click(screen.getByRole('button', { name: 'capsule.alerts.retryAndCopy' }))
@@ -332,7 +339,7 @@ describe('actionable capsule alerts', () => {
       })
       expect(useAppStore.getState().pipelineError).toBe('New microphone error')
       expect(useAppStore.getState().pipelineErrorKey).toBe('microphone_unavailable')
-      expect(useAppStore.getState().retryAvailable).toBe(true)
+      expect(useAppStore.getState().retrySessionId).toBe(7)
       expect(useCapsuleAlertStore.getState().alert).toBeNull()
     },
   )
@@ -344,14 +351,15 @@ describe('actionable capsule alerts', () => {
         pipelineState: 'idle',
         pipelineError: 'Previous failure',
         pipelineErrorKey: 'stt_failed',
-        retryAvailable: true,
+        pipelineErrorSessionId: 7,
+        retrySessionId: 7,
       })
       render(<Capsule />)
       const retry = screen.getByRole('button', { name: 'capsule.alerts.retryAndCopy' })
       await act(async () => {
         useAppStore.setState({
           pipelineState: change === 'recording' ? 'recording' : 'idle',
-          retryAvailable: change !== 'unavailable',
+          retrySessionId: change !== 'unavailable' ? 7 : null,
           pipelineError: 'New operation state',
         })
         fireEvent.click(retry)
@@ -374,7 +382,8 @@ describe('actionable capsule alerts', () => {
       pipelineState: 'idle',
       pipelineError: 'Recognition failed',
       pipelineErrorKey: 'stt_failed',
-      retryAvailable: true,
+      pipelineErrorSessionId: 7,
+      retrySessionId: 7,
     })
     render(<Capsule />)
     const retry = screen.getByRole('button', { name: 'capsule.alerts.retryAndCopy' })
@@ -512,7 +521,7 @@ describe('actionable capsule alerts', () => {
     useAppStore.setState({
       pipelineError: 'Recognition failed',
       pipelineErrorKey: 'stt_failed',
-      retryAvailable: false,
+      retrySessionId: null,
     })
     render(<Capsule />)
     expect(screen.queryByRole('button', { name: 'capsule.alerts.retryAndCopy' })).toBeNull()
@@ -529,7 +538,8 @@ describe('actionable capsule alerts', () => {
     useAppStore.setState({
       pipelineError: 'Recognition failed',
       pipelineErrorKey: 'stt_failed',
-      retryAvailable: true,
+      pipelineErrorSessionId: 7,
+      retrySessionId: 7,
     })
     render(<Capsule />)
     fireEvent.click(screen.getByRole('button', { name: 'capsule.alerts.retryAndCopy' }))
@@ -542,11 +552,34 @@ describe('actionable capsule alerts', () => {
     expect(useCapsuleAlertStore.getState().alert).toBeNull()
   })
 
+  it('does not offer an earlier take after dismissing the error or switching sessions', () => {
+    const state = useAppStore.getState()
+    state.setPipelineError('Failed', undefined, 7)
+    state.setRetrySessionId(7)
+    render(<Capsule />)
+    const retry = () => screen.queryByRole('button', { name: 'capsule.alerts.retryAndCopy' })
+    expect(retry()).not.toBeNull()
+    act(() => {
+      state.setPipelineError(null)
+      state.setPipelineError('Unrelated')
+      state.setRetrySessionId(7)
+    })
+    expect(retry()).toBeNull()
+    act(() => {
+      state.setPipelineError('Failed', undefined, 8)
+      state.setRetrySessionId(7)
+    })
+    expect(retry()).toBeNull()
+    act(() => state.setRetrySessionId(8))
+    expect(retry()).not.toBeNull()
+  })
+
   it('offers retry only when the backend has retained failed audio', async () => {
     useAppStore.setState({
       pipelineError: 'Recognition failed',
       pipelineErrorKey: 'stt_failed',
-      retryAvailable: true,
+      pipelineErrorSessionId: 7,
+      retrySessionId: 7,
     })
     render(<Capsule />)
     await act(async () => {
@@ -554,7 +587,7 @@ describe('actionable capsule alerts', () => {
     })
     expect(retryTranscription).toHaveBeenCalledTimes(1)
     expect(useAppStore.getState().pipelineError).toBeNull()
-    expect(useAppStore.getState().retryAvailable).toBe(false)
+    expect(useAppStore.getState().retrySessionId).toBeNull()
     expect(useCapsuleAlertStore.getState().alert?.kind).toBe('retry_copied')
   })
 
@@ -563,7 +596,8 @@ describe('actionable capsule alerts', () => {
       pipelineError: 'STT timed out',
       pipelineErrorKey: 'stt_timeout',
       failedTakeId: 9,
-      retryAvailable: true,
+      pipelineErrorSessionId: 7,
+      retrySessionId: 7,
     })
     render(<Capsule />)
     const alert = screen.getByRole('alert')
@@ -578,6 +612,45 @@ describe('actionable capsule alerts', () => {
     expect(retryTranscription).not.toHaveBeenCalled()
     expect(useAppStore.getState().pipelineError).toBeNull()
     expect(useAppStore.getState().failedTakeId).toBeNull()
+  })
+
+  it('keeps the Realtime cause and blocks silent fallback when the recovery target changes', async () => {
+    vi.mocked(recoverUnfinishedTake).mockRejectedValueOnce('history_retry_target_changed')
+    useAppStore.setState({
+      pipelineError: 'Connection closed',
+      pipelineErrorMessageKey: 'capsule.errors.realtime_closed',
+      pipelineErrorKey: 'realtime_closed',
+      failedTakeId: 7,
+      pipelineErrorSessionId: 7,
+      retrySessionId: 7,
+    })
+    render(<Capsule />)
+    expect(screen.getByRole('alert')).toHaveTextContent('capsule.errors.realtime_closed')
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'capsule.alerts.retry' }))
+    })
+    expect(recoverUnfinishedTake).toHaveBeenCalledWith(7)
+    expect(retryTranscription).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent('history.retryTargetChanged')
+    expect(screen.queryByRole('button', { name: 'capsule.alerts.retryAndCopy' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'capsule.alerts.retry' })).toBeNull()
+  })
+
+  it('does not offer a second memory retry after authorization changes without history', async () => {
+    vi.mocked(retryTranscription).mockRejectedValueOnce('history_retry_target_changed')
+    useAppStore.setState({
+      pipelineError: 'Failed',
+      failedTakeId: null,
+      pipelineErrorSessionId: 7,
+      retrySessionId: 7,
+    })
+    render(<Capsule />)
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'capsule.alerts.retryAndCopy' }))
+    })
+    expect(screen.getByRole('alert')).toHaveTextContent('capsule.alerts.retryTargetChanged')
+    expect(screen.queryByRole('button', { name: 'capsule.alerts.retryAndCopy' })).toBeNull()
+    expect(recoverUnfinishedTake).not.toHaveBeenCalled()
   })
 
   it('titles each retryable failure by its cause', () => {

@@ -383,13 +383,14 @@ interface AppState {
   pipelineError: string | null
   pipelineErrorKey: CapsuleErrorKey | null
   pipelineErrorMessageKey: string | null
-  retryAvailable: boolean
-  setRetryAvailable: (available: boolean) => void
+  pipelineErrorSessionId: number | null
+  retrySessionId: number | null
+  setRetrySessionId: (id: number | null) => void
   /** History row of the failed take shown in the error alert; Retry re-runs it in full. */
   failedTakeId: number | null
   setFailedTakeId: (id: number | null) => void
   setPipelineErrorKey: (key: CapsuleErrorKey | null) => void
-  setPipelineError: (error: string | null, messageKey?: string) => void
+  setPipelineError: (error: string | null, messageKey?: string, sessionId?: number) => void
 
   // macOS Accessibility permission
   accessibilityTrusted: boolean
@@ -780,6 +781,13 @@ function syncTranslationConfig(previous: AppConfig, partial: Partial<AppConfig>)
 
 function syncHotkeyConfig(previous: AppConfig, partial: Partial<AppConfig>): AppConfig {
   const merged = syncTranslationConfig(previous, partial)
+  // Onboarding secrets are drafts for one address, not portable preferences.
+  if (
+    previous.stt_custom_base_url !== merged.stt_custom_base_url &&
+    partial.stt_custom_api_key === undefined
+  ) {
+    merged.stt_custom_api_key = ''
+  }
   merged.language_variants = normalizeLanguageVariants(merged.language_variants)
   if (partial.hotkeys) {
     const hotkeys = { ...partial.hotkeys }
@@ -1123,17 +1131,35 @@ export const useAppStore = create<AppState>((set) => ({
   pipelineError: null,
   pipelineErrorKey: null,
   pipelineErrorMessageKey: null,
-  retryAvailable: false,
-  setRetryAvailable: (retryAvailable) => set({ retryAvailable }),
+  pipelineErrorSessionId: null,
+  retrySessionId: null,
+  setRetrySessionId: (id) =>
+    set((state) => {
+      if (id === null) return { retrySessionId: null }
+      if (
+        !Number.isSafeInteger(id) ||
+        id <= 0 ||
+        !state.pipelineError ||
+        state.pipelineErrorSessionId !== id
+      )
+        return state
+      return { retrySessionId: id }
+    }),
   failedTakeId: null,
   setFailedTakeId: (failedTakeId) => set({ failedTakeId }),
   setPipelineErrorKey: (pipelineErrorKey) => set({ pipelineErrorKey }),
-  setPipelineError: (pipelineError, messageKey) =>
+  setPipelineError: (pipelineError, messageKey, sessionId) =>
     set((state) => ({
       pipelineError,
+      pipelineErrorSessionId: pipelineError === null ? null : (sessionId ?? null),
       pipelineErrorMessageKey: pipelineError === null ? null : (messageKey ?? null),
       pipelineErrorKey: pipelineError === null ? null : state.pipelineErrorKey,
-      failedTakeId: pipelineError === null ? null : state.failedTakeId,
+      retrySessionId:
+        pipelineError !== null && sessionId === state.retrySessionId ? sessionId : null,
+      failedTakeId:
+        pipelineError === null || (sessionId ?? null) !== state.pipelineErrorSessionId
+          ? null
+          : state.failedTakeId,
     })),
 
   accessibilityTrusted: true,

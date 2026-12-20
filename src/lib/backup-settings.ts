@@ -1,6 +1,12 @@
 import { normalizeLanguageVariants, type LanguageVariants } from './languageVariants'
 import { safeBackupEndpoint } from './backup-settings-privacy'
-import { LLM_PROVIDERS, STT_PROVIDERS, TARGET_LANGUAGES, UI_LANGUAGES } from './constants'
+import {
+  LLM_PROVIDERS,
+  REALTIME_PROVIDER,
+  STT_PROVIDERS,
+  TARGET_LANGUAGES,
+  UI_LANGUAGES,
+} from './constants'
 import { bindingFromHotkey, hotkeyFromBinding } from '../stores/appStore'
 import { importCustomScenesJson } from './scenes/sceneImportExport'
 import {
@@ -131,7 +137,8 @@ export function createBackupSettings(config: AppConfig): BackupSettings {
   const settings: BackupSettings = {
     personalization: safePersonalization(config.personalization),
     language_variants: normalizeLanguageVariants(config.language_variants),
-    stt_provider: config.stt_provider,
+    // Realtime endpoints and plaintext consent belong to this device only.
+    ...(config.stt_provider === REALTIME_PROVIDER ? {} : { stt_provider: config.stt_provider }),
     stt_language: config.stt_language,
     stt_custom_preset: config.stt_custom_preset,
     stt_custom_base_url: safeBackupEndpoint(config.stt_custom_base_url),
@@ -419,6 +426,8 @@ export function mergeBackupSettings(current: AppConfig, backup: unknown): AppCon
   const writable = next as unknown as Record<string, unknown>
   for (const key of SAFE_SCALAR_KEYS) {
     const incoming = backup[key]
+    // Older backups may contain the selector without its endpoint.
+    if (key === 'stt_provider' && incoming === REALTIME_PROVIDER) continue
     if (
       (key === 'llm_base_url' || key === 'stt_custom_base_url') &&
       (typeof incoming !== 'string' || safeBackupEndpoint(incoming) === undefined)

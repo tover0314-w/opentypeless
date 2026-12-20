@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAppStore, type RealtimeSettings } from '../../stores/appStore'
 import { useProviderCredential } from '../../hooks/useProviderCredential'
 import { realtimeCredentialSlot, testRealtimeConnection } from '../../lib/tauri'
+import { isRealtimeErrorKey, type RealtimeErrorKey } from '../../lib/capsuleError'
 import { Select } from './Select'
+
+const hasControl = (raw: string) => /\p{Cc}/u.test(raw)
 
 function endpointKind(raw: string) {
   try {
@@ -13,7 +16,7 @@ function endpointKind(raw: string) {
       url.username ||
       url.password ||
       raw.includes('#') ||
-      /[\r\n\t]/.test(raw) ||
+      hasControl(raw) ||
       [...url.searchParams.keys()].some(
         (key) => !['intent', 'model', 'deployment', 'api-version'].includes(key),
       )
@@ -47,7 +50,7 @@ export function RealtimeFields() {
     updateConfig({ stt_realtime: { ...settings, ...patch } })
   }
   const changeEndpoint = (raw: string, allow = false) => {
-    const value = raw.trim()
+    const value = hasControl(raw) ? raw : raw.trim()
     const type = endpointKind(value)
     if (value && (type === 'invalid' || (type === 'insecure' && !allow))) {
       setDraft(value)
@@ -58,7 +61,7 @@ export function RealtimeFields() {
     }
   }
   return (
-    <div className="space-y-3 py-3 text-[13px] text-text-secondary">
+    <div className="@container space-y-3 py-3 text-[13px] text-text-secondary">
       <label className="block space-y-1">
         <span>{t('realtime.endpoint')}</span>
         <input
@@ -106,9 +109,22 @@ export function RealtimeFields() {
             onChange={(v) => update({ wire_rate: v === '16000' ? 16000 : 24000 })}
           />
         </div>
-        <div className="space-y-1">
+      </div>
+      <div
+        className={
+          vad === 'manual'
+            ? 'grid grid-cols-2 gap-3'
+            : 'grid grid-cols-2 gap-3 @[480px]:grid-cols-4'
+        }
+      >
+        <div className="flex min-w-0 flex-col justify-end gap-1">
           <span>{t('realtime.turn')}</span>
           <Select
+            className={
+              vad === 'manual'
+                ? undefined
+                : '@[480px]:@max-[544px]:[&>button]:gap-1 @[480px]:@max-[544px]:[&>button]:px-1.5!'
+            }
             aria-label={t('realtime.turn')}
             value={vad === 'manual' ? 'manual' : 'vad'}
             options={[
@@ -123,7 +139,33 @@ export function RealtimeFields() {
             }
           />
         </div>
-        <div className="space-y-1">
+
+        {vad !== 'manual' && (
+          <label className="flex min-w-0 flex-col justify-end gap-1">
+            <span>{t('realtime.silence')}</span>
+            <input
+              type="number"
+              min={1}
+              max={65535}
+              className="field-control w-full"
+              key={vad.server_vad_ordered_pong.silence_ms}
+              defaultValue={vad.server_vad_ordered_pong.silence_ms}
+              onBlur={(e) => {
+                const ms = e.currentTarget.valueAsNumber
+                if (Number.isInteger(ms) && ms > 0 && ms <= 65535)
+                  update({ turn_detection: { server_vad_ordered_pong: { silence_ms: ms } } })
+                else e.currentTarget.value = String(vad.server_vad_ordered_pong.silence_ms)
+              }}
+            />
+          </label>
+        )}
+        <div
+          className={
+            vad === 'manual'
+              ? 'flex min-w-0 flex-col justify-end gap-1'
+              : 'col-span-full flex min-w-0 flex-col justify-end gap-1 @[480px]:col-span-2'
+          }
+        >
           <span>{t('realtime.auth')}</span>
           <Select
             aria-label={t('realtime.auth')}
@@ -136,28 +178,9 @@ export function RealtimeFields() {
           />
         </div>
       </div>
-      {vad !== 'manual' && (
-        <div className="space-y-1">
-          <label>
-            {t('realtime.silence')}{' '}
-            <input
-              type="number"
-              min={1}
-              max={65535}
-              className="field-control w-28"
-              key={vad.server_vad_ordered_pong.silence_ms}
-              defaultValue={vad.server_vad_ordered_pong.silence_ms}
-              onBlur={(e) => {
-                const ms = e.currentTarget.valueAsNumber
-                if (Number.isInteger(ms) && ms > 0 && ms <= 65535)
-                  update({ turn_detection: { server_vad_ordered_pong: { silence_ms: ms } } })
-                else e.currentTarget.value = String(vad.server_vad_ordered_pong.silence_ms)
-              }}
-            />
-          </label>
-          <p className="text-[12px] text-text-tertiary">{t('realtime.vadHint')}</p>
-        </div>
-      )}
+      <p className="text-[12px] text-text-tertiary">
+        {vad === 'manual' ? t('realtime.manualHint') : t('realtime.vadHint')}
+      </p>
       {settings.endpoint && (
         <EndpointProbe
           key={JSON.stringify([settings.endpoint, settings.authentication])}
@@ -213,17 +236,20 @@ function Connection({
   const latency = useAppStore((s) => s.sttLatencyMs)
   const setStatus = useAppStore((s) => s.setSttTestStatus)
   const setLatency = useAppStore((s) => s.setSttLatencyMs)
+  const [failure, setFailure] = useState<RealtimeErrorKey | 'stt_timeout' | null>(null)
   const revision = useRef(0)
   function invalidateProbe() {
     revision.current++
   }
   const identity = JSON.stringify([settings, language])
-  useEffect(() => {
+  // Invalidate the old probe before the new test button can be clicked.
+  useLayoutEffect(() => {
     setStatus('idle')
     setLatency(null)
     return invalidateProbe
   }, [identity, setStatus, setLatency])
   async function test() {
+    setFailure(null)
     const request = ++revision.current
     setStatus('testing')
     setLatency(null)
@@ -237,8 +263,11 @@ function Connection({
       if (request !== revision.current) return
       setLatency(ms)
       setStatus('success')
-    } catch {
-      if (request === revision.current) setStatus('error')
+    } catch (error) {
+      if (request === revision.current) {
+        setFailure(isRealtimeErrorKey(error) || error === 'stt_timeout' ? error : null)
+        setStatus('error')
+      }
     }
   }
   return (
@@ -267,7 +296,7 @@ function Connection({
       <div className="flex items-center gap-3">
         <button
           type="button"
-          className="btn-outline px-3 py-2 disabled:opacity-40"
+          className="btn-outline shrink-0 px-3 py-2 disabled:opacity-40"
           disabled={
             !settings.model.trim() ||
             status === 'testing' ||
@@ -277,13 +306,18 @@ function Connection({
         >
           {t('onboarding.stt.testButton')}
         </button>
-        <span role="status">
+        <span
+          role="status"
+          className={status === 'error' ? 'min-w-0 break-words text-error' : undefined}
+        >
           {status === 'testing'
             ? '…'
             : status === 'success'
               ? t('onboarding.stt.connectionOk') + ' · ' + latency + ' ms'
               : status === 'error'
-                ? t('onboarding.stt.connectionFail')
+                ? failure
+                  ? t(`capsule.errors.${failure}`)
+                  : t('onboarding.stt.connectionFail')
                 : null}
         </span>
       </div>

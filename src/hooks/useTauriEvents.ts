@@ -206,14 +206,23 @@ export function useTauriEvents({ legacyConfigEvents = true } = {}) {
           )
       },
     )
-    addListener<{ historyId: number }>('pipeline:failed_take', ({ historyId }) => {
-      // Only the error alert that is showing for this take may offer Retry.
-      if (useAppStore.getState().pipelineError !== null) {
-        useAppStore.getState().setFailedTakeId(historyId)
-      }
-    })
-    addListener<boolean>('pipeline:retry_available', (available) =>
-      useAppStore.getState().setRetryAvailable(available),
+    addListener<{ historyId: number; sessionId?: number }>(
+      'pipeline:failed_take',
+      ({ historyId, sessionId }) => {
+        // History persistence may finish after a newer recording has already failed.
+        const current = useAppStore.getState()
+        if (
+          current.pipelineError !== null &&
+          Number.isSafeInteger(sessionId) &&
+          sessionId === current.pipelineErrorSessionId &&
+          sessionId > 0
+        ) {
+          current.setFailedTakeId(historyId)
+        }
+      },
+    )
+    addListener<number | null>('pipeline:retry_available', (id) =>
+      useAppStore.getState().setRetrySessionId(id),
     )
     addListener<string>('stt:partial', setPartialTranscript)
     addListener<string>('stt:final', setFinalTranscript)
@@ -406,7 +415,11 @@ export function useTauriEvents({ legacyConfigEvents = true } = {}) {
       useAppStore.getState().setFailedTakeId(null)
       useAppStore.getState().setPipelineErrorKey(capsuleErrorKey)
       const messageKey = `capsule.errors.${capsuleErrorKey}`
-      setPipelineError(t(messageKey), messageKey)
+      setPipelineError(
+        t(messageKey),
+        messageKey,
+        typeof payload === 'string' ? undefined : payload.sessionId,
+      )
       if (capsuleErrorKey === 'accessibility_required') {
         setAccessibilityTrusted(false)
       }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { readCredential, setCredential } from '../lib/tauri'
+import { customWhisperCredentialSlot, readCredential, setCredential } from '../lib/tauri'
 import { providerErrorMessage } from '../lib/providerErrorMessage'
 
 const credentialQueues = new Map<string, Promise<void>>()
@@ -33,13 +33,39 @@ interface CredentialDraft {
   writes: Promise<void>
 }
 
+// Never expose the previous route's slot for even one render while native
+// URL normalization is pending. An invalid draft has no vault identity.
+export function useCustomWhisperSlot(baseUrl: string | null) {
+  const [resolved, setResolved] = useState<{ baseUrl: string; slot: string } | null>(null)
+  useEffect(() => {
+    if (!baseUrl) return
+    let active = true
+    customWhisperCredentialSlot(baseUrl)
+      .then((slot) => {
+        if (active) setResolved({ baseUrl, slot })
+      })
+      .catch(() => {
+        if (active) setResolved(null)
+      })
+    return () => {
+      active = false
+    }
+  }, [baseUrl])
+  return resolved && resolved.baseUrl === baseUrl ? resolved.slot : null
+}
+
 export function useProviderCredential(
   namespace: 'stt' | 'llm',
   provider: string,
   initialValue: string,
   enabled: boolean,
 ) {
-  const [value, setValue] = useState(enabled ? initialValue : '')
+  const [secret, setSecret] = useState({ namespace, provider, value: initialValue })
+  const value = !enabled
+    ? ''
+    : secret.namespace === namespace && secret.provider === provider
+      ? secret.value
+      : initialValue
   const [error, setError] = useState<string | null>(null)
   const current = useRef<CredentialDraft | null>(null)
 
@@ -68,7 +94,7 @@ export function useProviderCredential(
   }, [])
 
   useEffect(() => {
-    setValue(enabled ? initialValue : '')
+    setSecret({ namespace, provider, value: enabled ? initialValue : '' })
     setError(null)
     if (!enabled) {
       current.current = null
@@ -91,7 +117,7 @@ export function useProviderCredential(
       .then((secret) => {
         if (!draft.active || draft.version !== 0) return
         draft.value = secret ?? initialValue
-        setValue(draft.value)
+        setSecret({ namespace, provider, value: draft.value })
       })
       .catch(() => {
         if (draft.active && draft.version === 0) {
@@ -108,16 +134,22 @@ export function useProviderCredential(
   const edit = useCallback(
     (secret: string) => {
       const draft = current.current
-      if (!draft?.active) return
+      if (
+        !enabled ||
+        !draft?.active ||
+        draft.namespace !== namespace ||
+        draft.provider !== provider
+      )
+        return
       draft.version += 1
       draft.value = secret
       draft.dirty = true
-      setValue(secret)
+      setSecret({ namespace, provider, value: secret })
       setError(null)
       if (draft.timer) clearTimeout(draft.timer)
       draft.timer = setTimeout(() => void save(draft), 350)
     },
-    [save],
+    [save, enabled, namespace, provider],
   )
 
   const flush = useCallback(async () => {

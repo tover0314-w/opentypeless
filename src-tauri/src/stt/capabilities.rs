@@ -195,7 +195,7 @@ fn static_provider_capability(provider_id: &str) -> SttRecordingCapability {
             720,
             None,
             RecordingLimitSource::ClientBuffer,
-            "recordingLimits.reasons.clientBuffer",
+            "recordingLimits.reasons.realtimeBuffer",
         ),
         "custom-whisper" => capability(
             provider_id,
