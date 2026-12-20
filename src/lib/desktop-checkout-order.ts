@@ -2,6 +2,7 @@ import { openUrl } from '@tauri-apps/plugin-opener'
 import { useAuthStore } from '../stores/authStore'
 import { createCheckout, getCheckoutOrderStatus } from './api'
 import { captureCloudSessionOwner } from './cloud-session'
+import { recordExperience } from './experience'
 import type { CheckoutProduct } from './constants'
 import {
   clearDesktopCheckoutOrder,
@@ -16,18 +17,50 @@ let inFlight: {
   completion: Promise<void>
 } | null = null
 
-export async function openDesktopCheckout(userId: string, product: CheckoutProduct) {
+export async function openDesktopCheckout(
+  userId: string,
+  product: CheckoutProduct,
+  journeyId?: string,
+) {
   const owner = useAuthStore.getState().user
   if (owner?.id !== userId) return
   const isSessionCurrent = captureCloudSessionOwner()
-  const checkout = await createCheckout('desktop', product)
-  if (!isSessionCurrent() || useAuthStore.getState().user !== owner) return
-  if (checkout.checkoutIntentId !== undefined) {
-    if (!isCheckoutIntentId(checkout.checkoutIntentId)) throw new Error('Invalid checkout order')
-    rememberDesktopCheckoutOrder(localStorage, userId, checkout.checkoutIntentId)
+  let intentId: string | undefined
+  try {
+    const checkout = await createCheckout('desktop', product)
+    if (!isSessionCurrent() || useAuthStore.getState().user !== owner) return
+    if (checkout.checkoutIntentId !== undefined) {
+      if (!isCheckoutIntentId(checkout.checkoutIntentId)) throw new Error('Invalid checkout order')
+      intentId = checkout.checkoutIntentId
+      rememberDesktopCheckoutOrder(localStorage, userId, intentId)
+      recordExperience({
+        eventName: 'checkout_intent_created',
+        product,
+        intentId,
+        upgradeJourneyId: journeyId,
+      })
+    }
+    useAuthStore.setState({ checkoutPending: true })
+    await openUrl(checkout.url)
+    if (isSessionCurrent())
+      recordExperience({
+        eventName: 'checkout_link_open_result',
+        product,
+        intentId,
+        upgradeJourneyId: journeyId,
+        result: 'opened',
+      })
+  } catch (error) {
+    if (isSessionCurrent())
+      recordExperience({
+        eventName: 'checkout_link_open_result',
+        product,
+        intentId,
+        upgradeJourneyId: journeyId,
+        result: 'failed',
+      })
+    throw error
   }
-  useAuthStore.setState({ checkoutPending: true })
-  await openUrl(checkout.url)
 }
 
 /** Return null when this account has no locally tracked order. */
@@ -57,6 +90,7 @@ export function refreshDesktopCheckout(userId: string): Promise<void> | null {
           ? account.plan === 'lifetime_starter'
           : account.plan === 'pro' && account.billingProvider === order.provider
       if (account.subscriptionRefreshState !== 'fresh' || !entitlementVisible) return
+      recordExperience({ eventName: 'paid_entitlement_visible', intentId, product: order.product })
     }
     clearDesktopCheckoutOrder(localStorage, userId, intentId)
     useAuthStore.setState({ checkoutPending: false })

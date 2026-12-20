@@ -344,7 +344,11 @@ export function useTauriEvents({ legacyConfigEvents = true } = {}) {
     })
     addListener<InsertResult>('pipeline:insert_result', (result) => {
       setLastInsertResult(result)
-      if (result.status === 'copiedFallback' || result.status === 'failed') {
+      if (
+        result.status === 'copiedFallback' ||
+        result.status === 'failed' ||
+        result.status === 'partiallyInserted'
+      ) {
         const { polishedText, finalTranscript } = useAppStore.getState()
         const text = polishedText || finalTranscript
         if (text) useCapsuleAlertStore.getState().show('copy_last_transcript', text)

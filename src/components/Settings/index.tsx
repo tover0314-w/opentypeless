@@ -147,12 +147,14 @@ export function ModalFrame({
   title,
   maxWidth = 940,
   maxHeight = 652,
+  fitContent = false,
 }: {
   children: React.ReactNode
   onClose: () => void
   title?: string
   maxWidth?: number
   maxHeight?: number
+  fitContent?: boolean
 }) {
   const { t } = useTranslation()
   const panelRef = useRef<HTMLDivElement>(null)
@@ -240,8 +242,11 @@ export function ModalFrame({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="dialog-surface h-[calc(100dvh-32px)] w-full overflow-hidden rounded-[20px]"
-        style={{ maxWidth, maxHeight }}
+        className={`dialog-surface w-full rounded-[20px] ${fitContent ? 'max-h-[calc(100dvh-32px)] overflow-y-auto' : 'h-[calc(100dvh-32px)] overflow-hidden'}`}
+        style={{
+          maxWidth,
+          maxHeight: fitContent ? `min(${maxHeight}px, calc(100dvh - 32px))` : maxHeight,
+        }}
       >
         {children}
       </div>

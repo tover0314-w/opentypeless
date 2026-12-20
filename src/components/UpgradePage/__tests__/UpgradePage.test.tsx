@@ -148,12 +148,20 @@ afterEach(() => {
 })
 
 describe('UpgradePage', () => {
-  it('presents lifetime first without starting a checkout on page open', () => {
+  it('can be dismissed directly without opening checkout', () => {
+    const onClose = vi.fn()
+    render(<UpgradePage onClose={onClose} />)
+    fireEvent.click(screen.getByRole('button', { name: 'common.close' }))
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(mocks.createCheckout).not.toHaveBeenCalled()
+  })
+
+  it('presents monthly Pro first without starting a checkout on page open', () => {
     render(<UpgradePage />)
 
     const planHeadings = screen.getAllByRole('heading', { level: 2 })
-    expect(planHeadings[0]).toHaveTextContent('Lifetime Starter')
-    expect(planHeadings[1]).toHaveTextContent('Pro Monthly')
+    expect(planHeadings[0]).toHaveTextContent('Pro Monthly')
+    expect(planHeadings[1]).toHaveTextContent('Lifetime Starter')
     expect(mocks.createCheckout).not.toHaveBeenCalled()
     expect(readPendingDesktopCheckout(localStorage)).toBeNull()
   })
@@ -161,8 +169,8 @@ describe('UpgradePage', () => {
   it('shows the explicit monthly allowance on each purchase choice', () => {
     render(<UpgradePage />)
 
-    expect(screen.getAllByText('upgrade.monthlyAllowance')).toHaveLength(2)
-    expect(screen.getByText('upgrade.allowancePending')).toBeInTheDocument()
+    expect(screen.getAllByText('experience.proQuota')).toHaveLength(2)
+    expect(screen.getByText('experience.quotaNote')).toBeInTheDocument()
   })
 
   it('does not substitute provider time and tokens when a customer quota is unavailable', () => {

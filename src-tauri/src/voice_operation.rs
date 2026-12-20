@@ -7,6 +7,7 @@ struct OperationState {
     dismissed: AtomicBool,
     finished: AtomicBool,
     cancelled: watch::Sender<bool>,
+    experience: Mutex<Option<crate::experience::ExperienceAttempt>>,
 }
 
 impl Default for OperationState {
@@ -16,6 +17,7 @@ impl Default for OperationState {
             dismissed: AtomicBool::default(),
             finished: AtomicBool::default(),
             cancelled: watch::channel(false).0,
+            experience: Mutex::new(None),
         }
     }
 }
@@ -28,6 +30,14 @@ impl OperationState {
     fn abort(&self) {
         self.aborted.store(true, Ordering::SeqCst);
         self.cancelled.send_replace(true);
+        if let Some(attempt) = self
+            .experience
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+        {
+            attempt.finish(Some("cancelled"), None);
+        }
     }
 }
 
@@ -169,6 +179,22 @@ impl VoiceOperations {
 }
 
 impl VoiceOperationToken {
+    pub(crate) fn set_experience(&self, attempt: Option<crate::experience::ExperienceAttempt>) {
+        *self
+            .state
+            .experience
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = attempt;
+    }
+
+    pub(crate) fn experience(&self) -> Option<crate::experience::ExperienceAttempt> {
+        self.state
+            .experience
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+    }
+
     /// True once the operation was aborted, superseded, or has finished.
     pub(crate) fn is_cancelled(&self) -> bool {
         !self.state.is_active()

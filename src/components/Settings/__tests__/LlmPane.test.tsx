@@ -452,7 +452,7 @@ describe('LlmPane', () => {
         ),
       ).toBeInTheDocument()
       fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }))
-      expect(window.location.hash).toBe('#/upgrade')
+      expect(window.location.hash).toMatch(/^#\/upgrade\?source=llm_settings&journey=/)
     })
 
     it('shows active status when user is pro', () => {

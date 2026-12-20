@@ -170,7 +170,7 @@ describe('history recording retry', () => {
   })
 
   it('disables unsupported services rather than silently using a different one', () => {
-    useAppStore.setState((state) => ({ config: { ...state.config, stt_provider: 'cloud' } }))
+    useAppStore.setState((state) => ({ config: { ...state.config, stt_provider: 'deepgram' } }))
     render(<HistoryRetryDialog entry={entry} onClose={vi.fn()} onRetry={vi.fn()} />)
     expect(screen.getByRole('button', { name: 'capsule.alerts.retryAndCopy' })).toBeDisabled()
     expect(screen.getByRole('alert')).toHaveTextContent('history.retryUnsupported')

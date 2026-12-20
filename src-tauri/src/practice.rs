@@ -668,19 +668,77 @@ pub fn start_with_options(
 async fn run(
     app: &tauri::AppHandle,
     session: &str,
-    mut control: watch::Receiver<u8>,
+    control: watch::Receiver<u8>,
     cloud_session: &crate::CloudSessionSnapshot,
     options: &PracticeOptions,
 ) -> Result<String, crate::error::AppError> {
-    use crate::credentials::{
-        resolve_llm_config_secret, resolve_stt_config_secret, SystemCredentialVault,
-    };
     let config = app
         .state::<crate::storage::ConfigManager>()
         .load()
         .await
         .map_err(|error| crate::error::AppError::Config(error.to_string()))?;
     let config = practice_configuration(config, options)?;
+    let attempt = if app
+        .state::<crate::SessionTokenStore>()
+        .snapshot()
+        .session_epoch
+        == cloud_session.session_epoch
+    {
+        crate::experience::ExperienceAttempt::begin(
+            app,
+            &config,
+            session.to_owned(),
+            "onboarding_practice",
+            match options.mode {
+                PracticeMode::Dictate => "dictate",
+                PracticeMode::Translate => "translate",
+                PracticeMode::Ask => "ask",
+            },
+            None,
+        )
+    } else {
+        None
+    };
+    let cleanup_attempt = attempt.clone();
+    let _cleanup = crate::voice_operation::OnDrop::new(move || {
+        if let Some(attempt) = cleanup_attempt {
+            attempt.finish(Some("cancelled"), None);
+        }
+    });
+    let result = run_configured(
+        app,
+        session,
+        control,
+        cloud_session,
+        options,
+        config,
+        attempt.as_ref(),
+    )
+    .await;
+    if let Some(attempt) = attempt {
+        match &result {
+            Ok(_) => {
+                attempt.record_output("practice_result_ready", None, None, None);
+                attempt.finish(Some("success"), None);
+            }
+            Err(error) => attempt.fail_pending(error),
+        }
+    }
+    result
+}
+
+async fn run_configured(
+    app: &tauri::AppHandle,
+    session: &str,
+    mut control: watch::Receiver<u8>,
+    cloud_session: &crate::CloudSessionSnapshot,
+    options: &PracticeOptions,
+    config: crate::storage::AppConfig,
+    attempt: Option<&crate::experience::ExperienceAttempt>,
+) -> Result<String, crate::error::AppError> {
+    use crate::credentials::{
+        resolve_llm_config_secret, resolve_stt_config_secret, SystemCredentialVault,
+    };
     validate_polish_configuration(&config)?;
     let token = cloud_session.token.clone().unwrap_or_default();
     let stt_key = if config.stt_provider == "cloud" {
@@ -774,15 +832,26 @@ async fn run(
             biased;
             _ = wait_control(&mut control, 1), if !stopping => {
                 capture.stop();
+                if let Some(attempt) = attempt {
+                    attempt.capture("success", Some(recording_started.elapsed().as_millis() as u64), Some(capture_meter.heard_audio()), None);
+                }
                 stopping = true;
                 state.update(session, |snapshot| { snapshot.phase = "transcribing".into(); snapshot.level = 0.0; });
             }
             _ = &mut recording_timeout, if !stopping => {
                 capture.stop();
+                if let Some(attempt) = attempt {
+                    attempt.capture("success", Some(recording_started.elapsed().as_millis() as u64), Some(capture_meter.heard_audio()), None);
+                }
                 stopping = true;
                 state.update(session, |snapshot| snapshot.phase = "transcribing".into());
             }
-            result = &mut collection => break result?,
+            result = &mut collection => {
+                if let Some(attempt) = attempt {
+                    attempt.capture("success", Some(recording_started.elapsed().as_millis() as u64), Some(capture_meter.heard_audio()), None);
+                }
+                break result?
+            },
             _ = meter.tick() => {
                 let level = capture.get_volume().clamp(0.0, 1.0);
                 state.update(session, |snapshot| snapshot.level = level);
@@ -797,6 +866,9 @@ async fn run(
                         crate::shortcut_release::all_keys_released,
                     ) {
                         capture.stop();
+                        if let Some(attempt) = attempt {
+                            attempt.capture("success", Some(recording_started.elapsed().as_millis() as u64), Some(capture_meter.heard_audio()), None);
+                        }
                         stopping = true;
                         state.update(session, |snapshot| {
                             snapshot.phase = "transcribing".into();
@@ -813,9 +885,16 @@ async fn run(
         snapshot.level = 0.0;
     });
     state.update(session, |snapshot| snapshot.raw_text = raw.clone());
+    if let Some(attempt) = attempt {
+        attempt.stt("success_nonempty", attempt.stop_elapsed(), None);
+    }
     if !config.polish_enabled {
+        if let Some(attempt) = attempt {
+            attempt.polish("skipped_disabled", None, None);
+        }
         return Ok(raw);
     }
+    let polish_started = std::time::Instant::now();
     state.update(session, |snapshot| snapshot.phase = "polishing".into());
     if options.mode == PracticeMode::Ask && options.ask_action == PracticeAskAction::Answer {
         let answer = crate::commands::ask::answer_practice_question(
@@ -827,7 +906,17 @@ async fn run(
             session,
         )
         .await?;
-        return validate_text(&answer);
+        let result = validate_text(&answer);
+        if result.is_ok() {
+            if let Some(attempt) = attempt {
+                attempt.polish(
+                    "success_nonempty",
+                    Some(polish_started.elapsed().as_millis() as u64),
+                    None,
+                );
+            }
+        }
+        return result;
     }
     let callback_app = app.clone();
     let callback_session = session.to_string();
@@ -844,7 +933,7 @@ async fn run(
     } else {
         polish_request(&raw, &config, session)
     };
-    polish_transcript(
+    let result = polish_transcript(
         provider.as_ref(),
         &crate::llm::LlmConfig {
             provider: config.llm_provider.clone(),
@@ -857,7 +946,17 @@ async fn run(
         &request,
         &on_chunk,
     )
-    .await
+    .await;
+    if result.is_ok() {
+        if let Some(attempt) = attempt {
+            attempt.polish(
+                "success_nonempty",
+                Some(polish_started.elapsed().as_millis() as u64),
+                None,
+            );
+        }
+    }
+    result
 }
 
 async fn polish_transcript(

@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '../../../stores/appStore'
 import { useCapsuleAlertStore } from '../../../stores/capsuleAlertStore'
+import { useQuotaUpgrade } from '../../../stores/quotaUpgradeStore'
 import { Capsule } from '../index'
 import { openCapsuleSettings } from '../../../lib/capsuleNavigation'
 import { recoverUnfinishedTake, retryTranscription } from '../../../lib/tauri'
@@ -47,9 +48,29 @@ afterEach(() => {
   vi.clearAllMocks()
   useAppStore.setState(useAppStore.getInitialState())
   useCapsuleAlertStore.getState().dismiss()
+  useQuotaUpgrade.setState({ source: null })
 })
 
 describe('actionable capsule alerts', () => {
+  it.each(['stt', 'llm'] as const)(
+    'routes a verified free %s quota rejection to the upgrade dialog',
+    (meter) => {
+      useQuotaUpgrade.setState({
+        source: meter === 'stt' ? 'stt_quota_blocked' : 'llm_quota_blocked',
+      })
+      useAppStore.setState({
+        pipelineState: 'idle',
+        pipelineError: 'Cloud quota exceeded',
+        pipelineErrorKey: meter === 'stt' ? 'stt_quota_exceeded' : 'llm_quota_exceeded',
+      })
+      render(<Capsule />)
+      fireEvent.click(screen.getByRole('button', { name: 'experience.upgradePro' }))
+      expect(openCapsuleSettings).toHaveBeenCalledWith(
+        expect.stringContaining(`#/upgrade?source=${meter}_quota_blocked&journey=`),
+      )
+    },
+  )
+
   it.each(['success', 'failure'] as const)(
     'ignores a retry result after its error was replaced and restored: %s',
     async (outcome) => {

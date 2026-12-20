@@ -8,6 +8,7 @@ import { historyRetryErrorKey } from '../../lib/historyRetryError'
 
 const SUPPORTED_PROVIDERS = new Set([
   'apple-speech',
+  'cloud',
   'custom-whisper',
   'openai-whisper',
   'groq-whisper',

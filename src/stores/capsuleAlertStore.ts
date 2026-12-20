@@ -23,6 +23,8 @@ export type CapsuleAlertKind =
   | 'update_available'
   | 'dictionary_auto_added'
   | 'dictionary_word_removed'
+  | 'quota_near_limit'
+  | 'first_use_feedback'
 
 export interface CapsuleAlert {
   kind: CapsuleAlertKind
@@ -59,6 +61,8 @@ export const ALERT_DURATION_MS: Record<CapsuleAlertKind, number | null> = {
   update_available: null,
   dictionary_auto_added: 5000,
   dictionary_word_removed: 2000,
+  quota_near_limit: 8000,
+  first_use_feedback: 10000,
 }
 
 export const PRESS_TO_FINISH_COOLDOWN_MS = 48 * 60 * 60 * 1000
@@ -113,6 +117,7 @@ let nextId = 1
 const alertTimers = new Map<number, ReturnType<typeof setTimeout>>()
 
 function alertPriority(kind: CapsuleAlertKind): number {
+  if (kind === 'quota_near_limit' || kind === 'first_use_feedback') return 1
   if (kind === 'microphone_in_use') return 1
   if (kind === 'ask_anything') return 0
   if (kind === 'translating_to' || kind === 'weak_network') return 0

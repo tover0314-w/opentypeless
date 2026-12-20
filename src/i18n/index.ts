@@ -12,6 +12,7 @@ import ru from './locales/ru.json'
 import it from './locales/it.json'
 import { personalizationMessages } from './personalization'
 import { onboardingPracticeMessages } from './onboardingPractice'
+import { experienceMessages } from './experience'
 
 function cachedLanguage(): string {
   try {
@@ -30,6 +31,7 @@ i18n.use(initReactI18next).init({
         ...en,
         onboarding: { ...en.onboarding, desktopPractice: onboardingPracticeMessages.en },
         personalization: personalizationMessages.en,
+        experience: experienceMessages.en,
       },
     },
     zh: {
@@ -37,6 +39,7 @@ i18n.use(initReactI18next).init({
         ...zh,
         onboarding: { ...zh.onboarding, desktopPractice: onboardingPracticeMessages.zh },
         personalization: personalizationMessages.zh,
+        experience: experienceMessages.zh,
       },
     },
     ja: {
@@ -44,6 +47,7 @@ i18n.use(initReactI18next).init({
         ...ja,
         onboarding: { ...ja.onboarding, desktopPractice: onboardingPracticeMessages.ja },
         personalization: personalizationMessages.ja,
+        experience: experienceMessages.ja,
       },
     },
     ko: {
@@ -51,6 +55,7 @@ i18n.use(initReactI18next).init({
         ...ko,
         onboarding: { ...ko.onboarding, desktopPractice: onboardingPracticeMessages.ko },
         personalization: personalizationMessages.ko,
+        experience: experienceMessages.ko,
       },
     },
     fr: {
@@ -58,6 +63,7 @@ i18n.use(initReactI18next).init({
         ...fr,
         onboarding: { ...fr.onboarding, desktopPractice: onboardingPracticeMessages.fr },
         personalization: personalizationMessages.fr,
+        experience: experienceMessages.fr,
       },
     },
     de: {
@@ -65,6 +71,7 @@ i18n.use(initReactI18next).init({
         ...de,
         onboarding: { ...de.onboarding, desktopPractice: onboardingPracticeMessages.de },
         personalization: personalizationMessages.de,
+        experience: experienceMessages.de,
       },
     },
     es: {
@@ -72,6 +79,7 @@ i18n.use(initReactI18next).init({
         ...es,
         onboarding: { ...es.onboarding, desktopPractice: onboardingPracticeMessages.es },
         personalization: personalizationMessages.es,
+        experience: experienceMessages.es,
       },
     },
     pt: {
@@ -79,6 +87,7 @@ i18n.use(initReactI18next).init({
         ...pt,
         onboarding: { ...pt.onboarding, desktopPractice: onboardingPracticeMessages.pt },
         personalization: personalizationMessages.pt,
+        experience: experienceMessages.pt,
       },
     },
     ru: {
@@ -86,6 +95,7 @@ i18n.use(initReactI18next).init({
         ...ru,
         onboarding: { ...ru.onboarding, desktopPractice: onboardingPracticeMessages.ru },
         personalization: personalizationMessages.ru,
+        experience: experienceMessages.ru,
       },
     },
     it: {
@@ -93,6 +103,7 @@ i18n.use(initReactI18next).init({
         ...it,
         onboarding: { ...it.onboarding, desktopPractice: onboardingPracticeMessages.it },
         personalization: personalizationMessages.it,
+        experience: experienceMessages.it,
       },
     },
   },

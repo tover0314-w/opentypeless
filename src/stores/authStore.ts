@@ -86,7 +86,7 @@ function authenticatedUser(value: unknown): AuthUser {
 export type CredentialCapability = 'unknown' | 'present' | 'none'
 export type SubscriptionRefreshState = 'unknown' | 'fresh' | 'stale' | 'unavailable'
 
-interface AuthState {
+export interface AuthState {
   // User
   user: AuthUser | null
   plan: SubscriptionPlan

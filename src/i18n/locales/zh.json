@@ -1031,7 +1031,7 @@
     "subtitle": "月付订阅即可使用高速语音识别和 AI 改写，每月包含 100,000 cloud words。",
     "currentPlan": "当前计划：{{plan}}",
     "pro": "Pro 月付",
-    "lifetime": "Lifetime Starter",
+    "lifetime": "终身版",
     "lifetimeBadge": "最划算",
     "lifetimeSave": "约 18 个月回本",
     "lifetimeUpgradeSave": "已包含当前月付抵扣",
@@ -1056,7 +1056,7 @@
     "migrationDescription": "Creem 续费失败，可改用 Stripe 继续 Pro。",
     "switchToStripe": "改用 Stripe",
     "subscribeToPro": "订阅 Pro",
-    "buyLifetime": "购买 lifetime",
+    "buyLifetime": "购买终身版",
     "month": "月",
     "oneTime": "一次性",
     "planDescriptions": {

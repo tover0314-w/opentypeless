@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AlertTriangle, Info, X } from 'lucide-react'
+import { AlertTriangle, ArrowUpRight, Gauge, Info, MessageCircle, X } from 'lucide-react'
 import { writeText } from '@tauri-apps/plugin-clipboard-manager'
 import { safeAlertWord, useCapsuleAlertStore } from '../../stores/capsuleAlertStore'
 import {
@@ -21,6 +21,14 @@ import { AskModeHint } from './AskModeHint'
 import { TranslateTargetChip } from './TranslateTargetChip'
 import { openCapsuleSettings } from '../../lib/capsuleNavigation'
 import { textPreview } from '../../lib/textPreview'
+import {
+  enterUpgrade,
+  newUpgradeJourney,
+  recordExperience,
+  useExperienceExposure,
+  type QualityAnswer,
+  type QuotaMeter,
+} from '../../lib/experience'
 
 export function CapsuleAlertBubble() {
   const { t } = useTranslation()
@@ -96,11 +104,176 @@ export function CapsuleAlertBubble() {
           entryId={alert.entryId}
         />
       )}
+      {alert.kind === 'quota_near_limit' && (
+        <QuotaUpgradeHint
+          key={alert.id}
+          meter={alert.text as QuotaMeter}
+          remaining={alert.durationSeconds}
+          onClose={() => dismiss('quota_near_limit')}
+        />
+      )}
+      {alert.kind === 'first_use_feedback' && alert.text && (
+        <FirstUseFeedback
+          key={alert.id}
+          attemptId={alert.text}
+          sessionEpoch={alert.sessionKey}
+          onClose={() => dismiss('first_use_feedback')}
+        />
+      )}
       {alert.kind === 'dictionary_word_removed' && (
         <div className="capsule-alert px-3 py-2 text-[14px] leading-5">
           {t('dictionary.deleteSuccess', { term: alert.text ?? '' })}
         </div>
       )}
+    </div>
+  )
+}
+
+function QuotaUpgradeHint({
+  meter,
+  remaining,
+  onClose,
+}: {
+  meter: QuotaMeter
+  remaining?: number
+  onClose: () => void
+}) {
+  const { t, i18n } = useTranslation()
+  const [journey] = useState(() => newUpgradeJourney('quota_near_limit'))
+  const ref = useExperienceExposure<HTMLDivElement>({
+    eventName: 'upgrade_entry_shown',
+    source: 'quota_near_limit',
+    meter,
+    upgradeJourneyId: journey.id,
+    remainingBucket:
+      meter === 'stt' && typeof remaining === 'number' && remaining <= 60
+        ? 'under_minute'
+        : 'near_limit',
+  })
+  const remainingLabel =
+    typeof remaining === 'number' && Number.isFinite(remaining)
+      ? meter === 'stt'
+        ? new Intl.NumberFormat(i18n?.language ?? 'en', {
+            style: 'unit',
+            unit: remaining < 60 ? 'second' : 'minute',
+            maximumFractionDigits: 1,
+          }).format(remaining < 60 ? remaining : remaining / 60)
+        : new Intl.NumberFormat(i18n?.language ?? 'en').format(remaining) +
+          (meter === 'llm' ? ' tokens' : ' ' + t('upgrade.cloudWords'))
+      : null
+  return (
+    <div ref={ref} className="capsule-alert experience-capsule">
+      <span className="experience-capsule-mark" aria-hidden="true">
+        <Gauge size={18} strokeWidth={1.7} />
+      </span>
+      <div className="experience-capsule-copy">
+        <span className="experience-capsule-title">{t('experience.quotaNearLimit')}</span>
+        {remainingLabel && (
+          <span className="experience-capsule-detail">
+            {t('onboarding.account.freePlanQuota')} {remainingLabel}
+          </span>
+        )}
+      </div>
+      <button
+        type="button"
+        className="experience-capsule-primary"
+        onClick={() => {
+          onClose()
+          void openCapsuleSettings(enterUpgrade('quota_near_limit', journey)).catch(() => undefined)
+        }}
+      >
+        {t('experience.upgradePro')}
+        <ArrowUpRight size={13} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        className="experience-capsule-close"
+        aria-label={t('common.close')}
+        onClick={onClose}
+      >
+        <X size={14} />
+      </button>
+    </div>
+  )
+}
+
+function FirstUseFeedback({
+  attemptId,
+  sessionEpoch,
+  onClose,
+}: {
+  attemptId: string
+  sessionEpoch?: string
+  onClose: () => void
+}) {
+  const { t } = useTranslation()
+  const [choosing, setChoosing] = useState(false)
+  const ref = useExperienceExposure<HTMLDivElement>({
+    eventName: 'first_use_feedback',
+    attemptId,
+    sessionEpoch,
+    action: 'shown',
+  })
+  const answer = (value: QualityAnswer) => {
+    recordExperience({
+      eventName: 'first_use_feedback',
+      attemptId,
+      sessionEpoch,
+      action: 'answered',
+      answer: value,
+    })
+    onClose()
+  }
+  const choices: QualityAnswer[] = ['recognition', 'polish', 'slow', 'insertion', 'other']
+  return (
+    <div ref={ref} className="capsule-alert experience-capsule experience-feedback">
+      {!choosing && (
+        <div className="experience-capsule-copy experience-feedback-question">
+          <span className="experience-capsule-mark" aria-hidden="true">
+            <MessageCircle size={18} strokeWidth={1.7} />
+          </span>
+          <span className="experience-capsule-title">{t('experience.feedback.question')}</span>
+        </div>
+      )}
+      <div className="experience-feedback-options">
+        {choosing ? (
+          choices.map((value) => (
+            <button
+              key={value}
+              type="button"
+              className="experience-capsule-secondary"
+              onClick={() => answer(value)}
+            >
+              {t(`experience.feedback.${value}`)}
+            </button>
+          ))
+        ) : (
+          <>
+            <button
+              type="button"
+              className="experience-capsule-secondary"
+              onClick={() => answer('satisfied')}
+            >
+              {t('experience.feedback.satisfied')}
+            </button>
+            <button
+              type="button"
+              className="experience-capsule-secondary"
+              onClick={() => setChoosing(true)}
+            >
+              {t('experience.feedback.problem')}
+            </button>
+          </>
+        )}
+      </div>
+      <button
+        type="button"
+        className="experience-capsule-close"
+        aria-label={t('common.close')}
+        onClick={onClose}
+      >
+        <X size={14} />
+      </button>
     </div>
   )
 }
