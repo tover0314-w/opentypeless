@@ -111,6 +111,9 @@
           "libasound2t64 | libasound2"
         ]
       },
+      "rpm": {
+        "depends": ["libssl.so.3()(64bit)", "libcrypto.so.3()(64bit)", "libasound.so.2()(64bit)"]
+      },
       "appimage": {
         "files": {
           ".DirIcon": "icons/icon.png"

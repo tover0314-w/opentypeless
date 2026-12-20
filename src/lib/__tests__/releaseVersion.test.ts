@@ -213,6 +213,11 @@ describe('release version wiring', () => {
       'enigo = { version = "=0.6.1", default-features = false, features = ["x11rb"] }',
     )
     expect(tauriConfig.bundle.linux.deb.depends).not.toContain('libxdo3')
+    expect(tauriConfig.bundle.linux.rpm.depends).toEqual([
+      'libssl.so.3()(64bit)',
+      'libcrypto.so.3()(64bit)',
+      'libasound.so.2()(64bit)',
+    ])
     expect(ciWorkflowSource).not.toContain('libxdo-dev')
     expect(ciWorkflowSource).toContain('--test linux_x11_output')
     expect(ciWorkflowSource).toContain('readelf -d')
