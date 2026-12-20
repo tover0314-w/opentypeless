@@ -208,10 +208,14 @@ describe('release version wiring', () => {
     expect(audit).not.toContain('--target-os')
   })
 
-  it('updates Enigo without silently switching the existing Linux input backend', () => {
+  it('uses the native X11 backend without a distribution-specific libxdo dependency', () => {
     expect(cargoManifestSource).toContain(
-      'enigo = { version = "=0.6.1", default-features = false, features = ["xdo"] }',
+      'enigo = { version = "=0.6.1", default-features = false, features = ["x11rb"] }',
     )
+    expect(tauriConfig.bundle.linux.deb.depends).not.toContain('libxdo3')
+    expect(ciWorkflowSource).not.toContain('libxdo-dev')
+    expect(ciWorkflowSource).toContain('--test linux_x11_output')
+    expect(ciWorkflowSource).toContain('readelf -d')
   })
 
   it('uses Node 24 in every CI job and rejects incompatible dependency engines during installation', () => {
