@@ -1,4 +1,5 @@
 use crate::credentials::{resolve_config_secret, SystemCredentialVault};
+use crate::pipeline::generate_cloud_operation_id;
 use crate::SessionTokenStore;
 use crate::{api_base_url, with_desktop_client_version};
 
@@ -21,22 +22,6 @@ pub fn get_llm_model_capability(
         &base_url,
         &model,
         crate::llm::prompt::CONTEXT_PROMPT_VERSION,
-    )
-}
-
-fn synthetic_operation_id() -> String {
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_nanos();
-
-    format!(
-        "{:08x}-{:04x}-{:04x}-{:04x}-{:012x}",
-        (now >> 96) as u32,
-        (now >> 80) as u16,
-        (now >> 64) as u16,
-        (now >> 48) as u16,
-        now & 0x0000_ffff_ffff_ffff_ffffu128
     )
 }
 
@@ -970,7 +955,7 @@ pub async fn bench_llm_connection<R: tauri::Runtime>(
             return Err("Not signed in".to_string());
         }
         let api_base = api_base_url();
-        let operation_id = synthetic_operation_id();
+        let operation_id = generate_cloud_operation_id();
         let body = serde_json::json!({
             "messages": [{"role": "user", "content": "hi"}],
             "stream": false,

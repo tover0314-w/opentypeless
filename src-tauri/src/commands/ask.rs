@@ -4,7 +4,7 @@ use crate::credentials::{
     resolve_llm_config_secret, resolve_stt_config_secret, SystemCredentialVault,
 };
 use crate::error::{emit_owned_cloud_session_invalid, managed_cloud_error, AppError};
-use crate::pipeline::PipelineState;
+use crate::pipeline::{generate_cloud_operation_id, PipelineState};
 use crate::storage;
 use crate::stt::{self, SttConfig, TranscriptEvent};
 use crate::voice_intent::{
@@ -789,22 +789,6 @@ fn surface_async_recording_error(
     show_ask_error_window(app, &message);
 }
 
-fn synthetic_operation_id() -> String {
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_nanos();
-
-    format!(
-        "{:08x}-{:04x}-{:04x}-{:04x}-{:012x}",
-        (now >> 96) as u32,
-        (now >> 80) as u16,
-        (now >> 64) as u16,
-        (now >> 48) as u16,
-        now & 0x0000_ffff_ffff_ffff_ffffu128
-    )
-}
-
 pub fn validate_ask_question(question: &str) -> Result<String, String> {
     let trimmed = question.replace('\0', "").trim().to_string();
     if trimmed.is_empty() {
@@ -1547,7 +1531,7 @@ async fn ask_via_cloud(
 
     let operation_id = operation_id
         .map(str::to_string)
-        .unwrap_or_else(synthetic_operation_id);
+        .unwrap_or_else(generate_cloud_operation_id);
     let mut body = build_cloud_ask_body(question, selected_text, &operation_id, voice_intent)
         .map_err(AppError::Config)?;
     if web_search {
@@ -1888,7 +1872,7 @@ async fn start_reserved_ask_with_options(
         } else {
             None
         };
-        let operation_id = synthetic_operation_id();
+        let operation_id = generate_cloud_operation_id();
         let stt_config = build_ask_stt_config(&config, stt_api_key, operation_id.clone());
         let managed_cloud_session_token =
             (config.stt_provider == "cloud").then(|| stt_config.api_key.clone());
