@@ -170,23 +170,9 @@ const VOLUME_POLL_INTERVAL_MS: u64 = 50;
 /// Timeout for STT finalization after recording stops.
 const STT_FINALIZE_TIMEOUT_SECS: u64 = 120;
 
-fn generate_cloud_operation_id() -> String {
-    static COUNTER: AtomicU64 = AtomicU64::new(1);
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_nanos();
-    let counter = COUNTER.fetch_add(1, Ordering::Relaxed) as u128;
-    let mixed = now ^ (counter << 64);
-
-    format!(
-        "{:08x}-{:04x}-{:04x}-{:04x}-{:012x}",
-        (mixed >> 96) as u32,
-        (mixed >> 80) as u16,
-        (mixed >> 64) as u16,
-        (mixed >> 48) as u16,
-        mixed & 0x0000_ffff_ffff_ffff_ffffu128
-    )
+/// Desktop diagnostics and the cloud API use the same canonical UUID per operation.
+pub(crate) fn generate_cloud_operation_id() -> String {
+    uuid::Uuid::new_v4().to_string()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize)]
@@ -6184,6 +6170,18 @@ mod tests {
 
     use super::*;
     use std::sync::atomic::{AtomicBool, AtomicU64};
+
+    #[test]
+    fn cloud_operation_ids_are_distinct_canonical_v4_uuids() {
+        let mut ids = std::collections::HashSet::new();
+        for _ in 0..32 {
+            let id = generate_cloud_operation_id();
+            let parsed = uuid::Uuid::parse_str(&id).expect("valid operation UUID");
+            assert_eq!(id, parsed.hyphenated().to_string());
+            assert_eq!(parsed.get_version(), Some(uuid::Version::Random));
+            assert!(ids.insert(id), "a new operation must have its own ID");
+        }
+    }
 
     #[test]
     fn preparing_state_serializes_for_frontend() {
