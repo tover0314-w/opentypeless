@@ -106,9 +106,9 @@ vi.mock('react-i18next', () => ({
             'Your Creem renewal failed. Continue Pro securely with Stripe.',
           'upgrade.switchToStripe': 'Continue with Stripe',
           'upgrade.benefits.title': 'What you get',
-          'upgrade.benefits.cloudWords': '100,000 cloud words/month for voice and AI',
+          'upgrade.serviceBenefit': 'Cloud speech recognition and AI text polishing',
           'upgrade.benefits.noApiKey': 'No API keys required in cloud mode',
-          'upgrade.benefits.backupScenes': 'Cloud backup and Pro scene packs',
+          'upgrade.benefits.backupRestore': 'Cloud Backup & Restore',
           'upgrade.monthlyActive': 'Pro is active.',
           'upgrade.monthlyActiveLifetimeHint':
             'Pro is active. Lifetime is available as a one-time upgrade.',
@@ -129,6 +129,8 @@ beforeEach(() => {
     canMigrateToStripe: false,
     licenseStatus: null,
     quotaModel: 'legacy_dual_meter' as const,
+    subscriptionRefreshState: 'unknown',
+    quotaDataAvailable: false,
     displayWordsUsedEstimate: 0,
     displayWordsLimit: 0,
     cloudWordsUsed: 0,
@@ -170,7 +172,7 @@ describe('UpgradePage', () => {
     render(<UpgradePage />)
 
     expect(screen.getAllByText('experience.proQuota')).toHaveLength(2)
-    expect(screen.getByText('experience.quotaNote')).toBeInTheDocument()
+    expect(screen.getByText(/experience.quotaNote/)).toHaveTextContent('upgrade.trialAllowance')
   })
 
   it('does not substitute provider time and tokens when a customer quota is unavailable', () => {
@@ -186,6 +188,24 @@ describe('UpgradePage', () => {
     expect(screen.queryByText('upgrade.llm')).not.toBeInTheDocument()
   })
 
+  it('shows server meters instead of projected words for the one-time trial', () => {
+    Object.assign(mockAuthState, {
+      user: { id: 'user-1', email: 'user@example.com', name: null },
+      subscriptionRefreshState: 'fresh',
+      quotaDataAvailable: true,
+      displayWordsLimit: 2000,
+      sttSecondsUsed: 2,
+      sttSecondsLimit: 900,
+      llmTokensUsed: 1,
+      llmTokensLimit: 100000,
+    })
+    render(<UpgradePage />)
+    expect(screen.getByText('2 sec / 15 min')).toBeInTheDocument()
+    expect(screen.getByText('1 / 100,000 tokens')).toBeInTheDocument()
+    expect(screen.getByText(/experience.quotaNote/)).toHaveTextContent('upgrade.trialAllowance')
+    expect(screen.queryByText('upgrade.cloudWords')).toBeNull()
+  })
+
   it('keeps both free-user purchase choices concise', () => {
     render(<UpgradePage />)
 
@@ -194,6 +214,9 @@ describe('UpgradePage', () => {
     expect(screen.getByText('Lifetime Starter')).toBeInTheDocument()
     expect(screen.getByText('$89.99')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'What you get' })).toBeInTheDocument()
+    expect(screen.getByText('Cloud speech recognition and AI text polishing')).toBeInTheDocument()
+    expect(screen.getByText('Cloud Backup & Restore')).toBeInTheDocument()
+    expect(screen.getByText('No API keys required in cloud mode')).toBeInTheDocument()
   })
 
   it('records an anonymous monthly purchase and opens the existing sign-in page', () => {
@@ -260,6 +283,8 @@ describe('UpgradePage', () => {
       expect(screen.queryByText('Pro Monthly')).not.toBeInTheDocument()
       expect(screen.getByText('Lifetime Starter')).toBeInTheDocument()
       expect(screen.getByText('$84.99')).toBeInTheDocument()
+      expect(screen.getByText('experience.quotaNote')).toBeInTheDocument()
+      expect(screen.queryByText(/upgrade.trialAllowance/)).toBeNull()
       expect(screen.queryByText('Payment needs attention')).not.toBeInTheDocument()
     },
   )
@@ -276,8 +301,31 @@ describe('UpgradePage', () => {
 
     expect(screen.getByText('Restore Pro')).toBeInTheDocument()
     expect(screen.getByText(/Creem renewal failed/)).toBeInTheDocument()
+    expect(screen.getByText('experience.quotaNote')).toBeInTheDocument()
+    expect(screen.queryByText(/upgrade.trialAllowance/)).toBeNull()
     expect(screen.getByRole('button', { name: 'Continue with Stripe' })).toBeInTheDocument()
     expect(screen.queryByText('Lifetime Starter')).not.toBeInTheDocument()
+  })
+
+  it('shows AppSumo word usage without the standard Pro and Lifetime benefits', () => {
+    Object.assign(mockAuthState, {
+      user: { id: 'user-1', email: 'user@example.com', name: null },
+      source: 'appsumo',
+      plan: 'appsumo_tier2',
+      licenseStatus: 'active',
+      quotaModel: 'cloud_words',
+      subscriptionRefreshState: 'fresh',
+      quotaDataAvailable: true,
+      cloudWordsUsed: 123,
+      cloudWordsLimit: 250000,
+    })
+
+    render(<UpgradePage />)
+    expect(screen.getByText('123 / 250,000 home.stats.wordsUnit')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'What you get' })).toBeNull()
+    expect(screen.queryByText('Cloud Backup & Restore')).toBeNull()
+    expect(screen.queryByText(/upgrade.trialAllowance/)).toBeNull()
+    expect(screen.queryByText(/experience.quotaNote/)).toBeNull()
   })
 
   it.each([

@@ -831,6 +831,45 @@ describe('AccountPage password controls', () => {
 
   afterEach(cleanup)
 
+  it.each([
+    ['free', 'free', 900, 100_000, 'One-time free trial', '1 sec / 15 min'],
+    ['pro', 'stripe', 36_000, 5_000_000, 'Usage This Month', '1 sec / 10 hr'],
+    ['lifetime_starter', 'lifetime', 36_000, 5_000_000, 'Usage This Month', '1 sec / 10 hr'],
+  ] as const)(
+    'uses actual %s allowances even alongside estimated word fields',
+    (plan, source, seconds, tokens, heading, time) => {
+      signedIn('present')
+      const previous = useAuthStore.getState()
+      try {
+        useAuthStore.setState({
+          plan,
+          source,
+          quotaDataAvailable: true,
+          quotaModel: 'legacy_dual_meter',
+          displayWordsLimit: 2000,
+          displayWordsResetAt: '2027-01-01T00:00:00Z',
+          sttSecondsUsed: seconds - 1,
+          sttSecondsLimit: seconds,
+          llmTokensUsed: 1,
+          llmTokensLimit: tokens,
+        })
+        render(<AccountPage />)
+        expect(screen.getByText(heading)).toBeInTheDocument()
+        expect(screen.getAllByRole('progressbar')).toHaveLength(2)
+        expect(screen.getByText(time)).toBeInTheDocument()
+        expect(
+          screen.getByText(
+            (tokens - 1).toLocaleString('en') + ' / ' + tokens.toLocaleString('en') + ' tokens',
+          ),
+        ).toBeInTheDocument()
+        expect(screen.queryByText('Cloud words')).toBeNull()
+        if (plan === 'free') expect(screen.queryByText('Resets')).toBeNull()
+      } finally {
+        act(() => useAuthStore.setState(previous))
+      }
+    },
+  )
+
   it('formats quota numbers using the UI language without changing usage', async () => {
     signedIn('present')
     useAuthStore.setState({

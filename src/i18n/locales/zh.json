@@ -359,12 +359,11 @@
       "cloud": "云端",
       "recommended": "推荐",
       "zeroConfig": "零配置",
-      "cloudVoice": "云端语音识别",
-      "cloudTokens": "包含云端 words 额度",
-      "oneTimeCredit": "注册即送额度",
+      "cloudVoice": "{{minutes}} 分钟语音识别",
+      "cloudTokens": "{{tokens}} 个 AI token",
+      "oneTimeCredit": "一次性免费试用",
       "byok": "自带密钥",
       "byokDesc": "使用你自己的 API 密钥",
-      "unlimitedUsage": "使用自己的密钥无限制",
       "providersSupported": "支持多个服务商"
     },
     "layout": {
@@ -541,11 +540,11 @@
     "startMinimized": "启动时最小化到托盘",
     "language": "语言",
     "provider": "服务商",
-    "cloudSttPro": "云端语音识别 (Pro)",
-    "cloudLlmPro": "云端 LLM (Pro)",
-    "sttSignInHint": "登录并订阅 Pro，以使用官方云端 words/月额度。",
-    "sttUpgradeHint": "升级到 Pro，获得覆盖 99 种语言的云端 words/月额度。无需 API 密钥。",
-    "sttProActive": "Pro 已激活 — 毫秒级语音识别，99 种语言。无需 API 密钥。",
+    "cloudSttPro": "云端语音识别",
+    "cloudLlmPro": "云端 LLM",
+    "sttSignInHint": "登录可一次性免费试用 15 分钟云端语音识别。",
+    "sttUpgradeHint": "Pro 每月含 10 小时云端语音识别。",
+    "sttProActive": "已开通云端语音识别。",
     "customSttPreset": "预设",
     "customSttPresetSpeaches": "Speaches",
     "customSttPresetCustom": "自定义 OpenAI 兼容服务",
@@ -569,9 +568,9 @@
     "volcengineResourceSeedAsr": "SeedASR 2.0",
     "volcengineResourceBigAsr": "BigASR 1.0",
     "customSttConnectionFailed": "无法连接本地 STT 服务。请确认服务已启动且端口正确。",
-    "llmSignInHint": "登录并订阅 Pro，以使用云端 AI 润色。无需 API 密钥。",
-    "llmUpgradeHint": "升级到 Pro，获得云端 AI 润色和月度额度。无需 API 密钥。",
-    "llmProActive": "Pro 已激活 — 云端 AI 润色可用。无需 API 密钥。",
+    "llmSignInHint": "登录可一次性免费试用 10 万个 AI token。",
+    "llmUpgradeHint": "Pro 每月含 500 万个 AI token。",
+    "llmProActive": "已开通云端 AI 润色。",
     "apiKey": "API 密钥",
     "enterApiKey": "输入 API 密钥...",
     "test": "测试",
@@ -1024,11 +1023,8 @@
   },
   "upgrade": {
     "serviceSubtitle": "不配置密钥，也能随时说话输入。",
-    "monthlyAllowance": "每月 10 万字",
-    "serviceBenefit": "云端语音识别与文字润色",
-    "allowancePending": "预览规则：每月 10 万字，按字计费尚未上线。终身权益不代表无限用量；自带密钥与本地功能继续保留。",
+    "serviceBenefit": "支持语音识别和 AI 文本润色",
     "title": "升级",
-    "subtitle": "月付订阅即可使用高速语音识别和 AI 改写，每月包含 100,000 cloud words。",
     "currentPlan": "当前计划：{{plan}}",
     "pro": "Pro 月付",
     "lifetime": "终身版",
@@ -1065,11 +1061,8 @@
     },
     "benefits": {
       "title": "重点权益",
-      "cloudWords": "每月 100,000 cloud words，可用于语音和 AI",
-      "stt": "云端 words/月用于语音识别",
-      "llm": "云端 words/月用于 AI 润色和改写",
       "noApiKey": "云端模式无需 API Key",
-      "backupScenes": "云备份和精选场景包"
+      "backupRestore": "云端备份与恢复"
     },
     "features": {
       "sttTitle": "云端 STT",
@@ -1082,7 +1075,8 @@
       "scenesDetail": "精选提示词模板，未来支持场景同步",
       "zeroConfigTitle": "零配置",
       "zeroConfigDetail": "无需 API 密钥"
-    }
+    },
+    "trialAllowance": "一次性免费试用 · {{minutes}} 分钟语音识别 · {{tokens}} 个 AI token"
   },
   "account": {
     "networkError": "无法连接 OpenTypeless 云服务，请检查网络后重试。",
@@ -1093,7 +1087,7 @@
     "cloudWordsThisMonth": "本月云端字数",
     "cloudWords": "云端字数",
     "quotaKWords": "千字",
-    "byokUnlimited": "自有密钥使用不限量，不计入云端字数。",
+    "byokUnlimited": "使用自己的 API 密钥不消耗 OpenTypeless 云端额度。",
     "cloudQuotaWarning": "云端字数额度即将用完。",
     "title": "账户",
     "subscriptionStaleTitle": "会员状态暂未更新",
@@ -1311,11 +1305,11 @@
     "manageModels": "管理模型",
     "cloudWordsTitle": "云端字数",
     "quotaReached": "云端字数额度已用完。",
-    "getMoreWords": "获取更多云端字数",
     "wordsUsage": "{{used}} / {{limit}} 字",
     "planFree": "Free",
     "planLifetime": "终身版",
-    "github": "GitHub"
+    "github": "GitHub",
+    "viewPlan": "查看套餐"
   },
   "settingsModal": {
     "title": "设置",

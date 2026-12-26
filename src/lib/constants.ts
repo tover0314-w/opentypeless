@@ -32,9 +32,9 @@ export const FREE_PLAN = {
 export type CheckoutProduct = 'pro_monthly' | 'lifetime_starter'
 
 const CLOUD_PLAN_BENEFITS = [
-  { labelKey: 'upgrade.benefits.cloudWords' },
+  { labelKey: 'upgrade.serviceBenefit' },
+  { labelKey: 'upgrade.benefits.backupRestore' },
   { labelKey: 'upgrade.benefits.noApiKey' },
-  { labelKey: 'upgrade.benefits.backupScenes' },
 ] as const
 
 type CloudPlanBenefit = (typeof CLOUD_PLAN_BENEFITS)[number]

@@ -359,12 +359,11 @@
       "cloud": "Cloud",
       "recommended": "Recommended",
       "zeroConfig": "Zero configuration",
-      "cloudVoice": "Cloud voice recognition",
-      "cloudTokens": "Cloud words included",
-      "oneTimeCredit": "One-time credit on sign up",
+      "cloudVoice": "{{minutes}} minutes of speech recognition",
+      "cloudTokens": "{{tokens}} AI tokens",
+      "oneTimeCredit": "One-time free trial",
       "byok": "Bring Your Own Key",
       "byokDesc": "Use your own API keys",
-      "unlimitedUsage": "Unlimited usage with your keys",
       "providersSupported": "Multiple providers supported"
     },
     "layout": {
@@ -541,11 +540,11 @@
     "startMinimized": "Start minimized to tray",
     "language": "Language",
     "provider": "Provider",
-    "cloudSttPro": "Cloud STT (Pro)",
-    "cloudLlmPro": "Cloud LLM (Pro)",
-    "sttSignInHint": "Sign in and subscribe to Pro to use official cloud words/month.",
-    "sttUpgradeHint": "Upgrade to Pro for cloud words/month across 99 languages. No API key needed.",
-    "sttProActive": "Pro active — millisecond STT, 99 languages. No API key needed.",
+    "cloudSttPro": "Cloud STT",
+    "cloudLlmPro": "Cloud LLM",
+    "sttSignInHint": "Sign in to try cloud speech recognition once for 15 minutes.",
+    "sttUpgradeHint": "Pro includes 10 hours of speech recognition per month.",
+    "sttProActive": "Cloud speech recognition is active.",
     "customSttPreset": "Preset",
     "customSttPresetSpeaches": "Speaches",
     "customSttPresetCustom": "Custom OpenAI-compatible",
@@ -569,9 +568,9 @@
     "volcengineResourceSeedAsr": "SeedASR 2.0",
     "volcengineResourceBigAsr": "BigASR 1.0",
     "customSttConnectionFailed": "Local STT server is not reachable. Check that it is running and the port is correct.",
-    "llmSignInHint": "Sign in and subscribe to Pro to use cloud AI polish. No API key needed.",
-    "llmUpgradeHint": "Upgrade to Pro for cloud AI polish and monthly usage. No API key needed.",
-    "llmProActive": "Pro active — cloud AI polish is ready. No API key needed.",
+    "llmSignInHint": "Sign in for a one-time trial of 100,000 AI tokens.",
+    "llmUpgradeHint": "Pro includes 5 million AI tokens per month.",
+    "llmProActive": "Cloud AI polishing is active.",
     "apiKey": "API Key",
     "enterApiKey": "Enter API Key...",
     "test": "Test",
@@ -1024,11 +1023,8 @@
   },
   "upgrade": {
     "serviceSubtitle": "Voice input without configuring your own API keys.",
-    "monthlyAllowance": "100,000 characters/month",
-    "serviceBenefit": "Cloud speech recognition and writing assistance",
-    "allowancePending": "Preview rule: 100,000 characters per month. Character-based billing is not live yet. Lifetime access does not mean unlimited usage. Local features and your own keys remain available.",
+    "serviceBenefit": "Cloud speech recognition and AI text polishing",
     "title": "Upgrade",
-    "subtitle": "Subscribe monthly for fast voice recognition and AI rewriting with 100,000 cloud words each month.",
     "currentPlan": "Current plan: {{plan}}",
     "pro": "Pro Monthly",
     "lifetime": "Lifetime Starter",
@@ -1065,11 +1061,8 @@
     },
     "benefits": {
       "title": "What you get",
-      "cloudWords": "100,000 cloud words/month for voice and AI",
-      "stt": "Cloud words/month for voice recognition",
-      "llm": "Cloud words/month for AI polishing and rewriting",
       "noApiKey": "No API keys required in cloud mode",
-      "backupScenes": "Cloud backup and curated scene packs"
+      "backupRestore": "Cloud Backup & Restore"
     },
     "features": {
       "sttTitle": "Cloud STT",
@@ -1082,7 +1075,8 @@
       "scenesDetail": "Curated prompt templates and future scene sync",
       "zeroConfigTitle": "Zero Configuration",
       "zeroConfigDetail": "No API keys needed"
-    }
+    },
+    "trialAllowance": "One-time free trial · {{minutes}} minutes of speech recognition · {{tokens}} AI tokens"
   },
   "account": {
     "networkError": "Could not reach OpenTypeless cloud. Check your connection and try again.",
@@ -1093,7 +1087,7 @@
     "cloudWordsThisMonth": "Cloud words this month",
     "cloudWords": "Cloud words",
     "quotaKWords": "k words",
-    "byokUnlimited": "BYOK usage is unlimited and does not count toward cloud words.",
+    "byokUnlimited": "Your own API keys do not use your OpenTypeless cloud allowance.",
     "cloudQuotaWarning": "Cloud words are almost used up.",
     "title": "Account",
     "subscriptionStaleTitle": "Membership not refreshed",
@@ -1146,8 +1140,8 @@
     "quotaHours": "hours",
     "quotaTokens": "k tokens",
     "quotaUsage": "{{label}}: {{used}} / {{limit}} {{unit}}",
-    "sttQuotaWarning": "STT usage has exceeded 90% of your monthly quota",
-    "llmQuotaWarning": "LLM usage has exceeded 90% of your monthly quota",
+    "sttQuotaWarning": "You’ve used over 90% of your speech recognition allowance.",
+    "llmQuotaWarning": "You’ve used over 90% of your AI tokens.",
     "backToSignIn": "Back to Sign In",
     "freeCredit": "Free Credit",
     "resendVerification": "Resend verification email",
@@ -1311,11 +1305,11 @@
     "manageModels": "Manage models",
     "cloudWordsTitle": "Cloud words",
     "quotaReached": "Cloud word limit reached.",
-    "getMoreWords": "Get more cloud words",
     "wordsUsage": "{{used}} / {{limit}} words",
     "planFree": "Free",
     "planLifetime": "Lifetime",
-    "github": "GitHub"
+    "github": "GitHub",
+    "viewPlan": "View plan"
   },
   "settingsModal": {
     "title": "Settings",

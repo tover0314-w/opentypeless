@@ -359,12 +359,11 @@
       "cloud": "클라우드",
       "recommended": "추천",
       "zeroConfig": "설정 불필요",
-      "cloudVoice": "클라우드 음성 인식",
-      "cloudTokens": "클라우드 words 포함",
-      "oneTimeCredit": "가입 시 일회성 크레딧 제공",
+      "cloudVoice": "음성 인식 {{minutes}}분",
+      "cloudTokens": "AI 토큰 {{tokens}}개",
+      "oneTimeCredit": "일회성 무료 체험",
       "byok": "직접 키 사용",
       "byokDesc": "자신의 API 키를 사용하세요",
-      "unlimitedUsage": "자신의 키로 무제한 사용",
       "providersSupported": "여러 제공자 지원"
     },
     "layout": {
@@ -540,14 +539,14 @@
     "startMinimized": "트레이로 최소화하여 시작",
     "language": "언어",
     "provider": "제공자",
-    "cloudSttPro": "클라우드 STT (Pro)",
-    "cloudLlmPro": "클라우드 LLM (Pro)",
+    "cloudSttPro": "클라우드 STT",
+    "cloudLlmPro": "클라우드 LLM",
     "askAnything": "Ask Anything",
     "askAnythingDesc": "음성 질문, 한 번의 답변. 채팅 기록 없음.",
     "tryAsk": "Ask 사용해 보기",
-    "sttSignInHint": "로그인하고 Pro를 구독하여 공식 클라우드 words/월을 사용하세요.",
-    "sttUpgradeHint": "Pro로 업그레이드하여 99개 언어의 클라우드 words/월을 사용하세요. API 키 불필요.",
-    "sttProActive": "Pro 활성 — 밀리초 단위 STT, 99개 언어. API 키 불필요.",
+    "sttSignInHint": "로그인하면 음성 인식 15분을 한 번 무료로 체험할 수 있습니다.",
+    "sttUpgradeHint": "Pro에는 매월 10시간의 음성 인식이 포함됩니다.",
+    "sttProActive": "클라우드 음성 인식이 활성화되었습니다.",
     "customSttPreset": "프리셋",
     "customSttPresetSpeaches": "Speaches",
     "customSttPresetCustom": "사용자 지정 OpenAI 호환 서비스",
@@ -571,9 +570,9 @@
     "volcengineResourceSeedAsr": "SeedASR 2.0",
     "volcengineResourceBigAsr": "BigASR 1.0",
     "customSttConnectionFailed": "로컬 음성 인식 서버에 연결할 수 없습니다. 서버가 실행 중인지, 포트가 올바른지 확인하세요.",
-    "llmSignInHint": "로그인하고 Pro를 구독하면 클라우드 AI 다듬기를 사용할 수 있습니다. API 키가 필요 없습니다.",
-    "llmUpgradeHint": "Pro로 업그레이드하면 클라우드 AI 다듬기와 월간 사용량을 사용할 수 있습니다. API 키가 필요 없습니다.",
-    "llmProActive": "Pro 활성화됨 - 클라우드 AI 다듬기를 사용할 수 있습니다. API 키가 필요 없습니다.",
+    "llmSignInHint": "로그인하면 AI 토큰 10만 개를 한 번 무료로 체험할 수 있습니다.",
+    "llmUpgradeHint": "Pro에는 매월 AI 토큰 500만 개가 포함됩니다.",
+    "llmProActive": "클라우드 AI 다듬기가 활성화되었습니다.",
     "apiKey": "API 키",
     "enterApiKey": "API 키를 입력하세요...",
     "test": "테스트",
@@ -1024,11 +1023,8 @@
   },
   "upgrade": {
     "serviceSubtitle": "개인 API 키 설정 없이 음성 입력.",
-    "monthlyAllowance": "매월 100,000자",
     "serviceBenefit": "클라우드 음성 인식 및 문장 다듬기",
-    "allowancePending": "미리보기 규칙: 매월 100,000자. 글자 수 기반 과금은 아직 적용되지 않았습니다. 평생 이용권은 무제한 사용을 뜻하지 않습니다. 로컬 기능과 개인 키는 계속 사용할 수 있습니다.",
     "title": "업그레이드",
-    "subtitle": "월간 구독으로 빠른 음성 인식과 AI 재작성을 사용하세요. 매월 100,000 cloud words가 포함됩니다.",
     "currentPlan": "현재 플랜: {{plan}}",
     "pro": "Pro 월간",
     "lifetime": "Lifetime Starter",
@@ -1065,11 +1061,8 @@
     },
     "benefits": {
       "title": "핵심 혜택",
-      "cloudWords": "음성과 AI에 매월 100,000 cloud words",
-      "stt": "음성 인식용 클라우드 words/월",
-      "llm": "AI 다듬기와 다시 쓰기용 클라우드 words/월",
       "noApiKey": "클라우드 모드에서 API 키 불필요",
-      "backupScenes": "클라우드 백업 및 엄선된 장면 팩"
+      "backupRestore": "클라우드 백업 및 복원"
     },
     "features": {
       "sttTitle": "클라우드 STT",
@@ -1082,7 +1075,8 @@
       "scenesDetail": "엄선된 지침 템플릿 및 향후 장면 동기화",
       "zeroConfigTitle": "설정 불필요",
       "zeroConfigDetail": "API 키 불필요"
-    }
+    },
+    "trialAllowance": "일회성 무료 체험 · 음성 인식 {{minutes}}분 · AI 토큰 {{tokens}}개"
   },
   "account": {
     "networkError": "OpenTypeless 클라우드에 연결할 수 없습니다. 네트워크를 확인하고 다시 시도하세요.",
@@ -1093,7 +1087,7 @@
     "cloudWordsThisMonth": "이번 달 클라우드 단어 수",
     "cloudWords": "클라우드 단어 수",
     "quotaKWords": "천 단어",
-    "byokUnlimited": "개인 API 키 사용은 무제한이며 클라우드 단어 수에 포함되지 않습니다.",
+    "byokUnlimited": "개인 API 키로 이용하면 OpenTypeless 클라우드 한도가 차감되지 않습니다.",
     "cloudQuotaWarning": "클라우드 단어 한도가 거의 소진되었습니다.",
     "title": "계정",
     "subscriptionStaleTitle": "멤버십이 업데이트되지 않음",
@@ -1311,11 +1305,11 @@
     "manageModels": "모델 관리",
     "cloudWordsTitle": "클라우드 단어",
     "quotaReached": "클라우드 단어 한도에 도달했습니다.",
-    "getMoreWords": "클라우드 단어 더 받기",
     "wordsUsage": "{{used}} / {{limit}} 단어",
     "planFree": "Free",
     "planLifetime": "평생",
-    "github": "GitHub"
+    "github": "GitHub",
+    "viewPlan": "요금제 보기"
   },
   "settingsModal": {
     "title": "설정",

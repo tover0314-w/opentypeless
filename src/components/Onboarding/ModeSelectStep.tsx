@@ -1,11 +1,13 @@
 import { motion } from 'framer-motion'
-import { Cloud, Key, Mic, Bot, Sparkles, Infinity as InfinityIcon, Layers } from 'lucide-react'
+import { Cloud, Key, Mic, Bot, Sparkles, CloudOff, Layers } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAppStore } from '../../stores/appStore'
+import { trialAllowance } from '../../lib/cloud-allowance'
 import { spring } from '../../lib/animations'
 
 export function ModeSelectStep() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const trial = trialAllowance(i18n?.language ?? 'en')
   const onboardingMode = useAppStore((s) => s.onboardingMode)
   const setOnboardingMode = useAppStore((s) => s.setOnboardingMode)
 
@@ -43,8 +45,8 @@ export function ModeSelectStep() {
             </div>
             <p className="text-[13px] text-text-secondary">{t('onboarding.mode.zeroConfig')}</p>
             <div className="flex flex-col gap-0.5">
-              <Detail icon={Mic} text={t('onboarding.mode.cloudVoice')} />
-              <Detail icon={Bot} text={t('onboarding.mode.cloudTokens')} />
+              <Detail icon={Mic} text={t('onboarding.mode.cloudVoice', trial)} />
+              <Detail icon={Bot} text={t('onboarding.mode.cloudTokens', trial)} />
               <Detail icon={Sparkles} text={t('onboarding.mode.oneTimeCredit')} />
             </div>
           </div>
@@ -78,7 +80,7 @@ export function ModeSelectStep() {
             </span>
             <p className="text-[13px] text-text-secondary">{t('onboarding.mode.byokDesc')}</p>
             <div className="flex flex-col gap-0.5">
-              <Detail icon={InfinityIcon} text={t('onboarding.mode.unlimitedUsage')} />
+              <Detail icon={CloudOff} text={t('account.byokUnlimited')} />
               <Detail icon={Layers} text={t('onboarding.mode.providersSupported')} />
             </div>
           </div>

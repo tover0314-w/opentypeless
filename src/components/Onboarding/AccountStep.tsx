@@ -5,6 +5,7 @@ import { Loader2, UserCircle, CheckCircle2, Mail, ClipboardCheck } from 'lucide-
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { readText } from '@tauri-apps/plugin-clipboard-manager'
 import { useAuthStore } from '../../stores/authStore'
+import { trialAllowance } from '../../lib/cloud-allowance'
 import { API_BASE_URL } from '../../lib/constants'
 import {
   EMAIL_VERIFICATION_STATE_TTL_MS,
@@ -21,7 +22,17 @@ import { PasswordField } from '../AccountPage/PasswordField'
 
 export function AccountStep() {
   const { t, i18n } = useTranslation()
-  const { user, loading, error, emailVerificationPending, signIn } = useAuthStore()
+  const {
+    user,
+    loading,
+    error,
+    emailVerificationPending,
+    signIn,
+    plan,
+    displayName,
+    quotaModel,
+    subscriptionRefreshState,
+  } = useAuthStore()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [localError, setLocalError] = useState<string | null>(null)
@@ -124,21 +135,27 @@ export function AccountStep() {
           <p className="text-[13px] text-text-secondary">{t('onboarding.account.signedInAs')}</p>
           <p className="text-[15px] font-medium text-text-primary mt-1">{user.email}</p>
         </div>
-        <div className="bg-bg-secondary rounded-[14px] p-4 w-full">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-[10px] bg-accent/10 flex items-center justify-center">
-              <UserCircle size={18} className="text-accent" />
-            </div>
-            <div>
-              <p className="text-[13px] font-medium text-text-primary">
-                {t('onboarding.account.freePlan')}
-              </p>
-              <p className="text-[12px] text-text-secondary">
-                {t('onboarding.account.freePlanQuota')}
-              </p>
+        {subscriptionRefreshState === 'fresh' && (
+          <div className="bg-bg-secondary rounded-[14px] p-4 w-full">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-[10px] bg-accent/10 flex items-center justify-center">
+                <UserCircle size={18} className="text-accent" />
+              </div>
+              <div>
+                <p className="text-[13px] font-medium text-text-primary">
+                  {plan === 'free' ? t('onboarding.account.freePlan') : displayName}
+                </p>
+                {quotaModel === 'legacy_dual_meter' && (
+                  <p className="text-[12px] text-text-secondary">
+                    {plan === 'free'
+                      ? t('upgrade.trialAllowance', trialAllowance(authLocale))
+                      : t('experience.proQuota')}
+                  </p>
+                )}
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
     )
   }
