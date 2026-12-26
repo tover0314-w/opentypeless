@@ -478,7 +478,7 @@ mod setting_tests {
 
     #[test]
     fn learning_uses_the_processing_owner_instead_of_capturing_a_new_account() {
-        let source = include_str!("mod.rs");
+        let (source, _) = include_str!("mod.rs").split_once("#[cfg(test)]").unwrap();
         let startup = source
             .rsplit("pub async fn track_after_insert(")
             .next()
@@ -495,7 +495,7 @@ mod setting_tests {
 
     #[test]
     fn tracker_checks_owner_after_waiting_for_current_settings() {
-        let source = include_str!("mod.rs");
+        let (source, _) = include_str!("mod.rs").split_once("#[cfg(test)]").unwrap();
         let check = source
             .rsplit("fn run_tracker(")
             .next()
