@@ -107,6 +107,215 @@ async fn learning_enabled(app: &tauri::AppHandle) -> bool {
         .is_some_and(|config| config.auto_learn_dictionary)
 }
 
+#[derive(Clone, Debug, Serialize)]
+pub struct WordAutoAdded {
+    pub term: String,
+    pub id: i64,
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn publish_auto_added_if_current<R: tauri::Runtime>(
+    state: &EditLearningState,
+    generation: u64,
+    app: &tauri::AppHandle<R>,
+    is_current: impl FnOnce() -> bool,
+    term: String,
+    id: i64,
+) {
+    use tauri::Emitter;
+    state.commit_if_current(generation, || {
+        if is_current() {
+            let _ = app.emit(WORD_AUTO_ADDED_EVENT, WordAutoAdded { term, id });
+        }
+    });
+}
+
+pub fn cancel(app: &tauri::AppHandle) {
+    use tauri::Manager;
+    if let Some(state) = app.try_state::<EditLearningState>() {
+        state.invalidate();
+    }
+}
+
+pub fn apply_enabled_setting<R: tauri::Runtime>(app: &tauri::AppHandle<R>, enabled: bool) {
+    use tauri::Manager;
+    if !enabled {
+        if let Some(state) = app.try_state::<EditLearningState>() {
+            state.invalidate();
+        }
+    }
+}
+
+pub(crate) fn current_generation(app: &tauri::AppHandle) -> Option<u64> {
+    use tauri::Manager;
+    app.try_state::<EditLearningState>()
+        .map(|state| state.generation.load(Ordering::SeqCst))
+}
+
+/// Starts watching the focused field after `inserted` was typed into it.
+pub async fn track_after_insert(
+    app: &tauri::AppHandle,
+    inserted: String,
+    operation_aborted: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    session_epoch: String,
+    expected_generation: Option<u64>,
+) {
+    #[cfg(target_os = "macos")]
+    {
+        use tauri::Manager;
+        let Some(state) = app.try_state::<EditLearningState>() else {
+            return;
+        };
+        let Some(expected) = expected_generation else {
+            return;
+        };
+        if !learning_enabled(app).await || operation_aborted.load(Ordering::SeqCst) {
+            return;
+        }
+        if !learning_session_epoch(app)
+            .is_some_and(|current| learning_session_owner_matches(&session_epoch, &current))
+        {
+            return;
+        }
+        let Some(generation) = state.claim_start(expected) else {
+            return;
+        };
+        let app = app.clone();
+        let spawned = std::thread::Builder::new()
+            .name("edit-learning".to_string())
+            .spawn(move || {
+                run_tracker(app, generation, inserted, operation_aborted, session_epoch)
+            });
+        if let Err(error) = spawned {
+            tracing::warn!("Edit learning tracker could not start: {error}");
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (
+            app,
+            inserted,
+            operation_aborted,
+            session_epoch,
+            expected_generation,
+        );
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn run_tracker(
+    app: tauri::AppHandle,
+    generation: u64,
+    inserted: String,
+    operation_aborted: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    session_epoch: String,
+) {
+    use std::time::{Duration, Instant};
+    use tauri::Manager;
+
+    use analysis::{evaluate_edit, EditSession, PollOutcome};
+
+    const SETTLE_DELAY: Duration = Duration::from_millis(200);
+    const POLL_INTERVAL: Duration = Duration::from_millis(500);
+
+    let is_current = || {
+        let enabled = tauri::async_runtime::block_on(learning_enabled(&app));
+        app.try_state::<EditLearningState>().is_some_and(|state| {
+            learning_session_epoch(&app)
+                .is_some_and(|current| learning_session_owner_matches(&session_epoch, &current))
+                && learning_session_is_current(
+                    generation,
+                    state.generation.load(Ordering::SeqCst),
+                    enabled,
+                    operation_aborted.load(Ordering::SeqCst),
+                )
+        })
+    };
+
+    std::thread::sleep(SETTLE_DELAY);
+    if !is_current() {
+        return;
+    }
+    let Some(start) = macos::focused_field() else {
+        return;
+    };
+    let Some(mut session) = EditSession::begin(&start, &inserted, Instant::now()) else {
+        tracing::debug!("Edit learning skipped: focused field is not an editable match");
+        return;
+    };
+    tracing::debug!("Edit learning started");
+    let edited = loop {
+        std::thread::sleep(POLL_INTERVAL);
+        if !is_current() {
+            return;
+        }
+        match session.poll(macos::focused_field().as_ref(), Instant::now()) {
+            PollOutcome::Continue => {}
+            PollOutcome::Finish(edited) => break edited,
+            PollOutcome::Abort => {
+                tracing::debug!("Edit learning stopped: large modification");
+                return;
+            }
+        }
+    };
+    let Some(edited) = edited else {
+        return;
+    };
+    let Some(term) = evaluate_edit(session.original(), &edited, session.refined()) else {
+        return;
+    };
+    if !is_current() {
+        return;
+    }
+    let Some(store) = app.try_state::<crate::storage::DictionaryStore>() else {
+        return;
+    };
+    let Some(state) = app.try_state::<EditLearningState>() else {
+        return;
+    };
+    let Some(session_store) = app.try_state::<crate::SessionTokenStore>() else {
+        return;
+    };
+    let Some(config_store) = app.try_state::<crate::storage::ConfigManager>() else {
+        return;
+    };
+    let Some(result) = state.commit_if_current(generation, || {
+        config_store.with_current_learning_enabled(|| {
+            Ok(with_learning_session_owner(
+                &session_store,
+                &session_epoch,
+                || {
+                    tauri::async_runtime::block_on(store.add_auto_if_current(&term, || {
+                        learning_session_is_current(
+                            generation,
+                            state.generation.load(Ordering::SeqCst),
+                            true,
+                            operation_aborted.load(Ordering::SeqCst),
+                        )
+                    }))
+                },
+            ))
+        })
+    }) else {
+        return;
+    };
+    let result = match result {
+        Ok(Some(Some(result))) => result,
+        Ok(_) => return,
+        Err(_) => return,
+    };
+    match result {
+        Ok(Some(id)) => {
+            tracing::info!("Edit learning added a dictionary word");
+            use tauri::Emitter;
+            let _ = app.emit(DICTIONARY_CHANGED_EVENT, ());
+            publish_auto_added_if_current(&state, generation, &app, is_current, term, id);
+        }
+        Ok(None) => {}
+        Err(error) => tracing::debug!("Edit learning did not add the word: {error}"),
+    }
+}
+
 #[cfg(test)]
 mod setting_tests {
     use super::*;
@@ -509,214 +718,5 @@ mod setting_tests {
         let disabled = state.generation.load(Ordering::SeqCst);
         apply_enabled_setting(app.handle(), true);
         assert_eq!(state.generation.load(Ordering::SeqCst), disabled);
-    }
-}
-
-#[derive(Clone, Debug, Serialize)]
-pub struct WordAutoAdded {
-    pub term: String,
-    pub id: i64,
-}
-
-#[cfg(any(target_os = "macos", test))]
-fn publish_auto_added_if_current<R: tauri::Runtime>(
-    state: &EditLearningState,
-    generation: u64,
-    app: &tauri::AppHandle<R>,
-    is_current: impl FnOnce() -> bool,
-    term: String,
-    id: i64,
-) {
-    use tauri::Emitter;
-    state.commit_if_current(generation, || {
-        if is_current() {
-            let _ = app.emit(WORD_AUTO_ADDED_EVENT, WordAutoAdded { term, id });
-        }
-    });
-}
-
-pub fn cancel(app: &tauri::AppHandle) {
-    use tauri::Manager;
-    if let Some(state) = app.try_state::<EditLearningState>() {
-        state.invalidate();
-    }
-}
-
-pub fn apply_enabled_setting<R: tauri::Runtime>(app: &tauri::AppHandle<R>, enabled: bool) {
-    use tauri::Manager;
-    if !enabled {
-        if let Some(state) = app.try_state::<EditLearningState>() {
-            state.invalidate();
-        }
-    }
-}
-
-pub(crate) fn current_generation(app: &tauri::AppHandle) -> Option<u64> {
-    use tauri::Manager;
-    app.try_state::<EditLearningState>()
-        .map(|state| state.generation.load(Ordering::SeqCst))
-}
-
-/// Starts watching the focused field after `inserted` was typed into it.
-pub async fn track_after_insert(
-    app: &tauri::AppHandle,
-    inserted: String,
-    operation_aborted: std::sync::Arc<std::sync::atomic::AtomicBool>,
-    session_epoch: String,
-    expected_generation: Option<u64>,
-) {
-    #[cfg(target_os = "macos")]
-    {
-        use tauri::Manager;
-        let Some(state) = app.try_state::<EditLearningState>() else {
-            return;
-        };
-        let Some(expected) = expected_generation else {
-            return;
-        };
-        if !learning_enabled(app).await || operation_aborted.load(Ordering::SeqCst) {
-            return;
-        }
-        if !learning_session_epoch(app)
-            .is_some_and(|current| learning_session_owner_matches(&session_epoch, &current))
-        {
-            return;
-        }
-        let Some(generation) = state.claim_start(expected) else {
-            return;
-        };
-        let app = app.clone();
-        let spawned = std::thread::Builder::new()
-            .name("edit-learning".to_string())
-            .spawn(move || {
-                run_tracker(app, generation, inserted, operation_aborted, session_epoch)
-            });
-        if let Err(error) = spawned {
-            tracing::warn!("Edit learning tracker could not start: {error}");
-        }
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        let _ = (
-            app,
-            inserted,
-            operation_aborted,
-            session_epoch,
-            expected_generation,
-        );
-    }
-}
-
-#[cfg(target_os = "macos")]
-fn run_tracker(
-    app: tauri::AppHandle,
-    generation: u64,
-    inserted: String,
-    operation_aborted: std::sync::Arc<std::sync::atomic::AtomicBool>,
-    session_epoch: String,
-) {
-    use std::time::{Duration, Instant};
-    use tauri::Manager;
-
-    use analysis::{evaluate_edit, EditSession, PollOutcome};
-
-    const SETTLE_DELAY: Duration = Duration::from_millis(200);
-    const POLL_INTERVAL: Duration = Duration::from_millis(500);
-
-    let is_current = || {
-        let enabled = tauri::async_runtime::block_on(learning_enabled(&app));
-        app.try_state::<EditLearningState>().is_some_and(|state| {
-            learning_session_epoch(&app)
-                .is_some_and(|current| learning_session_owner_matches(&session_epoch, &current))
-                && learning_session_is_current(
-                    generation,
-                    state.generation.load(Ordering::SeqCst),
-                    enabled,
-                    operation_aborted.load(Ordering::SeqCst),
-                )
-        })
-    };
-
-    std::thread::sleep(SETTLE_DELAY);
-    if !is_current() {
-        return;
-    }
-    let Some(start) = macos::focused_field() else {
-        return;
-    };
-    let Some(mut session) = EditSession::begin(&start, &inserted, Instant::now()) else {
-        tracing::debug!("Edit learning skipped: focused field is not an editable match");
-        return;
-    };
-    tracing::debug!("Edit learning started");
-    let edited = loop {
-        std::thread::sleep(POLL_INTERVAL);
-        if !is_current() {
-            return;
-        }
-        match session.poll(macos::focused_field().as_ref(), Instant::now()) {
-            PollOutcome::Continue => {}
-            PollOutcome::Finish(edited) => break edited,
-            PollOutcome::Abort => {
-                tracing::debug!("Edit learning stopped: large modification");
-                return;
-            }
-        }
-    };
-    let Some(edited) = edited else {
-        return;
-    };
-    let Some(term) = evaluate_edit(session.original(), &edited, session.refined()) else {
-        return;
-    };
-    if !is_current() {
-        return;
-    }
-    let Some(store) = app.try_state::<crate::storage::DictionaryStore>() else {
-        return;
-    };
-    let Some(state) = app.try_state::<EditLearningState>() else {
-        return;
-    };
-    let Some(session_store) = app.try_state::<crate::SessionTokenStore>() else {
-        return;
-    };
-    let Some(config_store) = app.try_state::<crate::storage::ConfigManager>() else {
-        return;
-    };
-    let Some(result) = state.commit_if_current(generation, || {
-        config_store.with_current_learning_enabled(|| {
-            Ok(with_learning_session_owner(
-                &session_store,
-                &session_epoch,
-                || {
-                    tauri::async_runtime::block_on(store.add_auto_if_current(&term, || {
-                        learning_session_is_current(
-                            generation,
-                            state.generation.load(Ordering::SeqCst),
-                            true,
-                            operation_aborted.load(Ordering::SeqCst),
-                        )
-                    }))
-                },
-            ))
-        })
-    }) else {
-        return;
-    };
-    let result = match result {
-        Ok(Some(Some(result))) => result,
-        Ok(_) => return,
-        Err(_) => return,
-    };
-    match result {
-        Ok(Some(id)) => {
-            tracing::info!("Edit learning added a dictionary word");
-            use tauri::Emitter;
-            let _ = app.emit(DICTIONARY_CHANGED_EVENT, ());
-            publish_auto_added_if_current(&state, generation, &app, is_current, term, id);
-        }
-        Ok(None) => {}
-        Err(error) => tracing::debug!("Edit learning did not add the word: {error}"),
     }
 }
