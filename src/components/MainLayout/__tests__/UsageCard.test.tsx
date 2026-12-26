@@ -46,7 +46,19 @@ describe('sidebar usage and upgrade', () => {
       expect(meters).toHaveLength(2)
       expect(Number(meters[0].getAttribute('aria-valuenow'))).toBeCloseTo(66.6667)
       expect(Number(meters[1].getAttribute('aria-valuenow'))).toBe(75)
-      expect(screen.getByText('10 experience.minutes')).toBeInTheDocument()
+      expect(screen.getByText('10 min')).toBeInTheDocument()
+      expect(screen.getByText('onboarding.mode.oneTimeCredit')).toBeInTheDocument()
+      act(() => useAuthStore.setState({ sttSecondsUsed: 1 }))
+      expect(screen.getByText('14 min 59 sec')).toBeInTheDocument()
+      act(() =>
+        useAuthStore.setState({ subscriptionRefreshState: 'stale', displayWordsLimit: 1000 }),
+      )
+      expect(screen.queryByText('14 min 59 sec')).toBeNull()
+      expect(screen.queryByRole('progressbar')).toBeNull()
+      expect(screen.getByText('—')).toBeInTheDocument()
+      act(() => useAuthStore.setState({ subscriptionRefreshState: 'fresh' }))
+      act(() => useAuthStore.setState({ sttSecondsUsed: 899 }))
+      expect(screen.getByText('1 sec')).toBeInTheDocument()
       expect(screen.getByText('75,000 tokens')).toBeInTheDocument()
       expect(screen.queryByText('upgrade.stt')).toBeNull()
       expect(screen.queryByText('upgrade.llm')).toBeNull()
@@ -72,31 +84,34 @@ describe('sidebar usage and upgrade', () => {
     }
   })
 
-  it('hides numeric quota when subscription retrieval is unavailable', () => {
-    const auth = useAuthStore.getState()
-    try {
-      useAuthStore.setState({
-        user: {
-          id: 'unavailable-quota',
-          email: 'unavailable@example.test',
-          name: 'Unavailable',
-          emailVerified: true,
-        },
-        plan: 'free',
-        quotaModel: 'cloud_words',
-        quotaDataAvailable: true,
-        cloudWordsUsed: 250,
-        cloudWordsLimit: 2000,
-        subscriptionRefreshState: 'unavailable',
-      })
-      render(<UsageCard onUpgrade={vi.fn()} />)
-      expect(screen.getByText('—')).toBeInTheDocument()
-      expect(screen.queryByRole('progressbar')).toBeNull()
-      expect(screen.queryByText('1,750 / 2,000 words')).toBeNull()
-    } finally {
-      useAuthStore.setState(auth)
-    }
-  })
+  it.each(['unavailable', 'stale', 'unknown'] as const)(
+    'hides numeric quota when subscription status is %s',
+    (status) => {
+      const auth = useAuthStore.getState()
+      try {
+        useAuthStore.setState({
+          user: {
+            id: 'unavailable-quota',
+            email: 'unavailable@example.test',
+            name: 'Unavailable',
+            emailVerified: true,
+          },
+          plan: 'free',
+          quotaModel: 'cloud_words',
+          quotaDataAvailable: true,
+          cloudWordsUsed: 250,
+          cloudWordsLimit: 2000,
+          subscriptionRefreshState: status,
+        })
+        render(<UsageCard onUpgrade={vi.fn()} />)
+        expect(screen.getByText('—')).toBeInTheDocument()
+        expect(screen.queryByRole('progressbar')).toBeNull()
+        expect(screen.queryByText('1,750 / 2,000 words')).toBeNull()
+      } finally {
+        useAuthStore.setState(auth)
+      }
+    },
+  )
 
   it('does not turn a successful response with missing quota into a zero allowance', () => {
     const auth = useAuthStore.getState()
@@ -185,7 +200,7 @@ describe('sidebar usage and upgrade', () => {
       render(<UsageCard onUpgrade={vi.fn()} />)
       expect(screen.queryByRole('progressbar')).toBeNull()
       expect(screen.getByRole('button', { name: 'nav.upgrade' })).toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: 'shell.getMoreWords' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'shell.viewPlan' })).toBeNull()
     } finally {
       useAuthStore.setState(auth)
     }
@@ -202,6 +217,7 @@ describe('sidebar usage and upgrade', () => {
           emailVerified: true,
         },
         quotaModel: 'cloud_words',
+        subscriptionRefreshState: 'fresh',
         cloudWordsUsed: 1250,
         cloudWordsLimit: 2000,
       })
@@ -235,6 +251,7 @@ describe('sidebar usage and upgrade', () => {
         },
         plan: 'free',
         subscriptionStatus: null,
+        subscriptionRefreshState: 'fresh',
         cloudWordsUsed: 250,
         cloudWordsLimit: 2000,
         quotaModel: 'cloud_words',
@@ -266,6 +283,7 @@ describe('sidebar usage and upgrade', () => {
         },
         plan: 'free',
         subscriptionStatus: null,
+        subscriptionRefreshState: 'fresh',
         quotaModel: 'cloud_words',
         cloudWordsUsed: 2100,
         cloudWordsLimit: 2000,
@@ -283,7 +301,7 @@ describe('sidebar usage and upgrade', () => {
     }
   })
 
-  it('uses the legacy display quota without inventing quota before it loads', () => {
+  it('never replaces missing speech or token counters with a legacy word estimate', () => {
     const auth = useAuthStore.getState()
     try {
       useAuthStore.setState({
@@ -295,21 +313,27 @@ describe('sidebar usage and upgrade', () => {
         },
         plan: 'free',
         subscriptionStatus: null,
+        subscriptionRefreshState: 'fresh',
         quotaModel: 'legacy_dual_meter',
+        sttSecondsLimit: 900,
+        sttSecondsUsed: 300,
+        llmTokensLimit: 0,
         displayWordsUsedEstimate: 300,
         displayWordsLimit: 1000,
         cloudWordsUsed: 900,
         cloudWordsLimit: 2000,
       })
       render(<UsageCard onUpgrade={vi.fn()} />)
-      expect(screen.getByText('700 / 1,000 words')).toBeInTheDocument()
-      expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '70')
+      expect(screen.getByText('10 min')).toBeInTheDocument()
+      expect(screen.getAllByRole('progressbar')).toHaveLength(1)
+      expect(screen.queryByText(/words$/)).toBeNull()
       act(() =>
-        useAuthStore.setState({
-          displayWordsLimit: 0,
-          cloudWordsLimit: 0,
-        }),
+        useAuthStore.setState({ sttSecondsLimit: 0, llmTokensUsed: 2000, llmTokensLimit: 100000 }),
       )
+      expect(screen.getByText('98,000 tokens')).toBeInTheDocument()
+      expect(screen.queryByText(/words$/)).toBeNull()
+      act(() => useAuthStore.setState({ llmTokensLimit: 0 }))
+      expect(screen.getByText('—')).toBeInTheDocument()
       expect(screen.queryByRole('progressbar')).toBeNull()
       expect(screen.queryByText('700 / 1,000 words')).toBeNull()
       expect(screen.queryByText('shell.manageModels')).toBeNull()

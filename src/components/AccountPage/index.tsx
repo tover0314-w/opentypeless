@@ -16,7 +16,7 @@ import { openUrl } from '@tauri-apps/plugin-opener'
 import { readText } from '@tauri-apps/plugin-clipboard-manager'
 import { hasManagedCloudAccess, useAuthStore } from '../../stores/authStore'
 import { API_BASE_URL } from '../../lib/constants'
-import { usageWords } from '../../lib/usage-words'
+import { formatSpeechTime } from '../../lib/cloud-allowance'
 import { useRoute } from '../../lib/router'
 import { createPortalSession } from '../../lib/api'
 import { openDesktopCheckout } from '../../lib/desktop-checkout-order'
@@ -554,6 +554,15 @@ function AccountDetails({ embedded }: { embedded: boolean }) {
     canManageBilling,
     canMigrateToStripe,
     quotaDataAvailable,
+    quotaModel,
+    cloudWordsUsed,
+    cloudWordsLimit,
+    cloudWordsResetAt,
+    displayWordsResetAt,
+    sttSecondsUsed,
+    sttSecondsLimit,
+    llmTokensUsed,
+    llmTokensLimit,
     credentialCapability,
     subscriptionRefreshState,
     subscriptionRefreshLoading,
@@ -682,11 +691,14 @@ function AccountDetails({ embedded }: { embedded: boolean }) {
     (billingProvider === 'creem' || billingProvider === 'stripe')
   const subscriptionUnavailable = subscriptionRefreshState === 'unavailable'
   const subscriptionStale = subscriptionRefreshState === 'stale'
-  const {
-    used: wordsUsed,
-    limit: wordsLimit,
-    resetAt: wordsResetAt,
-  } = usageWords(useAuthStore.getState())
+  const dualMeter = quotaModel === 'legacy_dual_meter'
+  const hasQuota = dualMeter ? sttSecondsLimit > 0 || llmTokensLimit > 0 : cloudWordsLimit > 0
+  const resetAt =
+    plan === 'free'
+      ? null
+      : dualMeter
+        ? (displayWordsResetAt ?? cloudWordsResetAt)
+        : cloudWordsResetAt
 
   const handleManageSubscription = async () => {
     setPortalLoading(true)
@@ -817,10 +829,10 @@ function AccountDetails({ embedded }: { embedded: boolean }) {
             value={new Date(subscriptionEnd).toLocaleDateString(i18n.language)}
           />
         )}
-        {wordsResetAt && (
+        {!subscriptionUnavailable && resetAt && (
           <InfoRow
             label={t('account.resets', 'Resets')}
-            value={new Date(wordsResetAt).toLocaleDateString(i18n.language)}
+            value={new Date(resetAt).toLocaleDateString(i18n.language)}
           />
         )}
       </div>
@@ -866,11 +878,13 @@ function AccountDetails({ embedded }: { embedded: boolean }) {
       )}
 
       {/* Quota */}
-      {!subscriptionUnavailable && quotaDataAvailable !== false && wordsLimit > 0 ? (
+      {!subscriptionUnavailable && quotaDataAvailable !== false && hasQuota ? (
         <div className="account-quota-card">
           <div className="flex items-center justify-between gap-3">
             <h3 className="text-[13px] font-semibold text-text-primary">
-              {t('upgrade.cloudWords')}
+              {dualMeter
+                ? t(plan === 'free' ? 'onboarding.mode.oneTimeCredit' : 'account.usageThisMonth')
+                : t('upgrade.cloudWords')}
             </h3>
             {!isAppSumo && !isDirectLifetime && (
               <button
@@ -883,20 +897,42 @@ function AccountDetails({ embedded }: { embedded: boolean }) {
             )}
           </div>
           <div className="py-4 space-y-3">
-            <QuotaBar
-              label={t('onboarding.account.freePlanQuota')}
-              used={wordsUsed}
-              limit={wordsLimit}
-              unit={t('account.quotaKWords', 'k words')}
-              divisor={1000}
-              remaining
-            />
-            <p className="text-[11px] text-text-tertiary">
-              {t(
-                'account.byokUnlimited',
-                'BYOK usage is unlimited and does not count toward cloud words.',
-              )}
-            </p>
+            {dualMeter ? (
+              <>
+                <p className="text-[12px] text-text-secondary">
+                  {t('onboarding.account.freePlanQuota')}
+                </p>
+                {sttSecondsLimit > 0 && (
+                  <QuotaBar
+                    label={t('experience.speech')}
+                    used={sttSecondsUsed}
+                    limit={sttSecondsLimit}
+                    format={(amount) => formatSpeechTime(amount, i18n.language)}
+                    remaining
+                  />
+                )}
+                {llmTokensLimit > 0 && (
+                  <QuotaBar
+                    label={t('experience.polish')}
+                    used={llmTokensUsed}
+                    limit={llmTokensLimit}
+                    format={(amount) => new Intl.NumberFormat(i18n.language).format(amount)}
+                    unit="tokens"
+                    remaining
+                  />
+                )}
+              </>
+            ) : (
+              <QuotaBar
+                label={t('onboarding.account.freePlanQuota')}
+                used={cloudWordsUsed}
+                limit={cloudWordsLimit}
+                unit={t('account.quotaKWords', 'k words')}
+                divisor={1000}
+                remaining
+              />
+            )}
+            <p className="text-[11px] text-text-tertiary">{t('account.byokUnlimited')}</p>
           </div>
         </div>
       ) : null}

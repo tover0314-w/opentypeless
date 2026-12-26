@@ -4,15 +4,17 @@ export function QuotaBar({
   label,
   used,
   limit,
-  unit,
-  divisor,
+  unit = '',
+  divisor = 1,
+  format,
   remaining = false,
 }: {
   label: string
   used: number
   limit: number
-  unit: string
-  divisor: number
+  unit?: string
+  divisor?: number
+  format?: (amount: number) => string
   remaining?: boolean
 }) {
   const { t, i18n } = useTranslation()
@@ -23,12 +25,13 @@ export function QuotaBar({
     maximumFractionDigits: 1,
     useGrouping: false,
   })
-  const usedDisplay = numberFormat.format(Number((displayedUsed / divisor).toFixed(1)))
-  const limitDisplay = numberFormat.format(Number((limit / divisor).toFixed(1)))
+  const display = format ?? ((amount: number) => numberFormat.format(amount / divisor))
+  const usedDisplay = display(displayedUsed)
+  const limitDisplay = display(limit)
 
   return (
     <div className="space-y-1">
-      <div className="flex justify-between text-[12px]">
+      <div className="flex flex-wrap gap-x-2 justify-between text-[12px]">
         <span className="text-text-secondary">{label}</span>
         <span className="text-text-tertiary">
           {usedDisplay} / {limitDisplay} {unit}

@@ -2,7 +2,7 @@ use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::time::{Duration, Instant};
 
-fn read_request(socket: &mut TcpStream) -> String {
+pub(crate) fn read_request(socket: &mut TcpStream) -> String {
     socket
         .set_read_timeout(Some(Duration::from_secs(5)))
         .unwrap();

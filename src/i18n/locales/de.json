@@ -359,12 +359,11 @@
       "cloud": "Cloud-Dienst",
       "recommended": "Empfohlen",
       "zeroConfig": "Keine Konfiguration erforderlich",
-      "cloudVoice": "Cloud-Spracherkennung",
-      "cloudTokens": "Cloud-Wörter inklusive",
-      "oneTimeCredit": "Einmaliges Guthaben bei der Registrierung",
+      "cloudVoice": "{{minutes}} Minuten Spracherkennung",
+      "cloudTokens": "{{tokens}} KI-Tokens",
+      "oneTimeCredit": "Einmaliger Gratistest",
       "byok": "Eigener Schlüssel (BYOK)",
       "byokDesc": "Verwenden Sie Ihre eigenen API-Schlüssel",
-      "unlimitedUsage": "Unbegrenzte Nutzung mit Ihren Schlüsseln",
       "providersSupported": "Mehrere Anbieter unterstützt"
     },
     "layout": {
@@ -540,14 +539,14 @@
     "startMinimized": "Minimiert im Infobereich starten",
     "language": "Sprache",
     "provider": "Anbieter",
-    "cloudSttPro": "Cloud-STT (Pro)",
-    "cloudLlmPro": "Cloud-LLM (Pro)",
+    "cloudSttPro": "Cloud-STT",
+    "cloudLlmPro": "Cloud-LLM",
     "askAnything": "Ask Anything",
     "askAnythingDesc": "Sprachfrage, einmalige Antwort. Kein Chatverlauf.",
     "tryAsk": "Ask testen",
-    "sttSignInHint": "Melden Sie sich an und abonnieren Sie Pro, um offizielle Cloud-Wörter/Monat zu nutzen.",
-    "sttUpgradeHint": "Upgrade auf Pro für Cloud-Wörter/Monat in 99 Sprachen. Kein API-Schlüssel nötig.",
-    "sttProActive": "Pro aktiv — millisekunden-schnelle STT, 99 Sprachen. Kein API-Schlüssel nötig.",
+    "sttSignInHint": "Melde dich an, um einmalig 15 Minuten Spracherkennung zu testen.",
+    "sttUpgradeHint": "Pro enthält monatlich 10 Stunden Spracherkennung.",
+    "sttProActive": "Cloud-Spracherkennung ist aktiv.",
     "customSttPreset": "Voreinstellung",
     "customSttPresetSpeaches": "Speaches",
     "customSttPresetCustom": "Eigener OpenAI-kompatibler Dienst",
@@ -571,9 +570,9 @@
     "volcengineResourceSeedAsr": "SeedASR 2.0",
     "volcengineResourceBigAsr": "BigASR 1.0",
     "customSttConnectionFailed": "Der lokale Spracherkennungsserver ist nicht erreichbar. Prüfe, ob er läuft und der Port stimmt.",
-    "llmSignInHint": "Melde dich an und abonniere Pro, um Cloud-KI-Korrektur zu nutzen. Kein API-Schluessel erforderlich.",
-    "llmUpgradeHint": "Upgrade auf Pro fuer Cloud-KI-Korrektur und monatliche Nutzung. Kein API-Schluessel erforderlich.",
-    "llmProActive": "Pro ist aktiv - Cloud-KI-Korrektur ist bereit. Kein API-Schluessel erforderlich.",
+    "llmSignInHint": "Melde dich an, um einmalig 100.000 KI-Tokens zu testen.",
+    "llmUpgradeHint": "Pro enthält monatlich 5 Millionen KI-Tokens.",
+    "llmProActive": "KI-Textbearbeitung in der Cloud ist aktiv.",
     "apiKey": "API-Schlüssel",
     "enterApiKey": "API-Schlüssel eingeben...",
     "test": "Testen",
@@ -1024,11 +1023,8 @@
   },
   "upgrade": {
     "serviceSubtitle": "Spracheingabe ohne eigene API-Schlüssel.",
-    "monthlyAllowance": "100.000 Zeichen/Monat",
     "serviceBenefit": "Cloud-Spracherkennung und Textoptimierung",
-    "allowancePending": "Vorschau: 100.000 Zeichen pro Monat. Die zeichenbasierte Abrechnung ist noch nicht aktiv. Lebenslanger Zugang bedeutet keine unbegrenzte Nutzung. Lokale Funktionen und eigene Schlüssel bleiben verfügbar.",
     "title": "Tarif erweitern",
-    "subtitle": "Monatlich abonnieren für schnelle Spracherkennung und KI-Umschreiben mit 100.000 Cloud-Wörtern pro Monat.",
     "currentPlan": "Aktueller Tarif: {{plan}}",
     "pro": "Pro monatlich",
     "lifetime": "Lifetime Starter",
@@ -1065,11 +1061,8 @@
     },
     "benefits": {
       "title": "Was Sie bekommen",
-      "cloudWords": "100.000 Cloud-Wörter/Monat für Stimme und KI",
-      "stt": "Cloud-Wörter/Monat für Spracherkennung",
-      "llm": "Cloud-Wörter/Monat für KI-Politur und Umschreiben",
       "noApiKey": "Keine API-Schlüssel im Cloud-Modus erforderlich",
-      "backupScenes": "Cloud-Sicherung und ausgewählte Szenenpakete"
+      "backupRestore": "Cloud-Backup & Wiederherstellung"
     },
     "features": {
       "sttTitle": "Cloud-STT",
@@ -1082,7 +1075,8 @@
       "scenesDetail": "Ausgewählte Anweisungsvorlagen und künftige Szenensynchronisierung",
       "zeroConfigTitle": "Keine Konfiguration",
       "zeroConfigDetail": "Keine API-Schlüssel nötig"
-    }
+    },
+    "trialAllowance": "Einmaliger Gratistest · {{minutes}} Minuten Spracherkennung · {{tokens}} KI-Tokens"
   },
   "account": {
     "networkError": "Die OpenTypeless-Cloud ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
@@ -1093,7 +1087,7 @@
     "cloudWordsThisMonth": "Cloud-Wörter diesen Monat",
     "cloudWords": "Cloud-Wörter",
     "quotaKWords": "Tsd. Wörter",
-    "byokUnlimited": "Die Nutzung eigener API-Schlüssel ist unbegrenzt und zählt nicht zum Cloud-Wortkontingent.",
+    "byokUnlimited": "Eigene API-Schlüssel verbrauchen kein OpenTypeless-Cloud-Kontingent.",
     "cloudQuotaWarning": "Dein Cloud-Wortkontingent ist fast aufgebraucht.",
     "title": "Konto",
     "subscriptionStaleTitle": "Mitgliedschaft nicht aktualisiert",
@@ -1311,11 +1305,11 @@
     "manageModels": "Modelle verwalten",
     "cloudWordsTitle": "Cloud-Wörter",
     "quotaReached": "Das Cloud-Wortlimit ist erreicht.",
-    "getMoreWords": "Mehr Cloud-Wörter erhalten",
     "wordsUsage": "{{used}} / {{limit}} Wörter",
     "planFree": "Free",
     "planLifetime": "Lifetime",
-    "github": "GitHub"
+    "github": "GitHub",
+    "viewPlan": "Tarif anzeigen"
   },
   "settingsModal": {
     "title": "Einstellungen",

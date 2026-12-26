@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { AudioLines, ArrowUpRight, Check, Loader2, X } from 'lucide-react'
 import { hasManagedCloudAccess, useAuthStore } from '../../stores/authStore'
 import { CHECKOUT_PLANS, PRO_PLAN, type CheckoutProduct } from '../../lib/constants'
+import { formatSpeechTime, trialAllowance } from '../../lib/cloud-allowance'
 import { CloudApiError } from '../../lib/api'
 import { openDesktopCheckout } from '../../lib/desktop-checkout-order'
 import {
@@ -42,8 +43,6 @@ export function UpgradePage({ onClose }: { onClose?: () => void } = {}) {
     billingProvider,
     canMigrateToStripe,
     quotaModel,
-    displayWordsUsedEstimate,
-    displayWordsLimit,
     cloudWordsUsed,
     cloudWordsLimit,
     checkoutPending,
@@ -54,7 +53,8 @@ export function UpgradePage({ onClose }: { onClose?: () => void } = {}) {
     quotaDataAvailable,
     subscriptionRefreshState,
   } = useAuthStore()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const locale = i18n?.language ?? 'en'
   const { navigate, closeModal } = useRoute()
   const [loadingProduct, setLoadingProduct] = useState<CheckoutProduct | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -70,6 +70,7 @@ export function UpgradePage({ onClose }: { onClose?: () => void } = {}) {
     billingProvider === 'creem' &&
     canMigrateToStripe &&
     (subscriptionStatus === 'past_due' || subscriptionStatus === 'unpaid')
+  const showTrialAllowance = !isCreemMigration && (!user || plan === 'free')
   const hasLifetimeCheckoutPlan = CHECKOUT_PLANS.some(
     (checkoutPlan) => checkoutPlan.product === 'lifetime_starter',
   )
@@ -83,14 +84,6 @@ export function UpgradePage({ onClose }: { onClose?: () => void } = {}) {
             (left, right) =>
               Number(right.product === 'pro_monthly') - Number(left.product === 'pro_monthly'),
           )
-  const wordsUsed =
-    quotaModel === 'legacy_dual_meter' && displayWordsLimit > 0
-      ? displayWordsUsedEstimate
-      : cloudWordsUsed
-  const wordsLimit =
-    quotaModel === 'legacy_dual_meter' && displayWordsLimit > 0
-      ? displayWordsLimit
-      : cloudWordsLimit
   const upgradeRef = useExperienceExposure<HTMLDivElement>(
     user
       ? {
@@ -262,23 +255,19 @@ export function UpgradePage({ onClose }: { onClose?: () => void } = {}) {
         </div>
       )}
 
-      <section className="upgrade-benefits">
-        <h2>{t('upgrade.benefits.title')}</h2>
-        <ul>
-          {PRO_PLAN.benefits.map((benefit) => (
-            <li key={benefit.labelKey}>
-              <Check size={14} strokeWidth={2.2} aria-hidden="true" />
-              <span>
-                {t(
-                  benefit.labelKey === 'upgrade.benefits.cloudWords'
-                    ? 'upgrade.serviceBenefit'
-                    : benefit.labelKey,
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {source !== 'appsumo' && (
+        <section className="upgrade-benefits">
+          <h2>{t('upgrade.benefits.title')}</h2>
+          <ul>
+            {PRO_PLAN.benefits.map((benefit) => (
+              <li key={benefit.labelKey}>
+                <Check size={14} strokeWidth={2.2} aria-hidden="true" />
+                <span>{t(benefit.labelKey)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {showActualQuota && (
         <section className="upgrade-quota">
@@ -291,8 +280,7 @@ export function UpgradePage({ onClose }: { onClose?: () => void } = {}) {
                     label={t('experience.speech')}
                     used={sttSecondsUsed}
                     limit={sttSecondsLimit}
-                    unit={t('experience.minutes')}
-                    divisor={60}
+                    format={(seconds) => formatSpeechTime(seconds, locale)}
                   />
                 )}
                 {llmTokensLimit > 0 && (
@@ -300,19 +288,19 @@ export function UpgradePage({ onClose }: { onClose?: () => void } = {}) {
                     label={t('experience.polish')}
                     used={llmTokensUsed}
                     limit={llmTokensLimit}
-                    unit="k tokens"
-                    divisor={1000}
+                    format={new Intl.NumberFormat(locale).format}
+                    unit="tokens"
                   />
                 )}
               </>
             ) : (
-              wordsLimit > 0 && (
+              cloudWordsLimit > 0 && (
                 <QuotaBar
                   label={t('upgrade.cloudWords')}
-                  used={wordsUsed}
-                  limit={wordsLimit}
-                  unit={t('upgrade.kWords')}
-                  divisor={1000}
+                  used={cloudWordsUsed}
+                  limit={cloudWordsLimit}
+                  format={new Intl.NumberFormat(locale).format}
+                  unit={t('home.stats.wordsUnit')}
                 />
               )
             )}
@@ -320,7 +308,12 @@ export function UpgradePage({ onClose }: { onClose?: () => void } = {}) {
         </section>
       )}
 
-      {visiblePlans.length > 0 && <p className="upgrade-footnote">{t('experience.quotaNote')}</p>}
+      {visiblePlans.length > 0 && (
+        <p className="upgrade-footnote">
+          {showTrialAllowance && <>{t('upgrade.trialAllowance', trialAllowance(locale))} </>}
+          {t('experience.quotaNote')}
+        </p>
+      )}
 
       {hasLifetimeAccess ? (
         <p className="upgrade-status upgrade-status-active">
@@ -353,19 +346,19 @@ function QuotaBar({
   label,
   used,
   limit,
-  unit,
-  divisor,
+  format,
+  unit = '',
 }: {
   label: string
   used: number
   limit: number
-  unit: string
-  divisor: number
+  format: (amount: number) => string
+  unit?: string
 }) {
   const { t } = useTranslation()
   const pct = limit > 0 ? Math.max(0, Math.min((used / limit) * 100, 100)) : 0
-  const usedDisplay = (used / divisor).toFixed(1)
-  const limitDisplay = (limit / divisor).toFixed(1)
+  const usedDisplay = format(used)
+  const limitDisplay = format(limit)
 
   return (
     <div className="upgrade-quota-meter">

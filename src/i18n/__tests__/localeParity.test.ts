@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createInstance } from 'i18next'
+import { experienceMessages } from '../experience'
+import { trialAllowance } from '../../lib/cloud-allowance'
 import de from '../locales/de.json'
 import en from '../locales/en.json'
 import es from '../locales/es.json'
@@ -57,18 +59,31 @@ describe('locale message coverage', () => {
     expect(zh.ask.deliveryFailed).toBe('未插入或复制，请手动复制回答')
   })
 
-  it('localizes the approved upgrade allowance and preview boundary in every language', () => {
-    expect(zh.upgrade.monthlyAllowance).toBe('每月 10 万字')
-    expect(en.upgrade.monthlyAllowance).toBe('100,000 characters/month')
+  it('describes the one-time trial and current paid quotas in all supported languages', async () => {
+    const instance = createInstance()
+    await instance.init({
+      resources: Object.fromEntries(
+        Object.entries(locales).map(([locale, messages]) => [locale, { translation: messages }]),
+      ),
+      fallbackLng: false,
+      lng: 'en',
+    })
     for (const [locale, messages] of Object.entries(locales)) {
-      for (const key of [
-        'serviceSubtitle',
-        'monthlyAllowance',
-        'serviceBenefit',
-        'allowancePending',
-      ] as const) {
-        expect(messages.upgrade[key].trim(), `${locale}: upgrade.${key}`).not.toBe('')
-      }
+      await instance.changeLanguage(locale)
+      const trial = trialAllowance(locale)
+      const trialDescription = instance.t('upgrade.trialAllowance', trial)
+      expect(trialDescription, locale).toContain(messages.onboarding.mode.oneTimeCredit)
+      expect(trialDescription, locale).toContain(instance.t('onboarding.mode.cloudVoice', trial))
+      expect(trialDescription, locale).toContain(instance.t('onboarding.mode.cloudTokens', trial))
+      expect(trialDescription, locale).toContain('15')
+      expect(trialDescription, locale).toContain(new Intl.NumberFormat(locale).format(100_000))
+      const paid = experienceMessages[locale as keyof typeof experienceMessages].proQuota
+      expect(paid, locale).toContain('10')
+      expect(paid, locale).toMatch(/500[ 万만]|5[ ]/)
+      expect(messages.upgrade, locale).not.toHaveProperty('allowancePending')
+      expect(messages.upgrade.benefits, locale).not.toHaveProperty('cloudWords')
+      expect(messages.settings.sttUpgradeHint, locale).toContain('10')
+      expect(messages.settings.llmUpgradeHint, locale).toContain('5')
       expect(messages.upgrade.planDescriptions.pro, locale).not.toMatch(/cloud words/i)
       expect(messages.upgrade.planDescriptions.lifetime, locale).not.toMatch(/cloud words/i)
     }

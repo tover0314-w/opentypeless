@@ -160,12 +160,19 @@ pub struct CloudSessionSnapshot {
 
 impl SessionTokenStore {
     pub fn snapshot(&self) -> CloudSessionSnapshot {
+        self.snapshot_with_recovery_blocked().0
+    }
+
+    /// Read both under the token lock used by session writers. A missing token
+    /// can mean startup restoration is pending, or recovery was explicitly blocked.
+    pub(crate) fn snapshot_with_recovery_blocked(&self) -> (CloudSessionSnapshot, bool) {
         let token = self.0.lock().unwrap_or_else(|error| error.into_inner());
         let epoch = self.2.lock().unwrap_or_else(|error| error.into_inner());
-        CloudSessionSnapshot {
+        let snapshot = CloudSessionSnapshot {
             token: (!token.trim().is_empty()).then(|| token.clone()),
             session_epoch: epoch.clone(),
-        }
+        };
+        (snapshot, self.1.load(std::sync::atomic::Ordering::SeqCst))
     }
 
     pub fn rotate_epoch(&self) {

@@ -359,12 +359,11 @@
       "cloud": "Cloud",
       "recommended": "Consigliato",
       "zeroConfig": "Configurazione zero",
-      "cloudVoice": "Riconoscimento vocale cloud",
-      "cloudTokens": "Parole cloud incluse",
-      "oneTimeCredit": "Credito una tantum alla registrazione",
+      "cloudVoice": "{{minutes}} minuti di riconoscimento vocale",
+      "cloudTokens": "{{tokens}} token IA",
+      "oneTimeCredit": "Prova gratuita unica",
       "byok": "Porta la tua chiave",
       "byokDesc": "Usa le tue chiavi API",
-      "unlimitedUsage": "Utilizzo illimitato con le tue chiavi",
       "providersSupported": "Più provider supportati"
     },
     "layout": {
@@ -540,14 +539,14 @@
     "startMinimized": "Avvia ridotto a icona nella barra",
     "language": "Lingua",
     "provider": "Provider",
-    "cloudSttPro": "STT Cloud (Pro)",
-    "cloudLlmPro": "LLM Cloud (Pro)",
+    "cloudSttPro": "STT Cloud",
+    "cloudLlmPro": "LLM Cloud",
     "askAnything": "Ask Anything",
     "askAnythingDesc": "Domanda vocale, risposta singola. Nessuna cronologia chat.",
     "tryAsk": "Prova Ask",
-    "sttSignInHint": "Accedi e abbonati a Pro per usare parole cloud/mese ufficiali.",
-    "sttUpgradeHint": "Aggiorna a Pro per parole cloud/mese in 99 lingue. Nessuna chiave API necessaria.",
-    "sttProActive": "Pro attivo — STT in millisecondi, 99 lingue. Nessuna chiave API necessaria.",
+    "sttSignInHint": "Accedi per provare una sola volta 15 minuti di riconoscimento vocale.",
+    "sttUpgradeHint": "Pro include 10 ore di riconoscimento vocale al mese.",
+    "sttProActive": "Il riconoscimento vocale cloud è attivo.",
     "customSttPreset": "Preimpostazione",
     "customSttPresetSpeaches": "Speaches",
     "customSttPresetCustom": "Servizio personalizzato compatibile con OpenAI",
@@ -571,9 +570,9 @@
     "volcengineResourceSeedAsr": "SeedASR 2.0",
     "volcengineResourceBigAsr": "BigASR 1.0",
     "customSttConnectionFailed": "Il server locale di riconoscimento vocale non è raggiungibile. Verifica che sia in esecuzione e che la porta sia corretta.",
-    "llmSignInHint": "Accedi e abbonati a Pro per usare la rifinitura AI cloud. Nessuna API key richiesta.",
-    "llmUpgradeHint": "Passa a Pro per rifinitura AI cloud e utilizzo mensile. Nessuna API key richiesta.",
-    "llmProActive": "Pro attivo: la rifinitura AI cloud e pronta. Nessuna API key richiesta.",
+    "llmSignInHint": "Accedi per provare una sola volta 100.000 token IA.",
+    "llmUpgradeHint": "Pro include 5 milioni di token IA al mese.",
+    "llmProActive": "La revisione IA nel cloud è attiva.",
     "apiKey": "Chiave API",
     "enterApiKey": "Inserisci la chiave API...",
     "test": "Test",
@@ -1024,11 +1023,8 @@
   },
   "upgrade": {
     "serviceSubtitle": "Input vocale senza configurare le tue chiavi API.",
-    "monthlyAllowance": "100.000 caratteri/mese",
     "serviceBenefit": "Riconoscimento vocale e revisione del testo nel cloud",
-    "allowancePending": "Anteprima: 100.000 caratteri al mese. La fatturazione per carattere non è ancora attiva. L’accesso a vita non implica un uso illimitato. Le funzioni locali e le tue chiavi restano disponibili.",
     "title": "Aggiorna",
-    "subtitle": "Abbonati mensilmente per riconoscimento vocale rapido e riscrittura AI con 100.000 parole cloud al mese.",
     "currentPlan": "Piano attuale: {{plan}}",
     "pro": "Pro mensile",
     "lifetime": "Lifetime Starter",
@@ -1065,11 +1061,8 @@
     },
     "benefits": {
       "title": "Cosa ottieni",
-      "cloudWords": "100.000 parole cloud/mese per voce e IA",
-      "stt": "Parole cloud/mese per riconoscimento vocale",
-      "llm": "Parole cloud/mese per rifinitura e riscrittura IA",
       "noApiKey": "Nessuna chiave API richiesta in modalità cloud",
-      "backupScenes": "Backup cloud e pacchetti di scene selezionati"
+      "backupRestore": "Backup e Ripristino Cloud"
     },
     "features": {
       "sttTitle": "STT Cloud",
@@ -1082,7 +1075,8 @@
       "scenesDetail": "Modelli di istruzioni selezionati e futura sincronizzazione delle scene",
       "zeroConfigTitle": "Configurazione zero",
       "zeroConfigDetail": "Nessuna chiave API necessaria"
-    }
+    },
+    "trialAllowance": "Prova gratuita unica · {{minutes}} minuti di riconoscimento vocale · {{tokens}} token IA"
   },
   "account": {
     "networkError": "Impossibile connettersi al cloud OpenTypeless. Controlla la connessione e riprova.",
@@ -1093,7 +1087,7 @@
     "cloudWordsThisMonth": "Parole cloud questo mese",
     "cloudWords": "Parole cloud",
     "quotaKWords": "mila parole",
-    "byokUnlimited": "L’uso della tua chiave è illimitato e non consuma le parole cloud.",
+    "byokUnlimited": "Le tue chiavi API non consumano la quota cloud di OpenTypeless.",
     "cloudQuotaWarning": "La quota di parole cloud è quasi esaurita.",
     "title": "Account",
     "subscriptionStaleTitle": "Abbonamento non aggiornato",
@@ -1311,11 +1305,11 @@
     "manageModels": "Gestisci modelli",
     "cloudWordsTitle": "Parole cloud",
     "quotaReached": "Limite di parole cloud raggiunto.",
-    "getMoreWords": "Ottieni più parole cloud",
     "wordsUsage": "{{used}} / {{limit}} parole",
     "planFree": "Free",
     "planLifetime": "A vita",
-    "github": "GitHub"
+    "github": "GitHub",
+    "viewPlan": "Vedi piano"
   },
   "settingsModal": {
     "title": "Impostazioni",

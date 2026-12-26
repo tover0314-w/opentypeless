@@ -359,12 +359,11 @@
       "cloud": "クラウド",
       "recommended": "おすすめ",
       "zeroConfig": "設定不要",
-      "cloudVoice": "クラウド音声認識",
-      "cloudTokens": "クラウド words 枠を含む",
-      "oneTimeCredit": "サインアップ時に一回限りクレジット",
+      "cloudVoice": "音声認識 {{minutes}} 分",
+      "cloudTokens": "AI トークン {{tokens}} 個",
+      "oneTimeCredit": "初回限定の無料体験",
       "byok": "独自キーを使用",
       "byokDesc": "独自のAPIキーを使用します",
-      "unlimitedUsage": "独自キーで使い放題",
       "providersSupported": "複数プロバイダー対応"
     },
     "layout": {
@@ -540,14 +539,14 @@
     "startMinimized": "トレイに最小化して起動",
     "language": "言語",
     "provider": "プロバイダー",
-    "cloudSttPro": "クラウドSTT (Pro)",
-    "cloudLlmPro": "クラウドLLM (Pro)",
+    "cloudSttPro": "クラウドSTT",
+    "cloudLlmPro": "クラウドLLM",
     "askAnything": "Ask Anything",
     "askAnythingDesc": "音声で質問し、1回だけ回答します。チャット履歴は使いません。",
     "tryAsk": "Ask を試す",
-    "sttSignInHint": "サインインしてProに登録すると、公式クラウド words/月を利用できます。",
-    "sttUpgradeHint": "Proにアップグレードして、99言語対応のクラウド words/月を利用できます。APIキー不要。",
-    "sttProActive": "Pro有効 — ミリ秒STT、99言語対応。APIキー不要。",
+    "sttSignInHint": "ログインすると初回限定で音声認識を15分間無料で試せます。",
+    "sttUpgradeHint": "Pro では毎月10時間の音声認識を利用できます。",
+    "sttProActive": "クラウド音声認識が有効です。",
     "customSttPreset": "プリセット",
     "customSttPresetSpeaches": "Speaches",
     "customSttPresetCustom": "カスタム OpenAI 互換サービス",
@@ -571,9 +570,9 @@
     "volcengineResourceSeedAsr": "SeedASR 2.0",
     "volcengineResourceBigAsr": "BigASR 1.0",
     "customSttConnectionFailed": "ローカル音声認識サーバーに接続できません。起動しているか、ポートが正しいか確認してください。",
-    "llmSignInHint": "サインインしてProに登録すると、クラウドAI整形を利用できます。APIキーは不要です。",
-    "llmUpgradeHint": "Proにアップグレードすると、クラウドAI整形と月間利用枠を利用できます。APIキーは不要です。",
-    "llmProActive": "Proが有効です。クラウドAI整形を利用できます。APIキーは不要です。",
+    "llmSignInHint": "ログインすると初回限定で10万 AI トークンを無料で試せます。",
+    "llmUpgradeHint": "Pro では毎月500万 AI トークンを利用できます。",
+    "llmProActive": "クラウド AI 校正が有効です。",
     "apiKey": "APIキー",
     "enterApiKey": "APIキーを入力...",
     "test": "テスト",
@@ -1024,11 +1023,8 @@
   },
   "upgrade": {
     "serviceSubtitle": "自分の API キーを設定せずに音声入力。",
-    "monthlyAllowance": "毎月 100,000 文字",
     "serviceBenefit": "クラウド音声認識と文章の推敲",
-    "allowancePending": "プレビュー仕様：毎月 100,000 文字。文字数による課金は未導入です。永久アクセスは無制限利用を意味しません。ローカル機能と自分のキーは引き続き利用できます。",
     "title": "アップグレード",
-    "subtitle": "月額プランで高速音声認識とAIリライトを利用できます。毎月100,000 cloud wordsが含まれます。",
     "currentPlan": "現在のプラン：{{plan}}",
     "pro": "Pro 月額",
     "lifetime": "Lifetime Starter",
@@ -1065,11 +1061,8 @@
     },
     "benefits": {
       "title": "主な特典",
-      "cloudWords": "音声とAIに使える毎月100,000 cloud words",
-      "stt": "音声認識用クラウド words/月",
-      "llm": "AI校正・リライト用クラウド words/月",
       "noApiKey": "クラウドモードではAPIキー不要",
-      "backupScenes": "クラウドバックアップと厳選されたシーンパック"
+      "backupRestore": "クラウドバックアップ＆復元"
     },
     "features": {
       "sttTitle": "クラウドSTT",
@@ -1082,7 +1075,8 @@
       "scenesDetail": "厳選された指示テンプレートと今後のシーン同期",
       "zeroConfigTitle": "設定不要",
       "zeroConfigDetail": "APIキー不要"
-    }
+    },
+    "trialAllowance": "初回限定の無料体験 · 音声認識 {{minutes}} 分 · AI トークン {{tokens}} 個"
   },
   "account": {
     "networkError": "OpenTypeless のクラウドに接続できません。ネットワークを確認して再試行してください。",
@@ -1093,7 +1087,7 @@
     "cloudWordsThisMonth": "今月のクラウド単語数",
     "cloudWords": "クラウド単語数",
     "quotaKWords": "千語",
-    "byokUnlimited": "自分の API キーでの利用は無制限で、クラウド単語数には含まれません。",
+    "byokUnlimited": "ご自身の API キーを使用すると、OpenTypeless のクラウド枠は消費されません。",
     "cloudQuotaWarning": "クラウド単語数の上限に近づいています。",
     "title": "アカウント",
     "subscriptionStaleTitle": "メンバーシップ未更新",
@@ -1311,11 +1305,11 @@
     "manageModels": "モデルを管理",
     "cloudWordsTitle": "クラウド文字数",
     "quotaReached": "クラウド文字数の上限に達しました。",
-    "getMoreWords": "クラウド文字数を増やす",
     "wordsUsage": "{{used}} / {{limit}} 語",
     "planFree": "Free",
     "planLifetime": "買い切り",
-    "github": "GitHub"
+    "github": "GitHub",
+    "viewPlan": "プランを確認"
   },
   "settingsModal": {
     "title": "設定",

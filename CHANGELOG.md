@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.102] - 2026-12-26
+
+### Fixed
+- Restore delivery of optional managed-cloud diagnostics after sign-in. Preserve pending events during session restoration and discard expired events or records from a different session.
+- Show speech recognition time and AI tokens separately for the one-time trial, Pro and Lifetime. Keep AppSumo on its word allowance and hide stale sidebar balances.
+
 ## [1.1.101] - 2026-12-20
 
 ### Added

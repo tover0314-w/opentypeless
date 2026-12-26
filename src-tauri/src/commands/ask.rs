@@ -5415,7 +5415,7 @@ mod tests {
             error.lock().unwrap().as_deref(),
             Some("Ask transcription ended before completion")
         );
-        let mut notified = Box::pin(done.notified());
+        let mut notified = std::pin::pin!(done.notified());
         let mut context = std::task::Context::from_waker(std::task::Waker::noop());
         assert!(std::future::Future::poll(notified.as_mut(), &mut context).is_ready());
     }
@@ -5455,7 +5455,7 @@ mod tests {
         let done = Arc::new(Notify::new());
         transcript_cleanup(error.clone(), done.clone()).complete();
         assert!(error.lock().unwrap().is_none());
-        let mut notified = Box::pin(done.notified());
+        let mut notified = std::pin::pin!(done.notified());
         let mut context = std::task::Context::from_waker(std::task::Waker::noop());
         assert!(std::future::Future::poll(notified.as_mut(), &mut context).is_ready());
     }
@@ -5473,7 +5473,7 @@ mod tests {
         assert!(std::future::Future::poll(future.as_mut(), &mut context).is_pending());
         drop(future);
         assert!(error.lock().unwrap().is_some());
-        let mut notified = Box::pin(done.notified());
+        let mut notified = std::pin::pin!(done.notified());
         assert!(std::future::Future::poll(notified.as_mut(), &mut context).is_ready());
     }
 

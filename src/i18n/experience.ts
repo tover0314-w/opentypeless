@@ -6,7 +6,7 @@ const messages = {
     recommended: 'Recommended',
     proQuota: '10 hours of speech recognition and 5 million AI tokens/month',
     quotaNote:
-      'Free cloud usage is a one-time trial. Pro and Lifetime allowances reset at the start of each month (UTC). Local features and your API keys remain available.',
+      'Pro and Lifetime allowances reset at the start of each month (UTC). Local features and your API keys remain available.',
     currentQuota: 'Current cloud usage',
     speech: 'Speech recognition',
     polish: 'AI polishing',
@@ -31,8 +31,7 @@ const messages = {
     quotaBlocked: '免费云端剩余额度不足',
     recommended: '推荐',
     proQuota: '每月 10 小时语音识别和 500 万 AI token',
-    quotaNote:
-      '免费云端额度为一次性试用。Pro 和终身版额度每月 1 日（UTC）重置。自带密钥与本地功能仍可使用。',
+    quotaNote: 'Pro 和终身版额度每月 1 日（UTC）重置。自带密钥与本地功能仍可使用。',
     currentQuota: '当前云端用量',
     speech: '语音识别',
     polish: 'AI 润色',
@@ -58,7 +57,7 @@ const messages = {
     recommended: 'おすすめ',
     proQuota: '月間10時間の音声認識と500万AIトークン',
     quotaNote:
-      '無料クラウド枠は一度限りの試用です。Pro と Lifetime の枠は毎月初日（UTC）に更新されます。ローカル機能と自分のAPIキーは引き続き利用できます。',
+      'Pro と Lifetime の枠は毎月初日（UTC）に更新されます。ローカル機能と自分のAPIキーは引き続き利用できます。',
     currentQuota: '現在のクラウド使用量',
     speech: '音声認識',
     polish: 'AI編集',
@@ -84,7 +83,7 @@ const messages = {
     recommended: '추천',
     proQuota: '매월 음성 인식 10시간 및 AI 토큰 500만 개',
     quotaNote:
-      '무료 클라우드 사용은 일회성 체험입니다. Pro와 Lifetime 한도는 매월 1일(UTC)에 초기화됩니다. 로컬 기능과 개인 API 키는 계속 사용할 수 있습니다.',
+      'Pro와 Lifetime 한도는 매월 1일(UTC)에 초기화됩니다. 로컬 기능과 개인 API 키는 계속 사용할 수 있습니다.',
     currentQuota: '현재 클라우드 사용량',
     speech: '음성 인식',
     polish: 'AI 다듬기',
@@ -110,7 +109,7 @@ const messages = {
     recommended: 'Recommandé',
     proQuota: '10 h de reconnaissance vocale et 5 millions de jetons IA par mois',
     quotaNote:
-      'Le quota cloud gratuit est un essai unique. Les quotas Pro et Lifetime sont renouvelés chaque mois (UTC). Les fonctions locales et vos clés API restent disponibles.',
+      'Les quotas Pro et Lifetime sont renouvelés chaque mois (UTC). Les fonctions locales et vos clés API restent disponibles.',
     currentQuota: 'Utilisation cloud actuelle',
     speech: 'Reconnaissance vocale',
     polish: 'Réécriture IA',
@@ -136,7 +135,7 @@ const messages = {
     recommended: 'Empfohlen',
     proQuota: '10 Stunden Spracherkennung und 5 Millionen KI-Tokens pro Monat',
     quotaNote:
-      'Das kostenlose Cloud-Kontingent ist eine einmalige Testmenge. Pro und Lifetime werden monatlich (UTC) erneuert. Lokale Funktionen und eigene API-Schlüssel bleiben verfügbar.',
+      'Pro und Lifetime werden monatlich (UTC) erneuert. Lokale Funktionen und eigene API-Schlüssel bleiben verfügbar.',
     currentQuota: 'Aktuelle Cloud-Nutzung',
     speech: 'Spracherkennung',
     polish: 'KI-Textbearbeitung',
@@ -162,7 +161,7 @@ const messages = {
     recommended: 'Recomendado',
     proQuota: '10 horas de reconocimiento de voz y 5 millones de tokens de IA al mes',
     quotaNote:
-      'La cuota gratuita es de prueba y se concede una sola vez. Las cuotas Pro y Lifetime se renuevan cada mes (UTC). Las funciones locales y tus claves API siguen disponibles.',
+      'Las cuotas Pro y Lifetime se renuevan cada mes (UTC). Las funciones locales y tus claves API siguen disponibles.',
     currentQuota: 'Uso actual de la nube',
     speech: 'Reconocimiento de voz',
     polish: 'Revisión con IA',
@@ -188,7 +187,7 @@ const messages = {
     recommended: 'Recomendado',
     proQuota: '10 horas de reconhecimento de voz e 5 milhões de tokens de IA por mês',
     quotaNote:
-      'A cota gratuita é um teste único. As cotas Pro e Lifetime são renovadas mensalmente (UTC). As funções locais e as suas chaves de API continuam disponíveis.',
+      'As cotas Pro e Lifetime são renovadas mensalmente (UTC). As funções locais e as suas chaves de API continuam disponíveis.',
     currentQuota: 'Uso atual da nuvem',
     speech: 'Reconhecimento de voz',
     polish: 'Revisão por IA',
@@ -214,7 +213,7 @@ const messages = {
     recommended: 'Рекомендуем',
     proQuota: '10 часов распознавания речи и 5 млн токенов ИИ в месяц',
     quotaNote:
-      'Бесплатная облачная квота предоставляется один раз. Квоты Pro и Lifetime обновляются ежемесячно (UTC). Локальные функции и собственные API-ключи остаются доступны.',
+      'Квоты Pro и Lifetime обновляются ежемесячно (UTC). Локальные функции и собственные API-ключи остаются доступны.',
     currentQuota: 'Текущее облачное использование',
     speech: 'Распознавание речи',
     polish: 'Редактирование ИИ',
@@ -240,7 +239,7 @@ const messages = {
     recommended: 'Consigliato',
     proQuota: '10 ore di riconoscimento vocale e 5 milioni di token IA al mese',
     quotaNote:
-      'La quota cloud gratuita vale per una sola prova. Le quote Pro e Lifetime si rinnovano ogni mese (UTC). Le funzioni locali e le tue chiavi API restano disponibili.',
+      'Le quote Pro e Lifetime si rinnovano ogni mese (UTC). Le funzioni locali e le tue chiavi API restano disponibili.',
     currentQuota: 'Utilizzo cloud attuale',
     speech: 'Riconoscimento vocale',
     polish: 'Revisione IA',

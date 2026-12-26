@@ -179,6 +179,69 @@ fn emit_event(
     });
 }
 
+#[derive(Debug, PartialEq, Eq)]
+enum UploadOutcome {
+    Idle,
+    Handled,
+    Retry,
+}
+
+async fn upload_batch(
+    service: &ExperienceService,
+    session: &SessionTokenStore,
+    queue: &mut VecDeque<QueuedEvent>,
+    client: &reqwest::Client,
+    base_url: &str,
+) -> UploadOutcome {
+    let cutoff = service.not_before.load(Ordering::Acquire);
+    if !service.enabled.load(Ordering::Acquire) {
+        queue.clear();
+        return UploadOutcome::Idle;
+    }
+    let (snapshot, recovery_blocked) = session.snapshot_with_recovery_blocked();
+    if recovery_blocked {
+        queue.clear();
+        return UploadOutcome::Idle;
+    }
+    let oldest = chrono::Utc::now().timestamp_millis() - MAX_EVENT_AGE_MS;
+    queue.retain(|item| item.event.occurred_at >= oldest && item.event.occurred_at > cutoff);
+    // Until the vault has restored a token, there is no owner to compare.
+    // Never discard the offline queue just because the app is starting up.
+    let Some(token) = snapshot.token else {
+        return UploadOutcome::Idle;
+    };
+    let current_owner = owner(&token);
+    queue.retain(|item| item.owner == current_owner);
+    if queue.is_empty() {
+        return UploadOutcome::Idle;
+    }
+    let count = queue.len().min(BATCH_SIZE);
+    let events: Vec<_> = queue.iter().take(count).map(|item| &item.event).collect();
+    let request = crate::with_desktop_client_version(
+        client.post(format!("{base_url}/api/desktop/experience/events")),
+    )
+    .bearer_auth(&token)
+    .json(&json!({"events": events}))
+    .timeout(Duration::from_secs(5));
+    if !service.enabled.load(Ordering::Acquire)
+        || service.not_before.load(Ordering::Acquire) != cutoff
+        || session.snapshot().session_epoch != snapshot.session_epoch
+    {
+        return UploadOutcome::Idle;
+    }
+    match request.send().await {
+        Ok(response) if response.status().is_success() || response.status().as_u16() == 400 => {
+            queue.drain(..count);
+            UploadOutcome::Handled
+        }
+        Ok(response) if response.status().as_u16() == 401 => {
+            queue.clear();
+            UploadOutcome::Handled
+        }
+        _ => UploadOutcome::Retry,
+    }
+}
+
 async fn worker(app: AppHandle, path: PathBuf, mut receiver: mpsc::Receiver<QueuedEvent>) {
     let read_path = path.clone();
     let mut queue = tauri::async_runtime::spawn_blocking(move || read_queue(&read_path))
@@ -216,39 +279,15 @@ async fn worker(app: AppHandle, path: PathBuf, mut receiver: mpsc::Receiver<Queu
                 next_upload = Instant::now() + Duration::from_secs(2);
                 let service = app.state::<ExperienceService>();
                 let session = app.state::<SessionTokenStore>();
-                if !service.enabled.load(Ordering::Acquire) {
-                    if !queue.is_empty() { queue.clear(); persist(&path, &queue).await; }
-                    continue;
-                }
-                if !session.1.load(Ordering::Acquire) { continue }
-                let snapshot = session.snapshot();
-                let current_owner = snapshot.token.as_deref().map(owner);
-                let now = chrono::Utc::now().timestamp_millis();
                 let before = queue.len();
-                let cutoff = service.not_before.load(Ordering::Acquire);
-                queue.retain(|item| Some(&item.owner) == current_owner.as_ref() && item.event.occurred_at >= now - MAX_EVENT_AGE_MS && item.event.occurred_at > cutoff);
-                if queue.len() != before { persist(&path, &queue).await; }
-                let Some(token) = snapshot.token else { continue };
-                if queue.is_empty() { continue }
-                let count = queue.len().min(BATCH_SIZE);
-                let events: Vec<_> = queue.iter().take(count).map(|item| &item.event).collect();
-                if !service.enabled.load(Ordering::Acquire) || service.not_before.load(Ordering::Acquire) != cutoff || session.snapshot().session_epoch != snapshot.session_epoch { continue }
-                let response = crate::with_desktop_client_version(client.post(format!("{}/api/desktop/experience/events", crate::api_base_url())))
-                    .bearer_auth(&token)
-                    .json(&json!({"events": events}))
-                    .timeout(Duration::from_secs(5))
-                    .send().await;
-                match response {
-                    Ok(response) if response.status().is_success() || response.status().as_u16() == 400 => {
-                        queue.drain(..count);
-                        persist(&path, &queue).await;
-                        backoff = Duration::from_secs(2);
-                    }
-                    Ok(response) if response.status().as_u16() == 401 => {
-                        queue.clear();
-                        persist(&path, &queue).await;
-                    }
-                    _ => {
+                let outcome = upload_batch(&service, &session, &mut queue, &client, &crate::api_base_url()).await;
+                if queue.len() != before {
+                    persist(&path, &queue).await;
+                }
+                match outcome {
+                    UploadOutcome::Idle => {}
+                    UploadOutcome::Handled => backoff = Duration::from_secs(2),
+                    UploadOutcome::Retry => {
                         next_upload = Instant::now() + backoff;
                         backoff = (backoff * 2).min(Duration::from_secs(300));
                     }
@@ -849,6 +888,121 @@ pub async fn set_experience_diagnostics(app: AppHandle, enabled: bool) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn uploader(token: &str) -> (ExperienceService, SessionTokenStore, reqwest::Client) {
+        let service = ExperienceService::default();
+        service.enabled.store(true, Ordering::Release);
+        let session = SessionTokenStore(
+            Arc::new(Mutex::new(token.to_owned())),
+            AtomicBool::new(false),
+            Mutex::new(uuid::Uuid::new_v4().to_string()),
+        );
+        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+        (service, session, client)
+    }
+
+    fn ready(token: &str, occurred_at: i64) -> QueuedEvent {
+        QueuedEvent {
+            owner: owner(token),
+            event: Event {
+                schema_version: 1,
+                event_id: uuid::Uuid::new_v4().to_string(),
+                event_name: "desktop_session_ready".into(),
+                occurred_at,
+                os: "macos".into(),
+                attempt_id: None,
+                upgrade_journey_id: None,
+                payload: json!({}),
+            },
+        }
+    }
+
+    #[tokio::test]
+    async fn restored_session_posts_only_its_own_batch_and_retries_the_same_event() {
+        use std::io::Write;
+        let token = "synthetic-active-session";
+        let (service, session, client) = uploader("");
+        let now = chrono::Utc::now().timestamp_millis();
+        let current = ready(token, now);
+        let mut queue = VecDeque::from([
+            ready(token, now - MAX_EVENT_AGE_MS - 1),
+            ready("another-session", now),
+            current.clone(),
+        ]);
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        assert_eq!(
+            upload_batch(&service, &session, &mut queue, &client, &url).await,
+            UploadOutcome::Idle
+        );
+        assert_eq!(queue.len(), 2, "keep valid events until vault recovery");
+        *session.0.lock().unwrap() = token.into();
+        session.rotate_epoch();
+        // Normal login and vault restore both leave recovery_blocked false.
+        for (code, expected) in [(503, UploadOutcome::Retry), (204, UploadOutcome::Handled)] {
+            let server = listener.try_clone().unwrap();
+            let request = std::thread::spawn(move || {
+                let (mut socket, _) = server.accept().unwrap();
+                let request = crate::http_redirect_tests::read_request(&mut socket);
+                write!(
+                    socket,
+                    "HTTP/1.1 {code} Test\r\nConnection: close\r\nContent-Length: 0\r\n\r\n"
+                )
+                .unwrap();
+                request
+            });
+            assert_eq!(
+                upload_batch(&service, &session, &mut queue, &client, &url).await,
+                expected
+            );
+            let raw = request.join().unwrap();
+            let (headers, body) = raw.split_once("\r\n\r\n").unwrap();
+            assert!(headers.starts_with("POST /api/desktop/experience/events "));
+            let headers = headers.to_ascii_lowercase();
+            assert!(headers.contains(&format!("authorization: bearer {token}")));
+            assert!(headers.contains(&format!(
+                "x-opentypeless-version: {}",
+                crate::desktop_client_version()
+            )));
+            assert_eq!(
+                serde_json::from_str::<Value>(body).unwrap(),
+                json!({"events":[current.event]})
+            );
+            assert!(!body.contains(token) && !body.contains(&current.owner));
+            assert_eq!(queue.len(), usize::from(code == 503));
+        }
+    }
+
+    #[tokio::test]
+    async fn logout_switch_and_opt_out_never_upload_a_previous_session() {
+        let token = "synthetic-session";
+        let now = chrono::Utc::now().timestamp_millis();
+        for case in ["logout", "switch", "disabled", "cutoff"] {
+            let (service, session, client) = uploader(token);
+            let mut queue = VecDeque::from([ready(token, now)]);
+            match case {
+                "logout" => {
+                    session.0.lock().unwrap().clear();
+                    session.1.store(true, Ordering::SeqCst);
+                    session.rotate_epoch();
+                }
+                "switch" => {
+                    *session.0.lock().unwrap() = "another-session".into();
+                    session.rotate_epoch();
+                }
+                "disabled" => service.enabled.store(false, Ordering::Release),
+                "cutoff" => service.not_before.store(now, Ordering::Release),
+                _ => unreachable!(),
+            }
+            assert_eq!(
+                upload_batch(&service, &session, &mut queue, &client, "invalid-url").await,
+                UploadOutcome::Idle,
+                "{case}"
+            );
+            assert!(queue.is_empty(), "{case}");
+        }
+    }
+
     #[test]
     fn local_queue_is_bounded_content_free_and_does_not_serialize_owner_in_upload() {
         let dir = std::env::temp_dir().join(format!(
