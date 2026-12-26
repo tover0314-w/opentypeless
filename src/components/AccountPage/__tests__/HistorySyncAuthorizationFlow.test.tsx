@@ -98,7 +98,8 @@ it('requires explicit preparation and unchecked confirmation before native confi
     'get_history_sync_consent_view',
   ])
   expect(screen.getByRole('button', { name: 'historySyncAuthorization.title' })).toBeDisabled()
-  expect(changed).toHaveBeenCalledOnce()
+  // Confirmation hides the dialog during render and notifies the parent in a passive effect.
+  await waitFor(() => expect(changed).toHaveBeenCalledOnce())
   expect(vi.mocked(invoke).mock.calls.map(([command]) => command)).not.toContain(
     'push_history_sync_once',
   )
