@@ -17,7 +17,7 @@ They are bundled locally and do not initiate third-party image requests.
 | `src/assets/provider-icons/deepseek.svg` | Iconify `logos:deepseek-icon`, from `gilbarbara/logos` | CC0-1.0 | `31053e8cfbcc14a06ce2c5322620f8791d90b6b52ef64d65b8a4c403808a7341` |
 | `src/assets/provider-icons/qwen.svg` | Iconify `logos:qwen-icon`, from `gilbarbara/logos` | CC0-1.0 | `7bd8c39c3aaca3950be7656e76b2de1eb5afdaab65fd6aea5f2020eb054cc951` |
 | `src/assets/provider-icons/ollama.svg` | Iconify `simple-icons:ollama`, from Simple Icons | CC0-1.0 | `43da0ec2171c8ba932b53d97a22b4b6e214a0e5f6348a0fad0d1b4608feb4918` |
-| `src/assets/provider-icons/deepgram.svg` | Iconify `simple-icons:deepgram`, from Simple Icons | CC0-1.0 | `df60a2eeef94875530992b53f5fc9725b86c4e34c381eba7504138c7e3f879e3` |
+| `src/assets/provider-icons/deepgram.svg` | Iconify `simple-icons:deepgram`, from Simple Icons | CC0-1.0 | `ef01e6ceb2cb26127dd0ff6b896a720f5c88ddcaa9730f9e17b19159036bc0f0` |
 
 Source metadata checked on 2026-11-14:
 - `https://raw.githubusercontent.com/lobehub/lobe-icons/master/packages/static-svg/icons/moonshot.svg`
