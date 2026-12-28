@@ -338,6 +338,15 @@ fn streaming_insert_user_error(details: Option<String>) -> crate::error::UserErr
     }
 }
 
+#[cfg(any(target_os = "linux", test))]
+fn use_x11_dictation_probe(
+    session: &str,
+    mode: Option<crate::voice_intent::VoiceMode>,
+    edit_selection: bool,
+) -> bool {
+    session == "x11" && mode == Some(crate::voice_intent::VoiceMode::Dictate) && !edit_selection
+}
+
 fn selected_text_has_content(selected_text: Option<&str>) -> bool {
     selected_text.is_some_and(|text| !text.trim().is_empty())
 }
@@ -2220,14 +2229,29 @@ impl PipelineHandle {
         }
     }
 
-    /// Capture selected text from the foreground app by simulating Ctrl+C / Cmd+C.
+    /// Capture selection context from the foreground app after releasing the hotkey.
     /// Must be called when no hotkey modifier keys are physically held down.
     /// Called from async context via block_in_place, so std::thread::sleep is acceptable.
     fn capture_selected_text(
         &self,
         operation: &VoiceOperationToken,
     ) -> Result<crate::selection::SelectionReceipt, crate::selection::SelectionError> {
-        crate::selection::capture_selected_text_receipt(&|| !operation.is_cancelled())
+        let is_active = || !operation.is_cancelled();
+        #[cfg(target_os = "linux")]
+        {
+            let mode = *self
+                .preloaded_voice_mode
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            let editing = *self
+                .preloaded_edit_selection
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            if use_x11_dictation_probe(&crate::platform::current_session_type(), mode, editing) {
+                return crate::selection::capture_x11_dictation_selection(&is_active);
+            }
+        }
+        crate::selection::capture_selected_text_receipt(&is_active)
     }
 
     pub async fn start(&self) -> Result<()> {
@@ -5558,6 +5582,22 @@ mod tests {
                 < stop.find("self.capture_selected_text(&operation)").unwrap()
         );
         assert!(stop.find("h.stop();").unwrap() < stop.find("let selection_result").unwrap());
+    }
+
+    #[test]
+    fn only_plain_x11_dictation_can_skip_an_empty_selection() {
+        use crate::voice_intent::VoiceMode::{Ask, Dictate, Translate};
+        assert!(use_x11_dictation_probe("x11", Some(Dictate), false));
+        for (session, mode, editing) in [
+            ("x11", Some(Dictate), true),
+            ("x11", Some(Translate), false),
+            ("x11", Some(Ask), false),
+            ("x11", None, false),
+            ("wayland", Some(Dictate), false),
+            ("unknown", Some(Dictate), false),
+        ] {
+            assert!(!use_x11_dictation_probe(session, mode, editing));
+        }
     }
 
     #[test]

@@ -34,10 +34,25 @@ fn x11_keyboard_output_sends_unicode_and_shortcuts_without_libxdo() {
         .unwrap();
     connection.map_window(window).unwrap().check().unwrap();
     connection
+        .set_input_focus(InputFocus::NONE, x11rb::NONE, x11rb::CURRENT_TIME)
+        .unwrap()
+        .check()
+        .unwrap();
+    assert!(matches!(
+        opentypeless_lib::selection::capture_x11_dictation_selection(&|| true),
+        Err(opentypeless_lib::selection::SelectionError::SelectionUnconfirmed)
+    ));
+    connection
         .set_input_focus(InputFocus::PARENT, window, x11rb::CURRENT_TIME)
         .unwrap()
         .check()
         .unwrap();
+
+    // An empty PRIMARY must not send Ctrl+C (which interrupts a terminal) or
+    // require a clipboard owner. Any extra keypress will also fail the checks below.
+    let selection = opentypeless_lib::selection::capture_x11_dictation_selection(&|| true)
+        .expect("ordinary dictation with no X11 selection should continue");
+    assert_eq!(selection.into_checked(), Ok(None));
 
     let mut keyboard = Enigo::new(&Settings::default()).unwrap();
     keyboard.text("aA中").unwrap();

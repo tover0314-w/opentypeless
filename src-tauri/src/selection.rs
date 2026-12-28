@@ -48,6 +48,64 @@ impl SelectionReceipt {
     }
 }
 
+// A plain dictation can proceed without selection context. An unchanged clipboard
+// marker alone is ambiguous, so only skip the copy probe when X11 has no PRIMARY
+// owner. Never use PRIMARY contents as context: they may belong to another app.
+#[cfg(target_os = "linux")]
+pub fn capture_x11_dictation_selection(
+    is_active: &dyn Fn() -> bool,
+) -> Result<SelectionReceipt, SelectionError> {
+    capture_optional_selection(is_active, x11_primary_owner, capture_selected_text_receipt)
+}
+
+#[cfg(target_os = "linux")]
+fn x11_primary_owner() -> Result<u32, SelectionError> {
+    use x11rb::protocol::xproto::{AtomEnum, ConnectionExt};
+
+    let (conn, _) = x11rb::connect(None).map_err(|_| SelectionError::ReadFailed)?;
+    let focus = || {
+        conn.get_input_focus()
+            .map_err(|_| SelectionError::ReadFailed)?
+            .reply()
+            .map(|reply| reply.focus)
+            .map_err(|_| SelectionError::ReadFailed)
+    };
+    let before = focus()?;
+    let owner = conn
+        .get_selection_owner(AtomEnum::PRIMARY.into())
+        .map_err(|_| SelectionError::ReadFailed)?
+        .reply()
+        .map_err(|_| SelectionError::ReadFailed)?
+        .owner;
+    // Neither None nor PointerRoot identifies a focused input window.
+    if before <= 1 || before != focus()? {
+        return Err(SelectionError::SelectionUnconfirmed);
+    }
+    Ok(owner)
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn capture_optional_selection(
+    is_active: &dyn Fn() -> bool,
+    primary_owner: impl FnOnce() -> Result<u32, SelectionError>,
+    capture: impl FnOnce(&dyn Fn() -> bool) -> Result<SelectionReceipt, SelectionError>,
+) -> Result<SelectionReceipt, SelectionError> {
+    if !is_active() {
+        return Err(SelectionError::Cancelled);
+    }
+    let owner = primary_owner()?;
+    if !is_active() {
+        return Err(SelectionError::Cancelled);
+    }
+    if owner == x11rb::NONE {
+        return Ok(SelectionReceipt {
+            text: None,
+            restoration_error: None,
+        });
+    }
+    capture(is_active)
+}
+
 #[cfg(test)]
 fn capture_with_clipboard(
     backend: &mut impl SelectionClipboard,
@@ -562,6 +620,63 @@ mod tests {
             lose_revision_after_marker: false,
             lose_revision_after_copy: false,
         }
+    }
+
+    #[test]
+    fn x11_dictation_without_primary_skips_copy_and_preserves_clipboard() {
+        let mut clipboard = fake_clipboard();
+        clipboard.copied = "marker".into();
+        let receipt = capture_optional_selection(
+            &|| true,
+            || Ok(x11rb::NONE),
+            |_| capture_with_clipboard_receipt(&mut clipboard, "marker"),
+        )
+        .unwrap();
+        assert_eq!(receipt.into_checked(), Ok(None));
+        assert_eq!(clipboard.copy_calls, 0);
+        assert_eq!(clipboard.revision, 0);
+        assert_eq!(clipboard.text, "old clipboard");
+    }
+
+    #[test]
+    fn x11_primary_owner_keeps_checked_capture_and_restore_errors() {
+        for (copied, fail_restore, expected) in [
+            ("selected", false, Ok(Some("selected".to_string()))),
+            ("marker", false, Err(SelectionError::SelectionUnconfirmed)),
+            ("selected", true, Err(SelectionError::RestoreFailed)),
+        ] {
+            let mut clipboard = fake_clipboard();
+            clipboard.copied = copied.into();
+            clipboard.fail_restore = fail_restore;
+            let result = capture_optional_selection(
+                &|| true,
+                || Ok(42),
+                |_| capture_with_clipboard_receipt(&mut clipboard, "marker"),
+            );
+            assert_eq!(result.and_then(SelectionReceipt::into_checked), expected);
+        }
+    }
+
+    #[test]
+    fn x11_failed_probe_or_cancelled_operation_cannot_authorize_insertion() {
+        for error in [
+            SelectionError::ReadFailed,
+            SelectionError::SelectionUnconfirmed,
+        ] {
+            let result =
+                capture_optional_selection(&|| true, || Err(error), |_| panic!("unexpected copy"));
+            assert!(matches!(result, Err(e) if e == error));
+        }
+        let active = std::cell::Cell::new(true);
+        let result = capture_optional_selection(
+            &|| active.get(),
+            || {
+                active.set(false);
+                Ok(x11rb::NONE)
+            },
+            |_| panic!("unexpected copy"),
+        );
+        assert!(matches!(result, Err(SelectionError::Cancelled)));
     }
 
     #[test]
