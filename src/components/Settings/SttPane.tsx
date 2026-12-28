@@ -8,6 +8,7 @@ import {
   LANGUAGES,
   APPLE_SPEECH_PROVIDER,
   CUSTOM_WHISPER_PROVIDER,
+  REALTIME_PROVIDER,
   CUSTOM_STT_DEFAULTS,
   CUSTOM_STT_PRESETS,
   VOLCENGINE_STT_RESOURCES,
@@ -20,9 +21,10 @@ import {
   type SttProviderDiagnostics,
 } from '../../lib/tauri'
 import { SettingsControlGroup, SettingsRow } from './shared/SettingsRow'
+import { RealtimeFields } from '../shared/RealtimeFields'
 import { Select } from '../shared/Select'
 import { ProviderLogo } from '../shared/ProviderLogo'
-import { useProviderCredential } from '../../hooks/useProviderCredential'
+import { useCustomWhisperSlot, useProviderCredential } from '../../hooks/useProviderCredential'
 import { credentialErrorDetails } from '../../lib/credentialErrorDetails'
 import { providerErrorMessage } from '../../lib/providerErrorMessage'
 import { CheckCircle2, XCircle, Loader2, Crown } from 'lucide-react'
@@ -89,6 +91,7 @@ export function SttPane({ grouped = false }: { grouped?: boolean }) {
 
   const isCloud = config.stt_provider === 'cloud'
   const isAppleSpeech = config.stt_provider === APPLE_SPEECH_PROVIDER
+  const isRealtime = config.stt_provider === REALTIME_PROVIDER
   const isCustomWhisper = config.stt_provider === CUSTOM_WHISPER_PROVIDER
   const isVolcengineDoubao = config.stt_provider === 'volcengine-doubao'
   const isAliyunQwen3 = config.stt_provider === 'aliyun-qwen3-asr'
@@ -105,8 +108,9 @@ export function SttPane({ grouped = false }: { grouped?: boolean }) {
         ? 'wss://dashscope-intl.aliyuncs.com/api-ws/v1/realtime'
         : 'wss://dashscope.aliyuncs.com/api-ws/v1/realtime',
   }
-  const credentialProvider = isCustomWhisper ? CUSTOM_WHISPER_PROVIDER : config.stt_provider
-  const legacyApiKey = isCustomWhisper ? config.stt_custom_api_key : config.stt_api_key
+  const customSlot = useCustomWhisperSlot(isCustomWhisper ? config.stt_custom_base_url : null)
+  const credentialProvider = isCustomWhisper ? customSlot : config.stt_provider
+  const legacyApiKey = isCustomWhisper ? '' : config.stt_api_key
   const volcengineResourceId =
     config.stt_volcengine_resource_id || VOLCENGINE_STT_RESOURCES[0].value
   const {
@@ -114,7 +118,12 @@ export function SttPane({ grouped = false }: { grouped?: boolean }) {
     error: credentialErrorMessage,
     edit: editCredential,
     flush: flushCredential,
-  } = useProviderCredential('stt', credentialProvider, legacyApiKey, !isCloud && !isAppleSpeech)
+  } = useProviderCredential(
+    'stt',
+    credentialProvider ?? '',
+    legacyApiKey,
+    Boolean(credentialProvider) && !isCloud && !isAppleSpeech && !isRealtime,
+  )
   const [sttDiagnostics, setSttDiagnostics] = useState<SttProviderDiagnostics | null>(null)
   const supportsAppleSpeech = platformCapabilities
     ? platformCapabilities.os === 'macos'
@@ -634,7 +643,8 @@ export function SttPane({ grouped = false }: { grouped?: boolean }) {
         </SettingsRow>
       )}
 
-      {!isCloud && !isAppleSpeech && (
+      {isRealtime && <RealtimeFields />}
+      {!isCloud && !isAppleSpeech && !isRealtime && (
         <SettingsRow
           title={isCustomWhisper ? t('settings.customSttApiKeyOptional') : t('settings.apiKey')}
           description={
@@ -647,6 +657,7 @@ export function SttPane({ grouped = false }: { grouped?: boolean }) {
               aria-label={
                 isCustomWhisper ? t('settings.customSttApiKeyOptional') : t('settings.apiKey')
               }
+              disabled={!credentialProvider}
               value={apiKeyDraft}
               onChange={(e) => {
                 editCredential(e.target.value)

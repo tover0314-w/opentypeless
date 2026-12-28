@@ -188,6 +188,15 @@ fn static_provider_capability(provider_id: &str) -> SttRecordingCapability {
             RecordingLimitSource::ClientBuffer,
             "recordingLimits.reasons.clientBuffer",
         ),
+        super::config::CUSTOM_REALTIME_PROVIDER => capability(
+            provider_id,
+            SttTransport::Streaming,
+            600,
+            720,
+            None,
+            RecordingLimitSource::ClientBuffer,
+            "recordingLimits.reasons.realtimeBuffer",
+        ),
         "custom-whisper" => capability(
             provider_id,
             SttTransport::FileUpload,
@@ -429,6 +438,13 @@ mod tests {
             (
                 "siliconflow",
                 SttTransport::FileUpload,
+                600,
+                720,
+                RecordingLimitSource::ClientBuffer,
+            ),
+            (
+                super::super::config::CUSTOM_REALTIME_PROVIDER,
+                SttTransport::Streaming,
                 600,
                 720,
                 RecordingLimitSource::ClientBuffer,

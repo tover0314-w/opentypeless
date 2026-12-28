@@ -11,6 +11,7 @@ export const APP_CONFIG_FIELD_POLICY = {
   stt_custom_preset: 'editable',
   stt_custom_base_url: 'editable',
   stt_custom_model: 'editable',
+  stt_realtime: 'editable',
   stt_volcengine_resource_id: 'editable',
   stt_aliyun_qwen_region: 'editable',
   stt_language: 'editable',
@@ -103,6 +104,8 @@ export function mergeAppConfigDraft(
   )
   return {
     ...merged,
+    stt_custom_api_key:
+      merged.stt_custom_base_url === draft.stt_custom_base_url ? merged.stt_custom_api_key : '',
     hotkeys,
     hotkey: hotkeyFromBinding(hotkeys.dictation),
     ask_hotkey: hotkeys.ask ? hotkeyFromBinding(hotkeys.ask) : '',

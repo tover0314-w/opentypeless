@@ -13,7 +13,11 @@ import {
   recoverUnfinishedTake,
   stopAskFlow,
 } from '../../lib/tauri'
-import { capsuleErrorKeyFromPayload, type CapsuleErrorKey } from '../../lib/capsuleError'
+import {
+  capsuleErrorKeyFromPayload,
+  isRealtimeErrorKey,
+  type CapsuleErrorKey,
+} from '../../lib/capsuleError'
 import { historyRetryErrorKey } from '../../lib/historyRetryError'
 import {
   getCapsuleSize,
@@ -400,6 +404,9 @@ function FinishTooltip({ id, tone }: { id: string; tone: CapsuleTone }) {
 }
 
 const RETRYABLE_ERRORS = new Set<CapsuleErrorKey>([
+  'realtime_closed',
+  'realtime_network',
+  'realtime_server',
   'stt_timeout',
   'stt_connection_failed',
   'stt_failed',
@@ -441,7 +448,9 @@ function ErrorAlert() {
       : null,
   )
   const messageKey = useAppStore((s) => s.pipelineErrorMessageKey)
-  const retryAvailable = useAppStore((s) => s.retryAvailable)
+  const sessionId = useAppStore((s) => s.pipelineErrorSessionId)
+  const retryId = useAppStore((s) => s.retrySessionId)
+  const retryAvailable = sessionId !== null && sessionId === retryId
   const failedTakeId = useAppStore((s) => s.failedTakeId)
   const idle = useAppStore((s) => s.pipelineState === 'idle')
   const { retrying, retryAndCopy } = useRetryAndCopy()
@@ -460,7 +469,8 @@ function ErrorAlert() {
           current.pipelineError !== pipelineError ||
           current.pipelineErrorKey !== errorKey ||
           current.failedTakeId !== failedTakeId ||
-          current.retryAvailable !== retryAvailable
+          current.pipelineErrorSessionId !== sessionId ||
+          current.retrySessionId !== retryId
         )
           return
         setPipelineError(null)
@@ -476,6 +486,8 @@ function ErrorAlert() {
     pipelineError,
     errorKey,
     retryAvailable,
+    sessionId,
+    retryId,
     recoverable,
     failedTakeId,
   ])
@@ -497,6 +509,7 @@ function ErrorAlert() {
         return
       state.setPipelineErrorKey(capsuleErrorKeyFromPayload(String(error)))
       const messageKey = historyRetryErrorKey(error)
+      if (messageKey === 'history.retryTargetChanged') state.setRetrySessionId(null)
       state.setPipelineError(t(messageKey), messageKey)
     })
   }
@@ -519,7 +532,9 @@ function ErrorAlert() {
     errorKey !== 'stt_no_speech_detected'
 
   const showRetryTitle =
-    errorKey !== 'stt_empty_result' && (recoverable || (retryable && errorKey !== 'unknown'))
+    !isRealtimeErrorKey(errorKey) &&
+    errorKey !== 'stt_empty_result' &&
+    (recoverable || (retryable && errorKey !== 'unknown'))
   const title = upgradeSource
     ? t('experience.quotaBlocked')
     : showRetryTitle

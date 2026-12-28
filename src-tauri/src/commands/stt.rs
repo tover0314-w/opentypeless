@@ -1,4 +1,4 @@
-use crate::credentials::{resolve_config_secret, SystemCredentialVault};
+use crate::credentials::{resolve_stt_endpoint_secret, SystemCredentialVault};
 use crate::storage;
 use crate::stt;
 use crate::stt::SttProvider;
@@ -12,6 +12,51 @@ fn ensure_stt_configuration_window(label: &str) -> Result<(), String> {
     } else {
         Err("STT configuration requests are only allowed from the main window".to_string())
     }
+}
+
+#[tauri::command]
+pub fn custom_whisper_credential_slot<R: tauri::Runtime>(
+    window: tauri::Window<R>,
+    base_url: String,
+) -> Result<String, String> {
+    ensure_stt_configuration_window(window.label())?;
+    crate::credentials::custom_whisper_slot(&base_url)
+}
+
+#[tauri::command]
+pub fn realtime_credential_slot<R: tauri::Runtime>(
+    window: tauri::Window<R>,
+    settings: stt::openai_realtime::RealtimeConfig,
+) -> Result<String, String> {
+    ensure_stt_configuration_window(window.label())?;
+    settings
+        .endpoint_url()
+        .map_err(|e| e.to_user_error().code)?;
+    Ok(settings.credential_provider())
+}
+
+/// Negotiate a transcription session without opening a microphone or uploading audio.
+#[tauri::command]
+pub async fn test_realtime_connection<R: tauri::Runtime>(
+    window: tauri::Window<R>,
+    settings: stt::openai_realtime::RealtimeConfig,
+    language: String,
+) -> Result<u32, String> {
+    ensure_stt_configuration_window(window.label())?;
+    settings
+        .endpoint_url()
+        .map_err(|e| e.to_user_error().code)?;
+    let config = stt::SttConfig {
+        api_key: settings
+            .resolve_secret(&SystemCredentialVault)
+            .map_err(|_| crate::error::RealtimeFailure::Vault.code().to_string())?,
+        language: (language != "multi").then_some(language),
+        ..Default::default()
+    };
+    settings
+        .probe(&config)
+        .await
+        .map_err(|e| e.to_user_error().code)
 }
 
 #[tauri::command]
@@ -412,11 +457,23 @@ pub fn get_stt_provider_diagnostics<R: tauri::Runtime>(
     provider_region: Option<String>,
 ) -> Result<SttProviderDiagnostics, String> {
     ensure_stt_configuration_window(window.label())?;
-    let resolved_api_key = if provider == "cloud" {
+    // Invalid drafts still need diagnostics, but must never trigger a vault lookup.
+    let resolved_api_key = if provider == "cloud"
+        || (provider == stt::config::CUSTOM_WHISPER_PROVIDER
+            && stt::config::normalize_custom_whisper_endpoint(
+                custom_base_url.as_deref().unwrap_or_default(),
+            )
+            .is_err())
+    {
         String::new()
     } else {
-        resolve_config_secret(&api_key, "stt", &provider, &SystemCredentialVault)
-            .map_err(|e| e.to_string())?
+        resolve_stt_endpoint_secret(
+            &provider,
+            custom_base_url.as_deref(),
+            &api_key,
+            &SystemCredentialVault,
+        )
+        .map_err(|e| e.to_string())?
     };
 
     Ok(build_stt_provider_diagnostics(
@@ -475,8 +532,13 @@ pub async fn test_stt_connection<R: tauri::Runtime>(
         return Ok(has_managed_cloud_access(&body));
     }
 
-    let api_key = resolve_config_secret(&api_key, "stt", &provider, &SystemCredentialVault)
-        .map_err(|e| e.to_string())?;
+    let api_key = resolve_stt_endpoint_secret(
+        &provider,
+        custom_base_url.as_deref(),
+        &api_key,
+        &SystemCredentialVault,
+    )
+    .map_err(|e| e.to_string())?;
 
     if stt::config::stt_provider_requires_api_key(&provider) && api_key.is_empty() {
         return Ok(false);
@@ -663,7 +725,9 @@ mod tests {
             .invoke_handler(tauri::generate_handler![
                 get_stt_provider_diagnostics,
                 test_stt_connection,
-                bench_stt_connection
+                bench_stt_connection,
+                realtime_credential_slot,
+                test_realtime_connection,
             ])
             .build(tauri::test::mock_context(tauri::test::noop_assets()))
             .unwrap();
@@ -675,6 +739,8 @@ mod tests {
                 "get_stt_provider_diagnostics",
                 "test_stt_connection",
                 "bench_stt_connection",
+                "realtime_credential_slot",
+                "test_realtime_connection",
             ] {
                 let response = tauri::test::get_ipc_response(
                     &webview,
@@ -684,6 +750,7 @@ mod tests {
                         error: tauri::ipc::CallbackFn(1),
                         url: crate::test_ipc_origin().parse().unwrap(),
                         body: tauri::ipc::InvokeBody::Json(serde_json::json!({
+                            "settings": {}, "language": "multi",
                             "apiKey": "synthetic-key",
                             "provider": "cloud"
                         })),
@@ -985,8 +1052,13 @@ pub async fn bench_stt_connection<R: tauri::Runtime>(
         return Ok(elapsed);
     }
 
-    let api_key = resolve_config_secret(&api_key, "stt", &provider, &SystemCredentialVault)
-        .map_err(|e| e.to_string())?;
+    let api_key = resolve_stt_endpoint_secret(
+        &provider,
+        custom_base_url.as_deref(),
+        &api_key,
+        &SystemCredentialVault,
+    )
+    .map_err(|e| e.to_string())?;
 
     if stt::config::stt_provider_requires_api_key(&provider) && api_key.is_empty() {
         return Err("API key is empty".to_string());

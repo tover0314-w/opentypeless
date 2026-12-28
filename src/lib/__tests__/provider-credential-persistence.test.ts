@@ -28,6 +28,7 @@ describe('provider key persistence across a settings save', () => {
           value: string
           config: AppConfig
         }
+        if (command === 'custom_whisper_credential_slot') return 'custom-whisper-a' as never
         if (command === 'set_credential')
           vault.set(`${input.namespace}.${input.provider}`, input.value)
         if (command === 'update_config') {
@@ -103,8 +104,27 @@ describe('provider key persistence across a settings save', () => {
     expect(vault.size).toBe(0)
   })
 
+  it('drops an onboarding draft when the endpoint changes before saving', async () => {
+    const original = useAppStore.getState()
+    try {
+      useAppStore.setState({
+        config: { ...staleConfig, stt_provider: 'custom-whisper', llm_api_key: '' },
+      })
+      original.updateConfig({ stt_custom_base_url: 'https://b.example/v1' })
+      const next = useAppStore.getState().config
+      expect(next.stt_custom_api_key).toBe('')
+      await saveOnboardingConfig(next)
+      expect(vault.size).toBe(0)
+    } finally {
+      useAppStore.setState(original)
+    }
+  })
+
   it('saves the selected custom key without writing the inactive regular-provider key', async () => {
     await saveOnboardingConfig({ ...staleConfig, stt_provider: 'custom-whisper', llm_api_key: '' })
-    expect([...vault.entries()]).toEqual([['stt.custom-whisper', 'old-custom']])
+    expect(invoke).toHaveBeenCalledWith('custom_whisper_credential_slot', {
+      baseUrl: staleConfig.stt_custom_base_url,
+    })
+    expect([...vault.entries()]).toEqual([['stt.custom-whisper-a', 'old-custom']])
   })
 })

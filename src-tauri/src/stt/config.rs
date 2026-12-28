@@ -8,6 +8,7 @@
 use super::whisper_compat::WhisperCompatConfig;
 
 pub const APPLE_SPEECH_PROVIDER: &str = "apple-speech";
+pub const CUSTOM_REALTIME_PROVIDER: &str = "custom-openai-realtime";
 pub const CUSTOM_WHISPER_PROVIDER: &str = "custom-whisper";
 pub const CUSTOM_WHISPER_PRESET_SPEACHES: &str = "speaches";
 pub const CUSTOM_WHISPER_PRESET_CUSTOM: &str = "custom";
@@ -114,7 +115,7 @@ pub fn build_known_whisper_config(provider: &str) -> Option<WhisperCompatConfig>
 pub fn stt_provider_requires_api_key(provider: &str) -> bool {
     !matches!(
         provider,
-        "cloud" | CUSTOM_WHISPER_PROVIDER | APPLE_SPEECH_PROVIDER
+        "cloud" | CUSTOM_WHISPER_PROVIDER | CUSTOM_REALTIME_PROVIDER | APPLE_SPEECH_PROVIDER
     )
 }
 

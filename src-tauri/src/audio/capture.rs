@@ -159,6 +159,8 @@ pub struct AudioCaptureHandle {
 
 #[derive(Clone)]
 pub(crate) struct CaptureStatus {
+    // A dropped sender alone is not proof that capture flushed its final sample.
+    tail: Arc<std::sync::atomic::AtomicU8>,
     state: Arc<Mutex<CaptureState>>,
     failure: Arc<Mutex<Option<String>>>,
     last_input: Arc<Mutex<Option<std::time::Instant>>>,
@@ -166,16 +168,52 @@ pub(crate) struct CaptureStatus {
 }
 
 impl CaptureStatus {
+    // Scoped to this capture, even if another recording has already started.
+    pub(crate) fn request_stop(&self) {
+        *self.state.lock().unwrap_or_else(|e| e.into_inner()) = CaptureState::Idle;
+    }
+
+    const PENDING: u8 = 0;
+    const COMPLETE: u8 = 1;
+    const LOST: u8 = 2;
+
+    pub(crate) fn tail_complete(&self) -> bool {
+        self.tail.load(std::sync::atomic::Ordering::Acquire) == Self::COMPLETE
+    }
+
+    fn finish_tail(&self, delivered: bool) {
+        use std::sync::atomic::Ordering;
+        if delivered {
+            // Never undo an earlier overflow in the input callback.
+            let _ = self.tail.compare_exchange(
+                Self::PENDING,
+                Self::COMPLETE,
+                Ordering::Release,
+                Ordering::Relaxed,
+            );
+        } else {
+            self.tail.store(Self::LOST, Ordering::Release);
+            *self.failure.lock().unwrap_or_else(|e| e.into_inner()) =
+                Some("Incomplete audio tail".into());
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn confirm_test_tail(&self) {
+        self.finish_tail(true);
+    }
+
     pub(crate) fn heard_audio(&self) -> bool {
         self.heard_audio.load(std::sync::atomic::Ordering::SeqCst)
     }
 
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self {
             state: Arc::new(Mutex::new(initial_capture_state())),
             failure: Arc::new(Mutex::new(None)),
             last_input: Arc::new(Mutex::new(None)),
             heard_audio: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            tail: Default::default(),
         }
     }
 
@@ -243,6 +281,7 @@ impl AudioCaptureHandle {
                     failure: Arc::new(Mutex::new(None)),
                     last_input: Arc::new(Mutex::new(Some(std::time::Instant::now()))),
                     heard_audio: Arc::new(std::sync::atomic::AtomicBool::new(true)),
+                    tail: Default::default(),
                 },
             },
             stop_rx,
@@ -317,7 +356,7 @@ impl AudioCaptureHandle {
         // Signal the capture thread to stop
         self.stop_tx = None;
         *self.volume.lock().unwrap_or_else(|e| e.into_inner()) = 0.0;
-        *self.status.state.lock().unwrap_or_else(|e| e.into_inner()) = CaptureState::Idle;
+        self.status.request_stop();
     }
 
     pub fn get_volume(&self) -> f32 {
@@ -511,6 +550,7 @@ fn process_input_samples(data: &[f32], context: &InputProcessingContext) {
         .unwrap_or_else(|error| error.into_inner());
     for &sample in &resampled {
         if buffer.len() >= MAX_BUFFER_SAMPLES {
+            context.status.finish_tail(false);
             break;
         }
         let sample = (sample * 32767.0).clamp(-32768.0, 32767.0) as i16;
@@ -548,7 +588,7 @@ fn flush_remaining_samples(
     buffer: &mut Vec<i16>,
     samples_per_chunk: usize,
     sender: &mpsc::Sender<Vec<u8>>,
-) {
+) -> bool {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
     while !buffer.is_empty() {
         let chunk_size = buffer.len().min(samples_per_chunk.max(1));
@@ -562,7 +602,7 @@ fn flush_remaining_samples(
             }
             Err(mpsc::error::TrySendError::Closed(_)) => {
                 buffer.clear();
-                break;
+                return false;
             }
             Err(mpsc::error::TrySendError::Full(_)) => {
                 if std::time::Instant::now() >= deadline {
@@ -571,12 +611,13 @@ fn flush_remaining_samples(
                         buffer.len()
                     );
                     buffer.clear();
-                    break;
+                    return false;
                 }
                 std::thread::sleep(std::time::Duration::from_millis(5));
             }
         }
     }
+    true
 }
 
 fn build_input_stream_for_sample<T>(
@@ -756,13 +797,14 @@ fn run_capture(
 
     // Stream is dropped here, stopping capture
     drop(stream);
-    flush_remaining_samples(
+    let delivered = flush_remaining_samples(
         &mut final_buffer
             .lock()
             .unwrap_or_else(|error| error.into_inner()),
         samples_per_chunk,
         &final_sender,
     );
+    status.finish_tail(delivered);
     *status.state.lock().unwrap_or_else(|e| e.into_inner()) = CaptureState::Idle;
     tracing::info!("Audio capture stopped");
     Ok(())
@@ -961,6 +1003,7 @@ mod tests {
             failure: Arc::new(Mutex::new(None)),
             last_input: Arc::new(Mutex::new(None)),
             heard_audio: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            tail: Default::default(),
         };
         let volume = Arc::new(Mutex::new(0.5));
         let meter = CaptureMeter {
@@ -1007,6 +1050,7 @@ mod tests {
                 failure: Arc::new(Mutex::new(None)),
                 last_input: Arc::new(Mutex::new(Some(std::time::Instant::now()))),
                 heard_audio: Arc::new(std::sync::atomic::AtomicBool::new(true)),
+                tail: Default::default(),
             },
         };
         let meter = capture.meter();
@@ -1043,6 +1087,19 @@ mod tests {
     }
 
     #[test]
+    fn only_an_uninterrupted_flush_confirms_the_capture_tail() {
+        let status = CaptureStatus::new();
+        assert!(!status.tail_complete());
+        status.finish_tail(false);
+        status.finish_tail(true);
+        assert!(!status.tail_complete());
+        assert!(status.error().is_some());
+        let good = CaptureStatus::new();
+        good.finish_tail(true);
+        assert!(good.tail_complete());
+    }
+
+    #[test]
     fn shutdown_flush_waits_for_a_slow_consumer_and_preserves_order() {
         let (sender, mut receiver) = mpsc::channel(1);
         sender.try_send(vec![9, 0]).unwrap();
@@ -1072,7 +1129,7 @@ mod tests {
         send_complete_chunks(&mut pending, 2, &sender);
         assert!(pending.is_empty());
         pending.push(3);
-        flush_remaining_samples(&mut pending, 2, &sender);
+        assert!(!flush_remaining_samples(&mut pending, 2, &sender));
         assert!(pending.is_empty());
     }
 

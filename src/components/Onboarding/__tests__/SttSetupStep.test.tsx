@@ -8,6 +8,14 @@ import { STT_PROVIDERS } from '../../../lib/constants'
 const mockStore = {
   config: {
     stt_provider: 'deepgram',
+    stt_realtime: {
+      endpoint: '',
+      model: '',
+      authentication: 'bearer',
+      wire_rate: 24000,
+      turn_detection: 'manual',
+      allow_insecure_remote: false,
+    },
     stt_api_key: '',
     stt_custom_api_key: '',
     stt_custom_base_url: 'http://localhost:8000/v1',
@@ -50,6 +58,14 @@ beforeEach(() => {
   vi.clearAllMocks()
   mockStore.config = {
     stt_provider: 'deepgram',
+    stt_realtime: {
+      endpoint: '',
+      model: '',
+      authentication: 'bearer',
+      wire_rate: 24000,
+      turn_detection: 'manual',
+      allow_insecure_remote: false,
+    },
     stt_api_key: '',
     stt_custom_api_key: '',
     stt_custom_base_url: 'http://localhost:8000/v1',

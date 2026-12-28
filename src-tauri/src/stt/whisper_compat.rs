@@ -108,6 +108,7 @@ impl SttProvider for WhisperCompatProvider {
 
     async fn send_audio(&mut self, chunk: &[u8]) -> Result<(), AppError> {
         if self.audio_buffer.len() + chunk.len() > MAX_AUDIO_BYTES {
+            self.stt_config = None;
             return Err(AppError::Config(format!(
                 "{}: audio exceeds maximum length (~12 min)",
                 self.provider_config.provider_name
@@ -250,6 +251,15 @@ impl SttProvider for WhisperCompatProvider {
                 }
                 Err(e) => return Err(upload_error(e)),
             }
+        }
+    }
+
+    fn retain_unsent_audio(&mut self, chunk: &[u8]) {
+        if self.audio_buffer.len() + chunk.len() > MAX_AUDIO_BYTES {
+            self.stt_config = None;
+            self.audio_buffer.clear();
+        } else if self.stt_config.is_some() {
+            self.audio_buffer.extend_from_slice(chunk);
         }
     }
 
@@ -643,7 +653,7 @@ mod tests {
         provider.send_audio(&[1, 0, 2, 0]).await.unwrap();
         assert!(provider.disconnect().await.is_err());
         let retained = provider.take_retry_audio().unwrap();
-        let mut replay = WhisperCompatProvider::new(retained.provider);
+        let mut replay = retained.provider.build(None);
         replay.connect(&retained.config).await.unwrap();
         replay.send_audio(&retained.pcm).await.unwrap();
         assert_eq!(

@@ -578,7 +578,12 @@ describe('practice controls', () => {
 
   it.each(
     UI_LANGUAGES.flatMap((language) =>
-      ['microphone_permission_required', 'stt_no_speech_detected'].map((code) => ({
+      [
+        'microphone_permission_required',
+        'stt_no_speech_detected',
+        'realtime_server',
+        'realtime_closed',
+      ].map((code) => ({
         language: language.value,
         label: language.label,
         code,

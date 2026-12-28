@@ -210,6 +210,31 @@ export function isAppConfigSnapshot(value: unknown): value is AppConfig {
     const allowed = enumValues[field]
     if (allowed && !allowed.includes(incoming as string)) return false
   }
+  const realtime = value.stt_realtime
+  if (
+    !record(realtime) ||
+    Object.keys(realtime).length !== 6 ||
+    typeof realtime.endpoint !== 'string' ||
+    typeof realtime.model !== 'string' ||
+    (realtime.authentication !== 'bearer' && realtime.authentication !== 'none') ||
+    (realtime.wire_rate !== 16000 && realtime.wire_rate !== 24000) ||
+    typeof realtime.allow_insecure_remote !== 'boolean'
+  )
+    return false
+  const detection = realtime.turn_detection
+  if (detection !== 'manual') {
+    if (!record(detection) || Object.keys(detection).length !== 1) return false
+    const vad = detection.server_vad_ordered_pong
+    if (
+      !record(vad) ||
+      Object.keys(vad).length !== 1 ||
+      typeof vad.silence_ms !== 'number' ||
+      !Number.isInteger(vad.silence_ms) ||
+      vad.silence_ms < 1 ||
+      vad.silence_ms > 65535
+    )
+      return false
+  }
   const translation = value.translation
   const flags = value.voice_routing_flags
   const variants = value.language_variants

@@ -132,6 +132,12 @@ fn prepare_config_for_save(mut config: storage::AppConfig) -> Result<storage::Ap
     config.stt_api_key.clear();
     config.stt_custom_api_key.clear();
     config.llm_api_key.clear();
+    if !config.stt_realtime.endpoint.is_empty() {
+        config
+            .stt_realtime
+            .endpoint_url()
+            .map_err(|e| e.to_string())?;
+    }
     sync_hotkey_fields_before_save(&mut config);
     crate::hotkey::validate_hotkey_config(&config.hotkeys).map_err(|e| e.to_string())?;
     config.normalize_values();

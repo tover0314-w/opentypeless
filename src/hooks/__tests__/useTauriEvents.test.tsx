@@ -896,10 +896,20 @@ describe('useTauriEvents', () => {
     expect(useAppStore.getState().failedTakeId).toBeNull()
 
     act(() => {
-      eventListeners.get('pipeline:error')?.({ payload: { code: 'stt_timeout' } })
-      eventListeners.get('pipeline:failed_take')?.({ payload: { historyId: 5 } })
+      eventListeners.get('pipeline:error')?.({ payload: { code: 'stt_timeout', sessionId: 1 } })
+      eventListeners.get('pipeline:failed_take')?.({ payload: { historyId: 5, sessionId: 1 } })
     })
     expect(useAppStore.getState().failedTakeId).toBe(5)
+    act(() => {
+      eventListeners.get('pipeline:state')?.({ payload: 'preparing' })
+      eventListeners.get('pipeline:state')?.({ payload: 'recording' })
+      eventListeners.get('pipeline:error')?.({ payload: { code: 'realtime_closed', sessionId: 2 } })
+      eventListeners.get('pipeline:state')?.({ payload: 'idle' })
+      eventListeners.get('pipeline:failed_take')?.({ payload: { historyId: 12, sessionId: 2 } })
+      eventListeners.get('pipeline:failed_take')?.({ payload: { historyId: 11, sessionId: 1 } })
+      eventListeners.get('pipeline:failed_take')?.({ payload: { historyId: 99 } })
+    })
+    expect(useAppStore.getState().failedTakeId).toBe(12)
 
     act(() => {
       eventListeners.get('pipeline:error')?.({ payload: { code: 'llm_failed' } })

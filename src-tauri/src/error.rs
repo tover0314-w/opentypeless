@@ -11,10 +11,40 @@ pub struct UserError {
     pub retry_count: u32,
 }
 
+/// Stable codes only: never expose an endpoint, TLS diagnostic or response body.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RealtimeFailure {
+    Network,
+    Permission,
+    Tls,
+    Authentication,
+    Protocol,
+    Server,
+    Closed,
+    Settings,
+    Vault,
+}
+impl RealtimeFailure {
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::Network => "realtime_network",
+            Self::Permission => "realtime_permission",
+            Self::Tls => "realtime_tls",
+            Self::Authentication => "realtime_auth",
+            Self::Protocol => "realtime_protocol",
+            Self::Server => "realtime_server",
+            Self::Closed => "realtime_closed",
+            Self::Settings => "realtime_settings",
+            Self::Vault => "realtime_vault",
+        }
+    }
+}
+
 /// Internal error type used throughout the Rust backend.
 /// Provides `is_retryable()` for retry logic and `to_user_error()` for frontend display.
 #[derive(Debug)]
 pub enum AppError {
+    Realtime(RealtimeFailure),
     Network(String),
     Timeout(Duration),
     Api { status: u16, body: String },
@@ -85,6 +115,9 @@ pub fn emit_owned_cloud_session_invalid<R: tauri::Runtime>(
 impl AppError {
     pub fn is_retryable(&self) -> bool {
         match self {
+            AppError::Realtime(kind) => {
+                matches!(kind, RealtimeFailure::Network | RealtimeFailure::Closed)
+            }
             AppError::Network(_) => true,
             AppError::Timeout(_) => true,
             AppError::Api { status, .. } => *status >= 500,
@@ -100,6 +133,7 @@ impl AppError {
 
     pub fn to_user_error(&self) -> UserError {
         let (code, details) = match self {
+            AppError::Realtime(kind) => (kind.code().to_string(), None),
             AppError::Network(msg) => ("stt_timeout".to_string(), Some(msg.clone())),
             AppError::Timeout(_) => ("stt_timeout".to_string(), None),
             AppError::Api { status, body: _ } => {
@@ -161,6 +195,7 @@ impl AppError {
 impl std::fmt::Display for AppError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            AppError::Realtime(kind) => f.write_str(kind.code()),
             AppError::Network(msg) => write!(f, "Network error: {}", msg),
             AppError::Timeout(d) => write!(f, "Timeout after {:.1}s", d.as_secs_f64()),
             AppError::Api { status, body } => write!(f, "API error {}: {}", status, body),

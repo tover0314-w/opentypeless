@@ -65,15 +65,15 @@ describe('capsule language integration', () => {
     async (code) => {
       render(<Harness />)
       await waitFor(() => expect(listeners.has('pipeline:error')).toBe(true))
-      await send('pipeline:error', { code })
-      act(() => useAppStore.getState().setRetryAvailable(true))
+      await send('pipeline:error', { code, sessionId: 7 })
+      await send('pipeline:retry_available', 7)
       const stored = useAppStore.getState().pipelineError
       for (const language of UI_LANGUAGES) {
         await send('config:patch', { ui_language: language.value })
         const alert = screen.getByRole('alert')
         expect(alert).toHaveTextContent(i18n.t(`capsule.errors.${code}`))
         expect(useAppStore.getState().pipelineError).toBe(stored)
-        expect(useAppStore.getState().retryAvailable).toBe(true)
+        expect(useAppStore.getState().retrySessionId).toBe(7)
       }
     },
   )

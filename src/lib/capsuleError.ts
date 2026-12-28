@@ -4,9 +4,19 @@ export type PipelineErrorPayload =
       code: string
       details?: string
       retry_count?: number
+      sessionId?: number
     }
 
 export type CapsuleErrorKey =
+  | 'realtime_network'
+  | 'realtime_permission'
+  | 'realtime_tls'
+  | 'realtime_auth'
+  | 'realtime_protocol'
+  | 'realtime_server'
+  | 'realtime_closed'
+  | 'realtime_settings'
+  | 'realtime_vault'
   | 'authentication_required'
   | 'microphone_permission_required'
   | 'microphone_permission_ready'
@@ -40,6 +50,15 @@ export type CapsuleErrorKey =
   | 'unknown'
 
 const structuredCapsuleErrorKeys = new Set<CapsuleErrorKey>([
+  'realtime_network',
+  'realtime_permission',
+  'realtime_tls',
+  'realtime_auth',
+  'realtime_protocol',
+  'realtime_server',
+  'realtime_closed',
+  'realtime_settings',
+  'realtime_vault',
   'authentication_required',
   'microphone_permission_required',
   'microphone_permission_ready',
@@ -76,6 +95,14 @@ function isStructuredCapsuleErrorKey(code: string): code is CapsuleErrorKey {
   return structuredCapsuleErrorKeys.has(code as CapsuleErrorKey)
 }
 
+export type RealtimeErrorKey = Extract<CapsuleErrorKey, `realtime_${string}`>
+
+export function isRealtimeErrorKey(code: unknown): code is RealtimeErrorKey {
+  return (
+    typeof code === 'string' && code.startsWith('realtime_') && isStructuredCapsuleErrorKey(code)
+  )
+}
+
 export function capsuleErrorKeyFromPayload(payload: PipelineErrorPayload): CapsuleErrorKey {
   if (typeof payload !== 'string') {
     if ((payload.code === 'stt_failed' || payload.code === 'audio_failed') && payload.details) {
@@ -86,6 +113,7 @@ export function capsuleErrorKeyFromPayload(payload: PipelineErrorPayload): Capsu
   }
 
   const normalized = payload.trim().toLowerCase()
+  if (isRealtimeErrorKey(normalized)) return normalized
   if (normalized === 'stt_empty_result' || normalized === 'stt_no_speech_detected')
     return normalized
   if (isStructuredCapsuleErrorKey(normalized) && normalized.startsWith('ask_web_search_')) {

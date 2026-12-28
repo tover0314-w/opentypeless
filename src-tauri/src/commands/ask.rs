@@ -1863,15 +1863,6 @@ async fn start_reserved_ask_with_options(
             );
         }
 
-        let custom_whisper_config = if config.stt_provider == stt::config::CUSTOM_WHISPER_PROVIDER
-        {
-            Some(stt::config::build_custom_whisper_config(
-                &config.stt_custom_base_url,
-                &config.stt_custom_model,
-            )?)
-        } else {
-            None
-        };
         let operation_id = generate_cloud_operation_id();
         let stt_config = build_ask_stt_config(&config, stt_api_key, operation_id.clone());
         let managed_cloud_session_token =
@@ -1882,12 +1873,8 @@ async fn start_reserved_ask_with_options(
         if let Some(session_token) = managed_cloud_session_token.clone() {
             stt::cloud::warm_managed_cloud_on_intent(client.inner().clone(), session_token);
         }
-        let mut provider = stt::create_provider(
-            &config.stt_provider,
-            custom_whisper_config,
-            Some(client.inner().clone()),
-        )
-        .map_err(|e| e.to_string())?;
+        let mut provider = stt::create_for_config(&config, client.inner().clone())
+            .map_err(|e| e.to_string())?;
         let (mut handle, mut audio_rx) =
             AudioCaptureHandle::start(AudioConfig::for_device(&config.microphone_device))
             .map_err(|e| map_audio_capture_error(&e.to_string()))?;

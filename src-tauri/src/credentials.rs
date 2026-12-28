@@ -265,13 +265,21 @@ fn decode_stored_credential(stored: &str) -> Result<StoredCredential> {
     }
 }
 
+// Not an STT/LLM namespace: neither credential IPC nor any provider can
+// resolve an unbound legacy key, including after the address is corrected.
+pub(crate) const UNBOUND_NAMESPACE: &str = "unbound";
+
 pub fn migrate_legacy_config_secrets<V: CredentialVault + CredentialSecretReader>(
     config: &mut AppConfig,
     vault: &V,
 ) -> Result<CredentialMigrationReport> {
     let mut pending = Vec::new();
 
-    if !config.stt_api_key.trim().is_empty() {
+    let migrate_hosted = !matches!(
+        config.stt_provider.as_str(),
+        crate::stt::config::CUSTOM_REALTIME_PROVIDER | crate::stt::config::CUSTOM_WHISPER_PROVIDER
+    ) && !config.stt_api_key.trim().is_empty();
+    if migrate_hosted {
         pending.push((
             "stt".to_string(),
             config.stt_provider.clone(),
@@ -279,9 +287,13 @@ pub fn migrate_legacy_config_secrets<V: CredentialVault + CredentialSecretReader
         ));
     }
     if !config.stt_custom_api_key.trim().is_empty() {
+        let (namespace, slot) = match custom_whisper_slot(&config.stt_custom_base_url) {
+            Ok(slot) => ("stt", slot),
+            Err(_) => (UNBOUND_NAMESPACE, "custom-whisper".to_owned()),
+        };
         pending.push((
-            "stt".to_string(),
-            "custom-whisper".to_string(),
+            namespace.to_owned(),
+            slot,
             config.stt_custom_api_key.clone(),
         ));
     }
@@ -294,15 +306,17 @@ pub fn migrate_legacy_config_secrets<V: CredentialVault + CredentialSecretReader
     }
 
     let mut migrated = Vec::new();
-    for (namespace, provider, secret) in &pending {
-        // Migration imports missing entries only. Explicit key changes use
-        // set_credential, so an old settings snapshot cannot replace a newer key.
-        if vault
+    for (namespace, provider, secret) in &mut pending {
+        // Never overwrite rotated provider keys. Quarantine has no "newer
+        // wins" rule: a different unbound secret must not be discarded.
+        let stored = vault
             .get_secret(namespace, provider)
-            .map_err(|_| anyhow!("Could not read provider credential during migration"))?
-            .is_some_and(|stored| !stored.trim().is_empty())
-        {
-            continue;
+            .map_err(|_| anyhow!("Could not read provider credential during migration"))?;
+        if let Some(existing) = stored.filter(|value| !value.trim().is_empty()) {
+            if namespace != UNBOUND_NAMESPACE || existing == *secret {
+                continue;
+            }
+            *provider = format!("custom-whisper-{}", uuid::Uuid::new_v4());
         }
         vault
             .set_secret(namespace, provider, secret)
@@ -321,16 +335,10 @@ pub fn migrate_legacy_config_secrets<V: CredentialVault + CredentialSecretReader
         });
     }
 
-    if pending
-        .iter()
-        .any(|(namespace, provider, _)| namespace == "stt" && provider != "custom-whisper")
-    {
+    if migrate_hosted {
         config.stt_api_key.clear();
     }
-    if pending
-        .iter()
-        .any(|(namespace, provider, _)| namespace == "stt" && provider == "custom-whisper")
-    {
+    if !config.stt_custom_api_key.trim().is_empty() {
         config.stt_custom_api_key.clear();
     }
     if pending.iter().any(|(namespace, _, _)| namespace == "llm") {
@@ -366,12 +374,29 @@ pub fn resolve_config_secret<V: CredentialSecretReader>(
         .unwrap_or_default())
 }
 
-pub fn stt_credential_provider(config: &AppConfig) -> &str {
-    if config.stt_provider == crate::stt::config::CUSTOM_WHISPER_PROVIDER {
-        crate::stt::config::CUSTOM_WHISPER_PROVIDER
-    } else {
-        &config.stt_provider
+/// The request builder and vault must use the same normalized route, including
+/// routing queries. A legacy shared vault entry has no trustworthy origin:
+/// never copy it to whichever URL happens to be selected on the next load.
+pub(crate) fn custom_whisper_slot(base_url: &str) -> Result<String, String> {
+    use sha2::{Digest, Sha256};
+    let endpoint = crate::stt::config::normalize_custom_whisper_endpoint(base_url)?;
+    Ok(format!(
+        "custom-whisper-{:x}",
+        Sha256::digest(endpoint.as_bytes())
+    ))
+}
+
+pub(crate) fn resolve_stt_endpoint_secret(
+    provider: &str,
+    base_url: Option<&str>,
+    explicit_secret: &str,
+    vault: &impl CredentialSecretReader,
+) -> Result<String> {
+    if provider == crate::stt::config::CUSTOM_WHISPER_PROVIDER {
+        let slot = custom_whisper_slot(base_url.unwrap_or_default()).map_err(anyhow::Error::msg)?;
+        return resolve_config_secret(explicit_secret, "stt", &slot, vault);
     }
+    resolve_config_secret(explicit_secret, "stt", provider, vault)
 }
 
 pub fn resolve_stt_config_secret<V: CredentialSecretReader>(
@@ -381,14 +406,22 @@ pub fn resolve_stt_config_secret<V: CredentialSecretReader>(
     if config.stt_provider == crate::stt::config::APPLE_SPEECH_PROVIDER {
         return Ok(String::new());
     }
-    let provider = stt_credential_provider(config);
+    if config.stt_provider == crate::stt::config::CUSTOM_REALTIME_PROVIDER {
+        return config.stt_realtime.resolve_secret(vault);
+    }
+    let provider = config.stt_provider.as_str();
     let legacy_secret = if provider == crate::stt::config::CUSTOM_WHISPER_PROVIDER {
         &config.stt_custom_api_key
     } else {
         &config.stt_api_key
     };
 
-    resolve_config_secret(legacy_secret, "stt", provider, vault)
+    resolve_stt_endpoint_secret(
+        provider,
+        Some(&config.stt_custom_base_url),
+        legacy_secret,
+        vault,
+    )
 }
 
 pub fn resolve_llm_config_secret<V: CredentialSecretReader>(
@@ -464,6 +497,7 @@ mod tests {
         };
         let vault = MemoryVault::default();
 
+        let slot = custom_whisper_slot(&config.stt_custom_base_url).unwrap();
         let report = migrate_legacy_config_secrets(&mut config, &vault).unwrap();
 
         assert_eq!(
@@ -476,7 +510,7 @@ mod tests {
                 ),
                 (
                     "stt".to_string(),
-                    "custom-whisper".to_string(),
+                    slot.clone(),
                     "custom-stt-secret".to_string()
                 ),
                 (
@@ -495,7 +529,7 @@ mod tests {
                 },
                 CredentialRef {
                     namespace: "stt".to_string(),
-                    provider: "custom-whisper".to_string(),
+                    provider: slot,
                 },
                 CredentialRef {
                     namespace: "llm".to_string(),
@@ -509,6 +543,86 @@ mod tests {
     }
 
     #[test]
+    fn invalid_legacy_address_does_not_block_other_migrations_or_authorize_the_repaired_url() {
+        let vault = MemoryVault::default();
+        let mut config = AppConfig {
+            stt_provider: "deepgram".into(),
+            stt_api_key: "hosted".into(),
+            llm_provider: "openai".into(),
+            llm_api_key: "language".into(),
+            stt_custom_base_url: "invalid address".into(),
+            stt_custom_api_key: "orphan".into(),
+            ..Default::default()
+        };
+        let mut stale = config.clone();
+        let report = migrate_legacy_config_secrets(&mut config, &vault).unwrap();
+        assert_eq!(report.migrated.len(), 3);
+        assert!(config.stt_custom_api_key.is_empty());
+        assert_eq!(
+            resolve_stt_config_secret(&config, &vault).unwrap(),
+            "hosted"
+        );
+        assert_eq!(
+            resolve_llm_config_secret(&config, &vault).unwrap(),
+            "language"
+        );
+        assert_eq!(
+            vault
+                .get_secret(UNBOUND_NAMESPACE, "custom-whisper")
+                .unwrap()
+                .as_deref(),
+            Some("orphan")
+        );
+        assert!(migrate_legacy_config_secrets(&mut stale, &vault)
+            .unwrap()
+            .migrated
+            .is_empty());
+        config.stt_provider = crate::stt::config::CUSTOM_WHISPER_PROVIDER.into();
+        config.stt_custom_base_url = "https://fixed.example/v1".into();
+        assert!(migrate_legacy_config_secrets(&mut config, &vault)
+            .unwrap()
+            .migrated
+            .is_empty());
+        assert_eq!(resolve_stt_config_secret(&config, &vault).unwrap(), "");
+        assert_eq!(vault.records().len(), 3);
+    }
+
+    #[test]
+    fn unbound_keys_survive_collisions_and_failed_storage() {
+        let mut config = AppConfig {
+            stt_custom_base_url: String::new(),
+            stt_custom_api_key: "second".into(),
+            ..Default::default()
+        };
+        let unavailable = MemoryVault::with_failure("custom-whisper");
+        assert!(migrate_legacy_config_secrets(&mut config, &unavailable).is_err());
+        assert_eq!(config.stt_custom_api_key, "second");
+        let vault = MemoryVault::default();
+        vault
+            .set_secret(UNBOUND_NAMESPACE, "custom-whisper", "first")
+            .unwrap();
+        let report = migrate_legacy_config_secrets(&mut config, &vault).unwrap();
+        assert_eq!(report.migrated.len(), 1);
+        let entry = &report.migrated[0];
+        assert_eq!(entry.namespace, UNBOUND_NAMESPACE);
+        assert_eq!(
+            vault
+                .get_secret(UNBOUND_NAMESPACE, "custom-whisper")
+                .unwrap()
+                .as_deref(),
+            Some("first")
+        );
+        assert_eq!(
+            vault
+                .get_secret(&entry.namespace, &entry.provider)
+                .unwrap()
+                .as_deref(),
+            Some("second")
+        );
+        assert!(config.stt_custom_api_key.is_empty());
+    }
+
+    #[test]
     fn stale_onboarding_keys_cannot_overwrite_rotated_vault_keys() {
         let stale = AppConfig {
             stt_provider: "groq-whisper".to_string(),
@@ -519,11 +633,10 @@ mod tests {
             ..AppConfig::default()
         };
         let vault = MemoryVault::default();
+        let slot = custom_whisper_slot(&stale.stt_custom_base_url).unwrap();
         migrate_legacy_config_secrets(&mut stale.clone(), &vault).unwrap();
         vault.set_secret("stt", "groq-whisper", "new-stt").unwrap();
-        vault
-            .set_secret("stt", "custom-whisper", "new-custom")
-            .unwrap();
+        vault.set_secret("stt", &slot, "new-custom").unwrap();
         vault.set_secret("llm", "gemini", "new-llm").unwrap();
         let writes_before_save = vault.records().len();
         for _ in 0..2 {
@@ -543,10 +656,7 @@ mod tests {
                 "new-llm"
             );
             assert_eq!(
-                vault
-                    .get_secret("stt", "custom-whisper")
-                    .unwrap()
-                    .as_deref(),
+                vault.get_secret("stt", &slot).unwrap().as_deref(),
                 Some("new-custom")
             );
         }
@@ -873,7 +983,10 @@ mod tests {
         impl CredentialSecretReader for UnavailableVault {
             fn get_secret(&self, namespace: &str, provider: &str) -> Result<Option<String>> {
                 assert_eq!(namespace, "stt");
-                assert_eq!(provider, crate::stt::config::CUSTOM_WHISPER_PROVIDER);
+                assert_eq!(
+                    provider,
+                    custom_whisper_slot(&AppConfig::default().stt_custom_base_url).unwrap()
+                );
                 Err(anyhow!("synthetic-private-vault-detail"))
             }
         }
@@ -888,6 +1001,49 @@ mod tests {
                 .unwrap_err()
                 .to_string(),
             "Could not read provider credential from the system vault"
+        );
+    }
+
+    #[test]
+    fn independent_url_and_key_saves_never_cross_custom_whisper_routes() {
+        let vault = MemoryVault::default();
+        let mut config = AppConfig {
+            stt_provider: crate::stt::config::CUSTOM_WHISPER_PROVIDER.into(),
+            stt_custom_base_url: "https://a.example/v1/".into(),
+            ..Default::default()
+        };
+        vault
+            .set_secret("stt", "custom-whisper", "unbound")
+            .unwrap();
+        let a = custom_whisper_slot(&config.stt_custom_base_url).unwrap();
+        let b = custom_whisper_slot("https://b.example/v1").unwrap();
+        assert_eq!(
+            a,
+            custom_whisper_slot("https://A.example:443/v1/audio/transcriptions").unwrap()
+        );
+        assert_ne!(
+            a,
+            custom_whisper_slot("https://a.example/v1?route=2").unwrap()
+        );
+        assert_ne!(a, custom_whisper_slot("https://a.example/v2").unwrap());
+        assert!(!a.contains("example") && a.len() <= 80);
+        assert!(custom_whisper_slot("invalid").is_err());
+        vault.set_secret("stt", &b, "second").unwrap();
+        assert_eq!(resolve_stt_config_secret(&config, &vault).unwrap(), "");
+        vault.set_secret("stt", &a, "first").unwrap();
+        assert_eq!(resolve_stt_config_secret(&config, &vault).unwrap(), "first");
+        config.stt_custom_base_url = "https://b.example/v1".into();
+        vault.set_secret("stt", &a, "late-first").unwrap();
+        assert_eq!(
+            resolve_stt_config_secret(&config, &vault).unwrap(),
+            "second"
+        );
+        assert_eq!(
+            vault
+                .get_secret("stt", "custom-whisper")
+                .unwrap()
+                .as_deref(),
+            Some("unbound")
         );
     }
 
@@ -917,7 +1073,7 @@ mod tests {
         vault
             .set_secret(
                 "stt",
-                crate::stt::config::CUSTOM_WHISPER_PROVIDER,
+                &custom_whisper_slot(&config.stt_custom_base_url).unwrap(),
                 "custom-secret",
             )
             .unwrap();

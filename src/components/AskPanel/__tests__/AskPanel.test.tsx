@@ -1297,7 +1297,9 @@ describe('AskPanel', () => {
     'ask_web_search_unavailable',
     'ask_web_search_quote_changed',
     'ask_web_search_no_sources',
-  ])('localizes reviewed web failures in the answer card: %s', async (code) => {
+    'realtime_server',
+    'realtime_closed',
+  ])('localizes reviewed web and Realtime failures in the answer card: %s', async (code) => {
     render(<AskPanel />)
     await waitFor(() =>
       expect(tauriEventMock.listen).toHaveBeenCalledWith('ask:error', expect.any(Function)),

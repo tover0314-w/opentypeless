@@ -344,6 +344,7 @@ describe('SttPane', () => {
     // Clear all mock function calls
     vi.clearAllMocks()
     vi.mocked(tauri.readCredential).mockResolvedValue(null)
+    vi.mocked(tauri.customWhisperCredentialSlot).mockResolvedValue('custom-whisper-a')
     vi.mocked(tauri.setCredential).mockResolvedValue(undefined)
     vi.mocked(tauri.getSttRecordingCapability).mockResolvedValue({
       capability: {
@@ -1030,6 +1031,41 @@ describe('SttPane', () => {
       })
     })
 
+    it('flushes a pending edit to A and never sends it to B while the new slot resolves', async () => {
+      let resolveB!: (slot: string) => void
+      vi.mocked(tauri.customWhisperCredentialSlot)
+        .mockResolvedValueOnce('custom-whisper-a')
+        .mockImplementationOnce(
+          () =>
+            new Promise<string>((resolve) => {
+              resolveB = resolve
+            }),
+        )
+      const { container, rerender } = render(<SttPane />)
+      const input = container.querySelector('input[type=password]') as HTMLInputElement
+      await waitFor(() => expect(input).toBeEnabled())
+      fireEvent.change(input, { target: { value: 'draft-at-a' } })
+      mockAppStore.config = { ...mockAppStore.config, stt_custom_base_url: 'https://b.example/v1' }
+      rerender(<SttPane />)
+      expect(input).toBeDisabled()
+      expect(input.value).toBe('')
+      await waitFor(() =>
+        expect(tauri.setCredential).toHaveBeenCalledWith('stt', 'custom-whisper-a', 'draft-at-a'),
+      )
+      await act(async () => resolveB('custom-whisper-b'))
+      await waitFor(() => expect(input).toBeEnabled())
+      expect(input.value).toBe('')
+      expect(tauri.readCredential).toHaveBeenCalledWith('stt', 'custom-whisper-b')
+      expect(tauri.setCredential).not.toHaveBeenCalledWith('stt', 'custom-whisper-b', 'draft-at-a')
+      expect(
+        vi
+          .mocked(tauri.getSttProviderDiagnostics)
+          .mock.calls.some(
+            ([key, , url]) => url === 'https://b.example/v1' && key === 'draft-at-a',
+          ),
+      ).toBe(false)
+    })
+
     it('stores the custom Whisper API key separately from hosted provider keys', async () => {
       mockAppStore.config.stt_api_key = 'hosted-secret'
       mockAppStore.config.stt_custom_api_key = ''
@@ -1040,12 +1076,17 @@ describe('SttPane', () => {
       ) as HTMLInputElement
 
       expect(input.value).toBe('')
+      await waitFor(() => expect(input).toBeEnabled())
 
       fireEvent.change(input, { target: { value: 'custom-secret' } })
       fireEvent.blur(input)
 
       await waitFor(() =>
-        expect(tauri.setCredential).toHaveBeenCalledWith('stt', 'custom-whisper', 'custom-secret'),
+        expect(tauri.setCredential).toHaveBeenCalledWith(
+          'stt',
+          'custom-whisper-a',
+          'custom-secret',
+        ),
       )
       expect(mockAppStore.updateConfig).not.toHaveBeenCalledWith({ stt_api_key: 'custom-secret' })
     })
