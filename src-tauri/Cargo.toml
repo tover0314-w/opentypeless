@@ -105,6 +105,8 @@ strip = true
 glib = { path = "vendor/glib" }
 # Backport the owner-thread event-loop target repair from tauri#15411.
 tauri-runtime-wry = { path = "vendor/tauri-runtime-wry" }
+# Keep the encrypted sync keyring without resolving the unused async zbus 4 tree.
+keyring = { path = "vendor/keyring" }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 glib = "=0.18.5"

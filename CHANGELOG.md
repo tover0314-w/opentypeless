@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 ### Fixed
 - On Linux X11, ordinary dictation skips the copy shortcut when no application owns the primary selection. This keeps automatic typing and pasting working with selected-text context enabled (#95). Ask, explicit selection editing and translation retain their selection checks.
 
+### Security
+- Update the Linux D-Bus client to zbus 5.19.1 for [RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724.html). The encrypted credential store and existing account names are unchanged.
+
 ## [1.1.102] - 2026-12-26
 
 ### Fixed
