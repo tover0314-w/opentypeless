@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [1.1.104] - 2026-12-28
+
+### Fixed
+- On Linux X11, ordinary dictation skips the copy shortcut when no application owns the primary selection. This keeps automatic typing and pasting working with selected-text context enabled (#95). Ask, explicit selection editing and translation retain their selection checks.
+
 ## [1.1.102] - 2026-12-26
 
 ### Fixed

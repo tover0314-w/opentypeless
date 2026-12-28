@@ -2220,14 +2220,29 @@ impl PipelineHandle {
         }
     }
 
-    /// Capture selected text from the foreground app by simulating Ctrl+C / Cmd+C.
+    /// Capture selection context from the foreground app after releasing the hotkey.
     /// Must be called when no hotkey modifier keys are physically held down.
     /// Called from async context via block_in_place, so std::thread::sleep is acceptable.
     fn capture_selected_text(
         &self,
         operation: &VoiceOperationToken,
     ) -> Result<crate::selection::SelectionReceipt, crate::selection::SelectionError> {
-        crate::selection::capture_selected_text_receipt(&|| !operation.is_cancelled())
+        let is_active = || !operation.is_cancelled();
+        #[cfg(target_os = "linux")]
+        if crate::platform::current_session_type() == "x11" {
+            let mode = *self
+                .preloaded_voice_mode
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            let editing = *self
+                .preloaded_edit_selection
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            if mode == Some(crate::voice_intent::VoiceMode::Dictate) && !editing {
+                return crate::selection::capture_x11_dictation_selection(&is_active);
+            }
+        }
+        crate::selection::capture_selected_text_receipt(&is_active)
     }
 
     pub async fn start(&self) -> Result<()> {

@@ -39,6 +39,12 @@ fn x11_keyboard_output_sends_unicode_and_shortcuts_without_libxdo() {
         .check()
         .unwrap();
 
+    // An empty PRIMARY must not send Ctrl+C (which interrupts a terminal) or
+    // require a clipboard owner. Any extra keypress will also fail the checks below.
+    let selection = opentypeless_lib::selection::capture_x11_dictation_selection(&|| true)
+        .expect("ordinary dictation with no X11 selection should continue");
+    assert_eq!(selection.into_checked(), Ok(None));
+
     let mut keyboard = Enigo::new(&Settings::default()).unwrap();
     keyboard.text("aA中").unwrap();
     for (modifier, key) in [
