@@ -338,6 +338,15 @@ fn streaming_insert_user_error(details: Option<String>) -> crate::error::UserErr
     }
 }
 
+#[cfg(any(target_os = "linux", test))]
+fn use_x11_dictation_probe(
+    session: &str,
+    mode: Option<crate::voice_intent::VoiceMode>,
+    edit_selection: bool,
+) -> bool {
+    session == "x11" && mode == Some(crate::voice_intent::VoiceMode::Dictate) && !edit_selection
+}
+
 fn selected_text_has_content(selected_text: Option<&str>) -> bool {
     selected_text.is_some_and(|text| !text.trim().is_empty())
 }
@@ -2229,7 +2238,7 @@ impl PipelineHandle {
     ) -> Result<crate::selection::SelectionReceipt, crate::selection::SelectionError> {
         let is_active = || !operation.is_cancelled();
         #[cfg(target_os = "linux")]
-        if crate::platform::current_session_type() == "x11" {
+        {
             let mode = *self
                 .preloaded_voice_mode
                 .lock()
@@ -2238,7 +2247,7 @@ impl PipelineHandle {
                 .preloaded_edit_selection
                 .lock()
                 .unwrap_or_else(|e| e.into_inner());
-            if mode == Some(crate::voice_intent::VoiceMode::Dictate) && !editing {
+            if use_x11_dictation_probe(&crate::platform::current_session_type(), mode, editing) {
                 return crate::selection::capture_x11_dictation_selection(&is_active);
             }
         }
@@ -5573,6 +5582,22 @@ mod tests {
                 < stop.find("self.capture_selected_text(&operation)").unwrap()
         );
         assert!(stop.find("h.stop();").unwrap() < stop.find("let selection_result").unwrap());
+    }
+
+    #[test]
+    fn only_plain_x11_dictation_can_skip_an_empty_selection() {
+        use crate::voice_intent::VoiceMode::{Ask, Dictate, Translate};
+        assert!(use_x11_dictation_probe("x11", Some(Dictate), false));
+        for (session, mode, editing) in [
+            ("x11", Some(Dictate), true),
+            ("x11", Some(Translate), false),
+            ("x11", Some(Ask), false),
+            ("x11", None, false),
+            ("wayland", Some(Dictate), false),
+            ("unknown", Some(Dictate), false),
+        ] {
+            assert!(!use_x11_dictation_probe(session, mode, editing));
+        }
     }
 
     #[test]
