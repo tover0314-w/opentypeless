@@ -1,6 +1,9 @@
 //! Reads the focused text field through the macOS Accessibility API.
 
+use std::collections::BTreeMap;
 use std::ffi::c_void;
+use std::sync::Mutex;
+use std::time::Duration;
 
 use super::analysis::FieldSnapshot;
 
@@ -10,10 +13,27 @@ type AxUiElementRef = *const c_void;
 type AxError = i32;
 
 const AX_SUCCESS: AxError = 0;
+const AX_ERROR_ATTRIBUTE_UNSUPPORTED: AxError = -25205;
 const CF_STRING_ENCODING_UTF8: u32 = 0x0800_0100;
 /// Larger fields are documents, not the message box the user just dictated into.
 const MAX_FIELD_UTF16: isize = 20_000;
 const AX_MESSAGING_TIMEOUT_SECONDS: f32 = 0.5;
+
+/// Electron apps (Claude, Slack, VS Code, ...) build their accessibility tree only after
+/// an assistive app asks for it. Until then `AXFocusedUIElement` cannot reach their
+/// message boxes, so dictation falls back to the clipboard. `AXManualAccessibility` is
+/// the switch Electron documents for third-party assistive apps; unlike
+/// `AXEnhancedUserInterface` it does not change window animations, and native apps
+/// reject it as unsupported.
+const MANUAL_ACCESSIBILITY_ATTRIBUTE: &str = "AXManualAccessibility";
+/// After the switch is first turned on, the app builds its tree asynchronously.
+const ACCESSIBILITY_TREE_RETRY_DELAY: Duration = Duration::from_millis(50);
+const ACCESSIBILITY_TREE_RETRIES: usize = 4;
+const MAX_REMEMBERED_ACCESSIBILITY_PIDS: usize = 512;
+
+/// Processes that answered the `AXManualAccessibility` request: `true` when they turned
+/// their tree on, `false` when they do not support the switch.
+static MANUAL_ACCESSIBILITY_ANSWERS: Mutex<BTreeMap<u32, bool>> = Mutex::new(BTreeMap::new());
 
 #[repr(C)]
 struct CfRange {
@@ -24,7 +44,13 @@ struct CfRange {
 #[link(name = "ApplicationServices", kind = "framework")]
 extern "C" {
     fn AXUIElementCreateSystemWide() -> AxUiElementRef;
+    fn AXUIElementCreateApplication(pid: i32) -> AxUiElementRef;
     fn AXUIElementGetTypeID() -> usize;
+    fn AXUIElementSetAttributeValue(
+        element: AxUiElementRef,
+        attribute: CfStringRef,
+        value: CfTypeRef,
+    ) -> AxError;
     fn AXUIElementCopyAttributeValue(
         element: AxUiElementRef,
         attribute: CfStringRef,
@@ -41,6 +67,8 @@ extern "C" {
 
 #[link(name = "CoreFoundation", kind = "framework")]
 extern "C" {
+    #[link_name = "kCFBooleanTrue"]
+    static CF_BOOLEAN_TRUE: CfTypeRef;
     fn CFRelease(cf: CfTypeRef);
     fn CFGetTypeID(cf: CfTypeRef) -> usize;
     fn CFEqual(first: CfTypeRef, second: CfTypeRef) -> u8;
@@ -244,10 +272,83 @@ pub(crate) fn focused_window_title(expected_pid: u32) -> Option<String> {
     copy_string(window.as_ptr(), "AXTitle")
 }
 
+/// What a reply to the `AXManualAccessibility` request says about the process:
+/// `Some(true)` it turned its tree on, `Some(false)` it does not support the switch.
+/// Timeouts and other transient errors say nothing, so the process is asked again.
+fn manual_accessibility_answer(status: AxError) -> Option<bool> {
+    match status {
+        AX_SUCCESS => Some(true),
+        AX_ERROR_ATTRIBUTE_UNSUPPORTED => Some(false),
+        _ => None,
+    }
+}
+
+/// How many focus lookups to make: an app that has only just been asked to build its
+/// accessibility tree gets a few short retries while it does so.
+fn focused_field_lookup_attempts(newly_enabled: bool) -> usize {
+    if newly_enabled {
+        1 + ACCESSIBILITY_TREE_RETRIES
+    } else {
+        1
+    }
+}
+
+/// Asks an Electron or Chromium app to expose its accessibility tree. Apps that once
+/// turned it on are asked again on every lookup, which is idempotent and keeps the tree
+/// on if the app turned it off since; apps that do not support the switch are skipped.
+/// Returns true only the first time a process turns its tree on, when it may still be
+/// building it.
+fn request_manual_accessibility(pid: u32) -> bool {
+    if pid == 0 || pid == std::process::id() {
+        return false;
+    }
+    let Ok(raw_pid) = i32::try_from(pid) else {
+        return false;
+    };
+    let Ok(mut answers) = MANUAL_ACCESSIBILITY_ANSWERS.lock() else {
+        return false;
+    };
+    let previous = answers.get(&pid).copied();
+    if previous == Some(false) {
+        return false;
+    }
+    let Some(application) = Owned::new(unsafe { AXUIElementCreateApplication(raw_pid) }) else {
+        return false;
+    };
+    let Some(attribute) = cf_string(MANUAL_ACCESSIBILITY_ATTRIBUTE) else {
+        return false;
+    };
+    let status = unsafe {
+        AXUIElementSetMessagingTimeout(application.as_ptr(), AX_MESSAGING_TIMEOUT_SECONDS);
+        AXUIElementSetAttributeValue(application.as_ptr(), attribute.as_ptr(), CF_BOOLEAN_TRUE)
+    };
+    let Some(answer) = manual_accessibility_answer(status) else {
+        return false;
+    };
+    if previous.is_none() && answers.len() >= MAX_REMEMBERED_ACCESSIBILITY_PIDS {
+        answers.clear();
+    }
+    answers.insert(pid, answer);
+    answer && previous.is_none()
+}
+
 pub(crate) fn focused_field_identity(expected_pid: u32) -> Option<u64> {
     if !crate::pipeline::is_accessibility_trusted() {
         return None;
     }
+    let attempts = focused_field_lookup_attempts(request_manual_accessibility(expected_pid));
+    for attempt in 0..attempts {
+        if attempt > 0 {
+            std::thread::sleep(ACCESSIBILITY_TREE_RETRY_DELAY);
+        }
+        if let Some(field) = lookup_focused_field_identity(expected_pid) {
+            return Some(field);
+        }
+    }
+    None
+}
+
+fn lookup_focused_field_identity(expected_pid: u32) -> Option<u64> {
     let system = Owned::new(unsafe { AXUIElementCreateSystemWide() })?;
     if unsafe { AXUIElementSetMessagingTimeout(system.as_ptr(), AX_MESSAGING_TIMEOUT_SECONDS) }
         != AX_SUCCESS
@@ -420,6 +521,43 @@ pub(crate) fn selected_text() -> Option<Result<Option<String>, crate::selection:
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn manual_accessibility_answer_separates_support_from_transient_errors() {
+        use super::manual_accessibility_answer;
+        assert_eq!(manual_accessibility_answer(0), Some(true));
+        // Native apps that do not know the Electron switch.
+        assert_eq!(manual_accessibility_answer(-25205), Some(false));
+        // Cannot complete (timeout), API disabled, invalid element.
+        for status in [-25204, -25211, -25202] {
+            assert_eq!(manual_accessibility_answer(status), None);
+        }
+    }
+
+    #[test]
+    fn focus_lookup_waits_only_for_a_tree_that_was_just_enabled() {
+        use super::{focused_field_lookup_attempts, ACCESSIBILITY_TREE_RETRIES};
+        assert_eq!(focused_field_lookup_attempts(false), 1);
+        assert_eq!(
+            focused_field_lookup_attempts(true),
+            1 + ACCESSIBILITY_TREE_RETRIES
+        );
+    }
+
+    #[test]
+    fn focused_field_identity_enables_electron_accessibility_before_lookup() {
+        let source = include_str!("macos.rs");
+        let identity = source
+            .split("pub(crate) fn focused_field_identity(")
+            .nth(1)
+            .unwrap()
+            .split("fn lookup_focused_field_identity(")
+            .next()
+            .unwrap();
+        let request = identity.find("request_manual_accessibility(").unwrap();
+        let lookup = identity.find("lookup_focused_field_identity(").unwrap();
+        assert!(request < lookup);
+    }
+
     #[test]
     fn output_identity_accepts_text_and_verified_rich_editors_but_never_secure_fields() {
         use super::{output_focus_kind, OutputFocusKind::*};
