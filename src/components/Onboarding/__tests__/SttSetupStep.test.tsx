@@ -13,6 +13,7 @@ const mockStore = {
     stt_custom_base_url: 'http://localhost:8000/v1',
     stt_custom_model: 'Systran/faster-whisper-large-v3',
     stt_aliyun_qwen_region: 'international',
+    stt_aliyun_workspace_id: 'llm-example',
     stt_volcengine_resource_id: 'volc.bigasr.sauc.duration',
   },
   updateConfig: vi.fn(),
@@ -55,6 +56,7 @@ beforeEach(() => {
     stt_custom_base_url: 'http://localhost:8000/v1',
     stt_custom_model: 'Systran/faster-whisper-large-v3',
     stt_aliyun_qwen_region: 'international',
+    stt_aliyun_workspace_id: 'llm-example',
     stt_volcengine_resource_id: 'volc.bigasr.sauc.duration',
   }
   mockStore.updateConfig = vi.fn()
@@ -128,25 +130,28 @@ describe('SttSetupStep', () => {
     expect(mockStore.setSttTestStatus).toHaveBeenLastCalledWith('idle')
   })
 
-  it.each(['aliyun-qwen3-asr', 'volcengine-doubao'])(
-    'tests %s with the configured regional or resource setting',
-    async (provider) => {
-      mockStore.config.stt_provider = provider
-      mockStore.config.stt_api_key = 'test-key'
-      render(<SttSetupStep />)
-      fireEvent.click(screen.getByRole('button', { name: 'Test' }))
-      await waitFor(() =>
-        expect(testSttConnection).toHaveBeenCalledWith(
-          'test-key',
-          provider,
-          undefined,
-          undefined,
-          provider === 'volcengine-doubao' ? 'volc.bigasr.sauc.duration' : undefined,
-          provider === 'aliyun-qwen3-asr' ? 'international' : undefined,
-        ),
-      )
-    },
-  )
+  it.each([
+    'aliyun-qwen3-asr',
+    'volcengine-doubao',
+    'qwen-audio-4-asr-streaming',
+    'qwen-audio-4-asr',
+  ])('tests %s with the configured regional or resource setting', async (provider) => {
+    mockStore.config.stt_provider = provider
+    mockStore.config.stt_api_key = 'test-key'
+    render(<SttSetupStep />)
+    fireEvent.click(screen.getByRole('button', { name: 'Test' }))
+    await waitFor(() =>
+      expect(testSttConnection).toHaveBeenCalledWith(
+        'test-key',
+        provider,
+        undefined,
+        undefined,
+        provider === 'volcengine-doubao' ? 'volc.bigasr.sauc.duration' : undefined,
+        provider === 'volcengine-doubao' ? undefined : 'international',
+        provider.startsWith('qwen-audio-4') ? 'llm-example' : undefined,
+      ),
+    )
+  })
 
   it('ignores a connection result after the credential changes', async () => {
     let finish: (value: boolean) => void = () => {}

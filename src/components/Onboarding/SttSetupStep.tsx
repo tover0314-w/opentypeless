@@ -6,6 +6,7 @@ import {
   CUSTOM_WHISPER_PROVIDER,
   ONBOARDING_STT_PROVIDERS,
   STT_PROVIDERS,
+  isQwenAudio4,
 } from '../../lib/constants'
 import { testSttConnection } from '../../lib/tauri'
 import { Select } from '../shared/Select'
@@ -33,6 +34,7 @@ export function SttSetupStep() {
       : ONBOARDING_STT_PROVIDERS.some((p) => p.value === config.stt_provider)
         ? config.stt_provider
         : fallbackProvider
+  const isAudio4 = isQwenAudio4(selectedProvider)
   const testIdentity = JSON.stringify([
     selectedProvider,
     config.stt_api_key,
@@ -40,6 +42,7 @@ export function SttSetupStep() {
     config.stt_custom_base_url,
     config.stt_custom_model,
     config.stt_aliyun_qwen_region,
+    config.stt_aliyun_workspace_id,
     config.stt_volcengine_resource_id,
   ])
   const previousTestIdentity = useRef(testIdentity)
@@ -88,6 +91,7 @@ export function SttSetupStep() {
           config.stt_custom_model,
         )
       } else if (
+        isAudio4 ||
         selectedProvider === 'aliyun-qwen3-asr' ||
         selectedProvider === 'volcengine-doubao'
       ) {
@@ -97,7 +101,8 @@ export function SttSetupStep() {
           undefined,
           undefined,
           selectedProvider === 'volcengine-doubao' ? config.stt_volcengine_resource_id : undefined,
-          selectedProvider === 'aliyun-qwen3-asr' ? config.stt_aliyun_qwen_region : undefined,
+          selectedProvider === 'volcengine-doubao' ? undefined : config.stt_aliyun_qwen_region,
+          isAudio4 ? config.stt_aliyun_workspace_id : undefined,
         )
       } else {
         ok = await testSttConnection(config.stt_api_key, selectedProvider)
@@ -163,6 +168,37 @@ export function SttSetupStep() {
         </div>
       )}
 
+      {isAudio4 && (
+        <>
+          <Field label={t('settings.aliyunQwenRegion')}>
+            <Select
+              aria-label={t('settings.aliyunQwenRegion')}
+              value={config.stt_aliyun_qwen_region}
+              options={[
+                { value: 'china-mainland', label: t('settings.aliyunQwenRegionChina') },
+                { value: 'international', label: t('settings.aliyunQwenRegionInternational') },
+              ]}
+              onChange={(value) =>
+                updateConfig({
+                  stt_aliyun_qwen_region: value as AppConfig['stt_aliyun_qwen_region'],
+                })
+              }
+            />
+          </Field>
+          <Field label={t('settings.aliyunWorkspace')}>
+            <input
+              className="field-control"
+              aria-label={t('settings.aliyunWorkspace')}
+              placeholder="llm-…"
+              value={config.stt_aliyun_workspace_id}
+              onChange={(e) => updateConfig({ stt_aliyun_workspace_id: e.target.value.trim() })}
+            />
+            <p className="mt-1 text-[11px] text-text-tertiary">
+              {t('settings.aliyunWorkspaceHint')}
+            </p>
+          </Field>
+        </>
+      )}
       <Field label={t(isAppleSpeech ? 'modelsPage.connection' : 'onboarding.stt.apiKeyLabel')}>
         <div className="flex gap-2">
           {!isAppleSpeech && (
@@ -187,6 +223,7 @@ export function SttSetupStep() {
             onClick={handleTest}
             disabled={
               sttTestStatus === 'testing' ||
+              (isAudio4 && !config.stt_aliyun_workspace_id.trim()) ||
               (!isAppleSpeech &&
                 (isCustomWhisper
                   ? !config.stt_custom_base_url.trim() || !config.stt_custom_model.trim()

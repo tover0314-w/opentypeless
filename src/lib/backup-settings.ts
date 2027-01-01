@@ -28,6 +28,7 @@ type SafeScalarKey =
   | 'stt_custom_base_url'
   | 'stt_custom_model'
   | 'stt_volcengine_resource_id'
+  | 'stt_aliyun_workspace_id'
   | 'stt_aliyun_qwen_region'
   | 'llm_provider'
   | 'llm_model'
@@ -137,6 +138,7 @@ export function createBackupSettings(config: AppConfig): BackupSettings {
     stt_custom_base_url: safeBackupEndpoint(config.stt_custom_base_url),
     stt_custom_model: config.stt_custom_model,
     stt_volcengine_resource_id: config.stt_volcengine_resource_id,
+    stt_aliyun_workspace_id: config.stt_aliyun_workspace_id,
     stt_aliyun_qwen_region: config.stt_aliyun_qwen_region,
     llm_provider: config.llm_provider,
     llm_model: config.llm_model,
@@ -266,6 +268,7 @@ const SAFE_SCALAR_KEYS: readonly SafeScalarKey[] = [
   'stt_custom_base_url',
   'stt_custom_model',
   'stt_volcengine_resource_id',
+  'stt_aliyun_workspace_id',
   'stt_aliyun_qwen_region',
   'llm_provider',
   'llm_model',

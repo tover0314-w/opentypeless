@@ -102,6 +102,7 @@ const mockAppStore = {
     stt_custom_base_url: 'http://localhost:8000/v1',
     stt_custom_model: 'Systran/faster-whisper-large-v3',
     stt_volcengine_resource_id: 'volc.seedasr.sauc.duration',
+    stt_aliyun_workspace_id: '',
     stt_aliyun_qwen_region: 'china-mainland' as 'china-mainland' | 'international',
     recording_limit_mode: 'auto' as 'auto' | 'custom',
     custom_recording_limit_seconds: 600,
@@ -320,6 +321,7 @@ describe('SttPane', () => {
       stt_custom_base_url: 'http://localhost:8000/v1',
       stt_custom_model: 'Systran/faster-whisper-large-v3',
       stt_volcengine_resource_id: 'volc.seedasr.sauc.duration',
+      stt_aliyun_workspace_id: '',
       stt_aliyun_qwen_region: 'china-mainland',
       recording_limit_mode: 'auto',
       custom_recording_limit_seconds: 600,
@@ -441,6 +443,38 @@ describe('SttPane', () => {
       expect(mockAppStore.setSttLatencyMs).toHaveBeenCalledWith(null)
     })
 
+    it.each(['qwen-audio-4-asr-streaming', 'qwen-audio-4-asr'])(
+      'requires the workspace and tests %s with the selected region',
+      async (model) => {
+        mockAppStore.config.stt_provider = model
+        mockAppStore.config.stt_api_key = 'synthetic'
+        vi.mocked(tauri.benchSttConnection).mockResolvedValueOnce(120)
+        const { rerender } = render(<SttPane />)
+        const button = screen.getByRole('button', { name: /test/i })
+        expect(button).toBeDisabled()
+        fireEvent.change(screen.getByPlaceholderText('llm-…'), {
+          target: { value: ' llm-example ' },
+        })
+        expect(mockAppStore.updateConfig).toHaveBeenCalledWith({
+          stt_aliyun_workspace_id: 'llm-example',
+        })
+        mockAppStore.config = { ...mockAppStore.config, stt_aliyun_workspace_id: 'llm-example' }
+        rerender(<SttPane />)
+        fireEvent.click(button)
+        await waitFor(() =>
+          expect(tauri.benchSttConnection).toHaveBeenCalledWith(
+            'synthetic',
+            model,
+            undefined,
+            undefined,
+            undefined,
+            'china-mainland',
+            'llm-example',
+          ),
+        )
+      },
+    )
+
     it('tests Aliyun Qwen3 against the selected region', async () => {
       mockAppStore.config.stt_provider = 'aliyun-qwen3-asr'
       mockAppStore.config.stt_aliyun_qwen_region = 'international'
@@ -458,6 +492,7 @@ describe('SttPane', () => {
           undefined,
           undefined,
           'international',
+          undefined,
         )
       })
     })

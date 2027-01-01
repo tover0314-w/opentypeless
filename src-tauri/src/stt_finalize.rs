@@ -6,6 +6,8 @@ use crate::error::AppError;
 pub fn finalize_timeout(provider: &str, streaming_timeout: Duration) -> Duration {
     if provider == "cloud" {
         crate::cloud_request::STT_MAX_TIMEOUT + Duration::from_secs(15)
+    } else if provider == crate::stt::qwen_audio::RECORDED {
+        crate::stt::qwen_audio::UPLOAD_TIMEOUT + Duration::from_secs(5)
     } else if provider == crate::stt::config::CUSTOM_WHISPER_PROVIDER
         || crate::stt::config::get_whisper_config(provider).is_some()
     {

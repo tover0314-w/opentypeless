@@ -13,6 +13,7 @@ const SUPPORTED_PROVIDERS = new Set([
   'openai-whisper',
   'groq-whisper',
   'glm-asr',
+  'qwen-audio-4-asr',
   'siliconflow',
 ])
 

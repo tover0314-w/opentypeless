@@ -1,7 +1,7 @@
 use crate::credentials::{resolve_config_secret, SystemCredentialVault};
 use crate::storage;
-use crate::stt;
 use crate::stt::SttProvider;
+use crate::stt::{self, qwen_audio};
 use crate::SessionTokenStore;
 use crate::{api_base_url, with_desktop_client_version};
 use tauri::Emitter;
@@ -115,6 +115,31 @@ async fn check_volcengine_doubao_connection(
     };
     provider.connect(&config).await.map_err(|e| e.to_string())?;
     let _ = provider.disconnect().await;
+    Ok(())
+}
+
+async fn check_qwen_audio_connection(
+    model: &str,
+    api_key: &str,
+    region: Option<String>,
+    workspace: Option<String>,
+    client: &reqwest::Client,
+) -> Result<(), String> {
+    let mut provider =
+        stt::create_provider(model, None, Some(client.clone())).map_err(|e| e.to_string())?;
+    let config = stt::SttConfig {
+        api_key: api_key.into(),
+        provider_region: region,
+        resource_id: workspace,
+        ..Default::default()
+    };
+    // A buffered provider only sends its request on disconnect.
+    provider.connect(&config).await.map_err(|e| e.to_string())?;
+    provider
+        .send_audio(&[0; 3200])
+        .await
+        .map_err(|e| e.to_string())?;
+    provider.disconnect().await.map_err(|e| e.to_string())?;
     Ok(())
 }
 
@@ -292,8 +317,24 @@ fn build_stt_provider_diagnostics(
     custom_base_url: Option<&str>,
     custom_model: Option<&str>,
     provider_region: Option<&str>,
+    aliyun_workspace_id: Option<&str>,
 ) -> SttProviderDiagnostics {
     match provider {
+        qwen_audio::STREAMING | qwen_audio::RECORDED => {
+            let mut info = build_remote_stt_diagnostics(provider, api_key, provider_region);
+            info.model = Some(provider.into());
+            match qwen_audio::endpoint(provider, provider_region, aliyun_workspace_id) {
+                Ok(url) => info.endpoint = Some(url),
+                Err(error) => {
+                    info.issues.push(diagnostic_issue(
+                        "invalid_qwen_workspace",
+                        error.to_string(),
+                    ));
+                    info.ready = false;
+                }
+            }
+            info
+        }
         "" => SttProviderDiagnostics {
             provider: provider.to_string(),
             kind: "unknown".to_string(),
@@ -410,6 +451,7 @@ pub fn get_stt_provider_diagnostics<R: tauri::Runtime>(
     custom_base_url: Option<String>,
     custom_model: Option<String>,
     provider_region: Option<String>,
+    aliyun_workspace_id: Option<String>,
 ) -> Result<SttProviderDiagnostics, String> {
     ensure_stt_configuration_window(window.label())?;
     let resolved_api_key = if provider == "cloud" {
@@ -425,6 +467,7 @@ pub fn get_stt_provider_diagnostics<R: tauri::Runtime>(
         custom_base_url.as_deref(),
         custom_model.as_deref(),
         provider_region.as_deref(),
+        aliyun_workspace_id.as_deref(),
     ))
 }
 
@@ -439,6 +482,7 @@ pub async fn test_stt_connection<R: tauri::Runtime>(
     custom_model: Option<String>,
     volcengine_resource_id: Option<String>,
     provider_region: Option<String>,
+    aliyun_workspace_id: Option<String>,
     token_store: tauri::State<'_, SessionTokenStore>,
     client: tauri::State<'_, reqwest::Client>,
 ) -> Result<bool, String> {
@@ -506,6 +550,15 @@ pub async fn test_stt_connection<R: tauri::Runtime>(
         stt::volcengine::VOLCENGINE_DOUBAO_PROVIDER => Ok(check_volcengine_doubao_connection(
             &api_key,
             volcengine_resource_id,
+        )
+        .await
+        .is_ok()),
+        qwen_audio::STREAMING | qwen_audio::RECORDED => Ok(check_qwen_audio_connection(
+            &provider,
+            &api_key,
+            provider_region,
+            aliyun_workspace_id,
+            &client,
         )
         .await
         .is_ok()),
@@ -756,6 +809,7 @@ mod tests {
             Some("http://localhost:8000/v1"),
             Some("Systran/faster-whisper-large-v3"),
             None,
+            None,
         );
 
         assert_eq!(diagnostics.provider, stt::config::CUSTOM_WHISPER_PROVIDER);
@@ -782,6 +836,7 @@ mod tests {
             Some(base_url),
             Some("whisper"),
             None,
+            None,
         );
         assert_eq!(
             diagnostics.endpoint.as_deref(),
@@ -804,6 +859,7 @@ mod tests {
             Some("file:///tmp/server"),
             Some(" "),
             None,
+            None,
         );
 
         assert_eq!(diagnostics.kind, "localCompatible");
@@ -814,7 +870,7 @@ mod tests {
 
     #[test]
     fn remote_stt_diagnostics_requires_api_key() {
-        let diagnostics = build_stt_provider_diagnostics("deepgram", "", None, None, None);
+        let diagnostics = build_stt_provider_diagnostics("deepgram", "", None, None, None, None);
 
         assert_eq!(diagnostics.kind, "byokRemote");
         assert!(diagnostics.requires_api_key);
@@ -831,6 +887,7 @@ mod tests {
             None,
             None,
             Some(stt::aliyun_qwen3_asr::ALIYUN_QWEN3_ASR_REGION_INTERNATIONAL),
+            None,
         );
 
         assert_eq!(diagnostics.kind, "byokRemote");
@@ -847,7 +904,8 @@ mod tests {
 
     #[test]
     fn apple_speech_diagnostics_are_platform_gated_builtin_local() {
-        let diagnostics = build_stt_provider_diagnostics("apple-speech", "", None, None, None);
+        let diagnostics =
+            build_stt_provider_diagnostics("apple-speech", "", None, None, None, None);
 
         assert_eq!(diagnostics.provider, "apple-speech");
         assert_eq!(diagnostics.kind, "builtinLocal");
@@ -945,6 +1003,7 @@ pub async fn bench_stt_connection<R: tauri::Runtime>(
     custom_model: Option<String>,
     volcengine_resource_id: Option<String>,
     provider_region: Option<String>,
+    aliyun_workspace_id: Option<String>,
     token_store: tauri::State<'_, SessionTokenStore>,
     client: tauri::State<'_, reqwest::Client>,
 ) -> Result<u32, String> {
@@ -1026,6 +1085,18 @@ pub async fn bench_stt_connection<R: tauri::Runtime>(
         stt::volcengine::VOLCENGINE_DOUBAO_PROVIDER => {
             let t0 = std::time::Instant::now();
             check_volcengine_doubao_connection(&api_key, volcengine_resource_id).await?;
+            Ok(t0.elapsed().as_millis() as u32)
+        }
+        qwen_audio::STREAMING | qwen_audio::RECORDED => {
+            let t0 = std::time::Instant::now();
+            check_qwen_audio_connection(
+                &provider,
+                &api_key,
+                provider_region,
+                aliyun_workspace_id,
+                &client,
+            )
+            .await?;
             Ok(t0.elapsed().as_millis() as u32)
         }
         stt::aliyun_qwen3_asr::ALIYUN_QWEN3_ASR_PROVIDER => {

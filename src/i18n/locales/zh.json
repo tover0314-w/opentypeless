@@ -561,6 +561,8 @@
     "volcengineSttKeyHint": "请使用火山引擎豆包语音 API Key，或旧控制台的 app_id:access_token。Ark LLM Key 与语音 Key 是分开的。",
     "volcengineResourceId": "火山 ASR 资源",
     "volcengineResourceDesc": "选择你的账户已开通的语音识别资源。",
+    "aliyunWorkspace": "业务空间 ID",
+    "aliyunWorkspaceHint": "填写百炼 API Host 第一个点之前的部分。测试会发送一小段静音，可能消耗额度。",
     "aliyunQwenRegion": "服务区域",
     "aliyunQwenRegionChina": "中国大陆（北京）",
     "aliyunQwenRegionInternational": "国际（新加坡）",
@@ -1272,6 +1274,8 @@
     "stt": {
       "deepgram": "Deepgram Nova-3",
       "assemblyai": "AssemblyAI",
+      "qwenAudio4Streaming": "Qwen Audio 4 · 实时识别",
+      "qwenAudio4Recorded": "Qwen Audio 4 · 录音后识别",
       "aliyunQwen3Asr": "阿里云 Qwen3 实时语音识别",
       "volcengineDoubao": "火山引擎豆包实时语音识别",
       "glmAsr": "智谱 GLM-ASR",

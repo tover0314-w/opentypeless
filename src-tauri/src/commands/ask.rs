@@ -1167,18 +1167,12 @@ fn build_ask_stt_config(
         },
         smart_format: true,
         sample_rate: 16000,
-        resource_id: if config.stt_provider == stt::volcengine::VOLCENGINE_DOUBAO_PROVIDER {
-            Some(config.stt_volcengine_resource_id.clone())
-        } else {
-            None
-        },
         operation_id: Some(operation_id),
         managed_audio: stt::capabilities::managed_audio_encoding_config(
             config,
             chrono::Utc::now().timestamp(),
         ),
-        provider_region: (config.stt_provider == stt::aliyun_qwen3_asr::ALIYUN_QWEN3_ASR_PROVIDER)
-            .then(|| config.stt_aliyun_qwen_region.clone()),
+        ..stt::SttConfig::for_provider(config)
     }
 }
 

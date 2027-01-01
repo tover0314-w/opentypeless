@@ -393,7 +393,7 @@ Speech recognition and text models are configured separately:
 
 | Use | Available integrations |
 | --- | --- |
-| Speech recognition | Deepgram, AssemblyAI, Aliyun Qwen3 ASR, Volcengine Doubao, GLM-ASR, OpenAI Whisper, Groq Whisper and SiliconFlow |
+| Speech recognition | Deepgram, AssemblyAI, Aliyun Qwen3 ASR and Qwen Audio 4, Volcengine Doubao, GLM-ASR, OpenAI Whisper, Groq Whisper and SiliconFlow |
 | Local / self-hosted speech | Whisper-compatible transcription endpoints, with a Speaches preset or custom configuration |
 | System speech | Apple Speech on macOS |
 | Text models | OpenAI, DeepSeek, Gemini, Claude, Qwen, Moonshot, Doubao, Groq, Zhipu, SiliconFlow and OpenRouter |
@@ -401,6 +401,8 @@ Speech recognition and text models are configured separately:
 | Managed processing | OpenTypeless Cloud, subject to account access and quota |
 
 These are integrations, not a certification of every model offered by each provider.
+
+For **Qwen Audio 4**, select **Streaming** (`qwen-audio-4-asr-streaming`) for live transcription or **Recorded** (`qwen-audio-4-asr`) to send a WAV when you stop. The latter limits recordings to 230 seconds to keep the Base64 request under 10 MB. In Models → Speech recognition, select Beijing or Singapore and enter the workspace ID (the part before the first dot of [API Host](https://help.aliyun.com/zh/model-studio/regions/)) and a [Model Studio API key](https://help.aliyun.com/zh/model-studio/get-api-key) from the same region and workspace. Test sends a short silent clip. Usage is billed by Aliyun and each model has its own quota.
 
 For a custom **speech endpoint**, choose **Local / Custom Whisper** and enter the Base URL, the model ID served by that endpoint, and an API key if the server requires one. The app sends a multipart transcription request to `/audio/transcriptions`; it does not accept arbitrary speech API protocols.
 

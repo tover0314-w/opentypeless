@@ -531,6 +531,7 @@ export async function getSttProviderDiagnostics(
   customBaseUrl?: string,
   customModel?: string,
   providerRegion?: string,
+  aliyunWorkspaceId?: string,
 ): Promise<SttProviderDiagnostics> {
   return invoke('get_stt_provider_diagnostics', {
     apiKey,
@@ -538,6 +539,7 @@ export async function getSttProviderDiagnostics(
     customBaseUrl,
     customModel,
     providerRegion,
+    aliyunWorkspaceId,
   })
 }
 
@@ -549,6 +551,7 @@ export async function testSttConnection(
   customModel?: string,
   volcengineResourceId?: string,
   providerRegion?: string,
+  aliyunWorkspaceId?: string,
 ): Promise<boolean> {
   return invoke('test_stt_connection', {
     apiKey,
@@ -557,6 +560,7 @@ export async function testSttConnection(
     customModel,
     volcengineResourceId,
     providerRegion,
+    aliyunWorkspaceId,
   })
 }
 
@@ -592,6 +596,7 @@ export async function benchSttConnection(
   customModel?: string,
   volcengineResourceId?: string,
   providerRegion?: string,
+  aliyunWorkspaceId?: string,
 ): Promise<number> {
   return invoke('bench_stt_connection', {
     apiKey,
@@ -600,6 +605,7 @@ export async function benchSttConnection(
     customModel,
     volcengineResourceId,
     providerRegion,
+    aliyunWorkspaceId,
   })
 }
 
