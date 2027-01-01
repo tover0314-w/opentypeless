@@ -35,6 +35,8 @@ const BRAND_ASSETS: Record<string, string> = {
   'volcengine-doubao': volcengine,
   'groq-whisper': groq,
   'aliyun-qwen3-asr': qwen,
+  'qwen-audio-4-asr-streaming': qwen,
+  'qwen-audio-4-asr': qwen,
   'openai-whisper': openai,
 }
 

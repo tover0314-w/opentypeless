@@ -563,6 +563,8 @@
     "volcengineSttKeyHint": "Volcengine Speech の API キー、または旧コンソールの app_id:access_token を使用してください。Ark LLM のキーは別です。",
     "volcengineResourceId": "Volcengine ASR リソース",
     "volcengineResourceDesc": "アカウントで有効な音声認識リソースを選択します。",
+    "aliyunWorkspace": "ワークスペース ID",
+    "aliyunWorkspaceHint": "Model Studio の API Host の最初のドットより前の部分を入力します。テストでは短い無音音声を送信し、利用枠を消費する場合があります。",
     "aliyunQwenRegion": "サービスリージョン",
     "aliyunQwenRegionChina": "中国本土（北京）",
     "aliyunQwenRegionInternational": "国際（シンガポール）",
@@ -1272,6 +1274,8 @@
     "stt": {
       "deepgram": "Deepgram Nova-3",
       "assemblyai": "AssemblyAI",
+      "qwenAudio4Streaming": "Qwen Audio 4 · リアルタイム",
+      "qwenAudio4Recorded": "Qwen Audio 4 · 録音後",
       "aliyunQwen3Asr": "Aliyun Qwen3 リアルタイム ASR",
       "volcengineDoubao": "Volcengine Doubao リアルタイム ASR",
       "glmAsr": "GLM-ASR (Zhipu)",

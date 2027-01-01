@@ -563,6 +563,8 @@
     "volcengineSttKeyHint": "Verwende einen API-Schlüssel von Volcengine Speech oder app_id:access_token aus der alten Konsole. Ark-LLM-Schlüssel sind separat.",
     "volcengineResourceId": "Volcengine-ASR-Ressource",
     "volcengineResourceDesc": "Wähle die für dein Konto aktivierte Spracherkennungsressource.",
+    "aliyunWorkspace": "Arbeitsbereich-ID",
+    "aliyunWorkspaceHint": "Gib den Teil vor dem ersten Punkt des API Host in Model Studio ein. Der Test sendet eine kurze stille Aufnahme und kann Kontingent verbrauchen.",
     "aliyunQwenRegion": "Dienstregion",
     "aliyunQwenRegionChina": "Festlandchina (Peking)",
     "aliyunQwenRegionInternational": "International (Singapur)",
@@ -1272,6 +1274,8 @@
     "stt": {
       "deepgram": "Deepgram Nova-3",
       "assemblyai": "AssemblyAI",
+      "qwenAudio4Streaming": "Qwen Audio 4 · Live",
+      "qwenAudio4Recorded": "Qwen Audio 4 · Aufnahme",
       "aliyunQwen3Asr": "Aliyun Qwen3 Echtzeit-ASR",
       "volcengineDoubao": "Volcengine Doubao Echtzeit-ASR",
       "glmAsr": "GLM-ASR (Zhipu)",

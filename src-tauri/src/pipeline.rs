@@ -1006,6 +1006,7 @@ fn supports_archived_audio_recognition(provider: &str) -> bool {
     provider == "cloud"
         || provider == stt::config::APPLE_SPEECH_PROVIDER
         || provider == stt::config::CUSTOM_WHISPER_PROVIDER
+        || provider == stt::qwen_audio::RECORDED
         || stt::config::get_whisper_config(provider).is_some()
 }
 
@@ -1698,7 +1699,7 @@ impl PipelineHandle {
         let provider_name = config.stt_provider.as_str();
         anyhow::ensure!(
             supports_archived_audio_recognition(provider_name),
-            "Choose Apple Speech or a file-based Whisper provider before retrying history"
+            "Choose a provider that accepts recorded audio before retrying history"
         );
         let audio = self
             .app_handle
@@ -1739,7 +1740,7 @@ impl PipelineHandle {
                 config,
                 chrono::Utc::now().timestamp(),
             ),
-            ..SttConfig::default()
+            ..SttConfig::for_provider(config)
         };
         let operation = self
             .begin_operation(PipelineState::Transcribing)
@@ -2560,20 +2561,12 @@ impl PipelineHandle {
             },
             smart_format: true,
             sample_rate: 16000,
-            resource_id: if config_data.stt_provider == stt::volcengine::VOLCENGINE_DOUBAO_PROVIDER
-            {
-                Some(config_data.stt_volcengine_resource_id.clone())
-            } else {
-                None
-            },
             operation_id: Some(cloud_operation_id),
             managed_audio: stt::capabilities::managed_audio_encoding_config(
                 &config_data,
                 chrono::Utc::now().timestamp(),
             ),
-            provider_region: (config_data.stt_provider
-                == stt::aliyun_qwen3_asr::ALIYUN_QWEN3_ASR_PROVIDER)
-                .then(|| config_data.stt_aliyun_qwen_region.clone()),
+            ..SttConfig::for_provider(&config_data)
         };
         let managed_cloud_session_token =
             (config_data.stt_provider == "cloud").then(|| stt_config.api_key.clone());

@@ -369,7 +369,7 @@ API 密钥会优先存入系统密钥库，不支持时使用本地 fallback。B
 
 | 用途 | 已接入的方式 |
 | --- | --- |
-| 语音识别 | Deepgram、AssemblyAI、阿里云 Qwen3 ASR、火山引擎豆包、GLM-ASR、OpenAI Whisper、Groq Whisper、SiliconFlow |
+| 语音识别 | Deepgram、AssemblyAI、阿里云 Qwen3 ASR 和 Qwen Audio 4、火山引擎豆包、GLM-ASR、OpenAI Whisper、Groq Whisper、SiliconFlow |
 | 本地 / 自托管语音 | Whisper 兼容转写端点，提供 Speaches 预设或自定义配置 |
 | 系统语音 | macOS Apple Speech |
 | 文字模型 | OpenAI、DeepSeek、Gemini、Claude、Qwen、Moonshot、豆包、Groq、智谱、SiliconFlow、OpenRouter |
@@ -377,6 +377,8 @@ API 密钥会优先存入系统密钥库，不支持时使用本地 fallback。B
 | 托管处理 | OpenTypeless Cloud，按账户权限和额度使用 |
 
 这是接入列表，不代表每个服务商提供的所有型号都已验证。
+
+使用 **Qwen Audio 4** 时，在「模型 → 语音识别」选择「实时识别」（`qwen-audio-4-asr-streaming`）或「录音后识别」（`qwen-audio-4-asr`）。后者会在停止录音后提交 WAV，单次限 230 秒，以便将 Base64 请求体控制在 10 MB 以内。选择北京或新加坡，填写业务空间 ID（[API Host](https://help.aliyun.com/zh/model-studio/regions/) 第一个点之前的部分）和同地域、同业务空间的[百炼 API Key](https://help.aliyun.com/zh/model-studio/get-api-key)。点击「测试」会发送一小段静音。两个模型的额度分别计算，阿里云按实际用量计费。
 
 配置自定义**语音端点**时，选择“本地 / 自定义 Whisper”，填写 Base URL、服务端实际提供的模型 ID，以及服务端需要时使用的 API 密钥。应用向 `/audio/transcriptions` 发送 multipart 转写请求，不支持任意语音 API 协议。
 

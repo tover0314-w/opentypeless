@@ -543,6 +543,7 @@ pub struct AppConfig {
     pub stt_custom_model: String,
     pub stt_volcengine_resource_id: String,
     pub stt_aliyun_qwen_region: String,
+    pub stt_aliyun_workspace_id: String,
     pub llm_provider: String,
     pub llm_api_key: String,
     pub llm_model: String,
@@ -609,6 +610,7 @@ impl Default for AppConfig {
             stt_custom_model: crate::stt::config::DEFAULT_CUSTOM_WHISPER_MODEL.to_string(),
             stt_volcengine_resource_id: crate::stt::volcengine::VOLCENGINE_SEEDASR_RESOURCE_ID
                 .to_string(),
+            stt_aliyun_workspace_id: String::new(),
             stt_aliyun_qwen_region:
                 crate::stt::aliyun_qwen3_asr::ALIYUN_QWEN3_ASR_REGION_CHINA_MAINLAND.to_string(),
             llm_provider: "openrouter".to_string(),

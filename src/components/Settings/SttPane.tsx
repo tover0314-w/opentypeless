@@ -5,6 +5,7 @@ import { isMacPlatform, useAppStore } from '../../stores/appStore'
 import { hasManagedCloudAccess, useAuthStore } from '../../stores/authStore'
 import {
   STT_PROVIDERS,
+  isQwenAudio4,
   LANGUAGES,
   APPLE_SPEECH_PROVIDER,
   CUSTOM_WHISPER_PROVIDER,
@@ -63,6 +64,7 @@ export function SttPane({ grouped = false }: { grouped?: boolean }) {
     config.stt_custom_model,
     config.stt_volcengine_resource_id,
     config.stt_aliyun_qwen_region,
+    config.stt_aliyun_workspace_id,
   ])
   const previousServiceIdentity = useRef(serviceIdentity)
   useEffect(() => {
@@ -91,7 +93,8 @@ export function SttPane({ grouped = false }: { grouped?: boolean }) {
   const isAppleSpeech = config.stt_provider === APPLE_SPEECH_PROVIDER
   const isCustomWhisper = config.stt_provider === CUSTOM_WHISPER_PROVIDER
   const isVolcengineDoubao = config.stt_provider === 'volcengine-doubao'
-  const isAliyunQwen3 = config.stt_provider === 'aliyun-qwen3-asr'
+  const isAudio4 = isQwenAudio4(config.stt_provider)
+  const isAliyun = config.stt_provider === 'aliyun-qwen3-asr' || isAudio4
   const officialEndpoints: Record<string, string> = {
     deepgram: 'wss://api.deepgram.com/v1/listen',
     assemblyai: 'wss://streaming.assemblyai.com/v3/ws',
@@ -128,7 +131,7 @@ export function SttPane({ grouped = false }: { grouped?: boolean }) {
     ? appleSpeechReady
     : isCustomWhisper
       ? Boolean(config.stt_custom_base_url.trim() && config.stt_custom_model.trim())
-      : Boolean(apiKeyDraft.trim())
+      : Boolean(apiKeyDraft.trim()) && (!isAudio4 || Boolean(config.stt_aliyun_workspace_id.trim()))
   const [upgradeJourney] = useState(() => newUpgradeJourney('stt_settings'))
   const upgradeRef = useExperienceExposure<HTMLButtonElement>(
     isCloud && user && !hasCloudAccess
@@ -224,6 +227,7 @@ export function SttPane({ grouped = false }: { grouped?: boolean }) {
           currentConfig.stt_custom_model,
           currentConfig.stt_volcengine_resource_id,
           currentConfig.stt_aliyun_qwen_region,
+          currentConfig.stt_aliyun_workspace_id,
         ]) === serviceIdentity
       )
     }
@@ -250,7 +254,7 @@ export function SttPane({ grouped = false }: { grouped?: boolean }) {
           undefined,
           volcengineResourceId,
         )
-      } else if (isAliyunQwen3) {
+      } else if (isAliyun) {
         ms = await benchSttConnection(
           apiKeyDraft,
           config.stt_provider,
@@ -258,6 +262,7 @@ export function SttPane({ grouped = false }: { grouped?: boolean }) {
           undefined,
           undefined,
           config.stt_aliyun_qwen_region,
+          isAudio4 ? config.stt_aliyun_workspace_id : undefined,
         )
       } else {
         ms = await benchSttConnection(apiKeyDraft, config.stt_provider)
@@ -612,7 +617,7 @@ export function SttPane({ grouped = false }: { grouped?: boolean }) {
         </SettingsRow>
       )}
 
-      {isAliyunQwen3 && (
+      {isAliyun && (
         <SettingsRow
           title={t('settings.aliyunQwenRegion')}
           description={t('settings.aliyunQwenRegionHint')}
@@ -628,6 +633,24 @@ export function SttPane({ grouped = false }: { grouped?: boolean }) {
               updateConfig({
                 stt_aliyun_qwen_region: next as typeof config.stt_aliyun_qwen_region,
               })
+              resetTest()
+            }}
+          />
+        </SettingsRow>
+      )}
+
+      {isAudio4 && (
+        <SettingsRow
+          title={t('settings.aliyunWorkspace')}
+          description={t('settings.aliyunWorkspaceHint')}
+        >
+          <input
+            className="field-control"
+            aria-label={t('settings.aliyunWorkspace')}
+            placeholder="llm-…"
+            value={config.stt_aliyun_workspace_id}
+            onChange={(e) => {
+              updateConfig({ stt_aliyun_workspace_id: e.target.value.trim() })
               resetTest()
             }}
           />

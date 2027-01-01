@@ -776,16 +776,12 @@ async fn run_configured(
         language: (config.stt_language != "multi").then(|| config.stt_language.clone()),
         smart_format: true,
         sample_rate: 16000,
-        resource_id: (config.stt_provider == crate::stt::volcengine::VOLCENGINE_DOUBAO_PROVIDER)
-            .then(|| config.stt_volcengine_resource_id.clone()),
         operation_id: Some(session.into()),
         managed_audio: crate::stt::capabilities::managed_audio_encoding_config(
             &config,
             chrono::Utc::now().timestamp(),
         ),
-        provider_region: (config.stt_provider
-            == crate::stt::aliyun_qwen3_asr::ALIYUN_QWEN3_ASR_PROVIDER)
-            .then(|| config.stt_aliyun_qwen_region.clone()),
+        ..crate::stt::SttConfig::for_provider(&config)
     };
     let (mut capture, mut audio) = crate::audio::AudioCaptureHandle::start(
         crate::audio::AudioConfig::for_device(&config.microphone_device),

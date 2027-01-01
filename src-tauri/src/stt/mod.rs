@@ -6,6 +6,7 @@ pub mod cloud;
 pub mod config;
 pub mod deepgram;
 pub mod managed_audio;
+pub mod qwen_audio;
 pub mod volcengine;
 pub mod whisper_compat;
 
@@ -40,6 +41,26 @@ impl Default for SttConfig {
             managed_audio: None,
             provider_region: None,
         }
+    }
+}
+
+impl SttConfig {
+    pub fn for_provider(config: &crate::storage::AppConfig) -> Self {
+        let mut options = Self::default();
+        match config.stt_provider.as_str() {
+            volcengine::VOLCENGINE_DOUBAO_PROVIDER => {
+                options.resource_id = Some(config.stt_volcengine_resource_id.clone());
+            }
+            aliyun_qwen3_asr::ALIYUN_QWEN3_ASR_PROVIDER => {
+                options.provider_region = Some(config.stt_aliyun_qwen_region.clone());
+            }
+            qwen_audio::STREAMING | qwen_audio::RECORDED => {
+                options.provider_region = Some(config.stt_aliyun_qwen_region.clone());
+                options.resource_id = Some(config.stt_aliyun_workspace_id.clone());
+            }
+            _ => {}
+        }
+        options
     }
 }
 
@@ -92,6 +113,10 @@ pub fn create_provider(
         aliyun_qwen3_asr::ALIYUN_QWEN3_ASR_PROVIDER => {
             Ok(Box::new(aliyun_qwen3_asr::AliyunQwen3AsrProvider::new()))
         }
+        qwen_audio::STREAMING => Ok(Box::new(qwen_audio::Streaming::default())),
+        qwen_audio::RECORDED => Ok(Box::new(qwen_audio::Recorded::new(
+            client.unwrap_or_else(crate::build_shared_http_client),
+        ))),
         apple_speech::APPLE_SPEECH_PROVIDER => {
             Ok(Box::new(apple_speech::AppleSpeechProvider::new()))
         }
@@ -128,6 +153,8 @@ mod tests {
     fn every_upstream_stt_identifier_has_a_provider_factory_route() {
         let client = reqwest::Client::builder().no_proxy().build().unwrap();
         for (identifier, expected) in [
+            (qwen_audio::STREAMING, qwen_audio::STREAMING),
+            (qwen_audio::RECORDED, qwen_audio::RECORDED),
             ("deepgram", "Deepgram Nova-3"),
             ("assemblyai", "AssemblyAI"),
             ("aliyun-qwen3-asr", "Aliyun Qwen3 Realtime ASR"),

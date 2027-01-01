@@ -161,6 +161,15 @@ fn capability(
 
 fn static_provider_capability(provider_id: &str) -> SttRecordingCapability {
     match provider_id {
+        super::qwen_audio::RECORDED => capability(
+            provider_id,
+            SttTransport::FileUpload,
+            super::qwen_audio::MAX_SECONDS,
+            super::qwen_audio::MAX_SECONDS,
+            Some(super::qwen_audio::MAX_REQUEST_BYTES as u64),
+            RecordingLimitSource::Provider,
+            "recordingLimits.reasons.providerDuration",
+        ),
         "glm-asr" => capability(
             provider_id,
             SttTransport::FileUpload,
@@ -197,7 +206,11 @@ fn static_provider_capability(provider_id: &str) -> SttRecordingCapability {
             RecordingLimitSource::UnknownUpstream,
             "recordingLimits.reasons.unknownUpstream",
         ),
-        "deepgram" | "assemblyai" | "volcengine-doubao" | "aliyun-qwen3-asr" => capability(
+        "deepgram"
+        | "assemblyai"
+        | "volcengine-doubao"
+        | "aliyun-qwen3-asr"
+        | super::qwen_audio::STREAMING => capability(
             provider_id,
             SttTransport::Streaming,
             600,
@@ -456,6 +469,20 @@ mod tests {
             ),
             (
                 "volcengine-doubao",
+                SttTransport::Streaming,
+                600,
+                3600,
+                RecordingLimitSource::ProductSafety,
+            ),
+            (
+                "qwen-audio-4-asr",
+                SttTransport::FileUpload,
+                230,
+                230,
+                RecordingLimitSource::Provider,
+            ),
+            (
+                "qwen-audio-4-asr-streaming",
                 SttTransport::Streaming,
                 600,
                 3600,

@@ -30,6 +30,8 @@ export type SttProvider =
   | 'deepgram'
   | 'assemblyai'
   | 'aliyun-qwen3-asr'
+  | 'qwen-audio-4-asr-streaming'
+  | 'qwen-audio-4-asr'
   | 'volcengine-doubao'
   | 'glm-asr'
   | 'openai-whisper'
@@ -217,6 +219,7 @@ export interface AppConfig {
   stt_custom_base_url: string
   stt_custom_model: string
   stt_volcengine_resource_id: string
+  stt_aliyun_workspace_id: string
   stt_aliyun_qwen_region: AliyunQwenRegion
   stt_language: string
   llm_provider: LlmProvider
@@ -829,6 +832,7 @@ function modelStateForConfigChange(previous: AppConfig, next: AppConfig) {
       'stt_custom_base_url',
       'stt_custom_model',
       'stt_volcengine_resource_id',
+      'stt_aliyun_workspace_id',
       'stt_aliyun_qwen_region',
     ] as const
   ).some((field) => previous[field] !== next[field])
@@ -854,6 +858,7 @@ const defaultConfig: AppConfig = {
   stt_custom_base_url: 'http://localhost:8000/v1',
   stt_custom_model: 'Systran/faster-whisper-large-v3',
   stt_volcengine_resource_id: 'volc.seedasr.sauc.duration',
+  stt_aliyun_workspace_id: '',
   stt_aliyun_qwen_region: 'china-mainland',
   stt_language: 'multi',
   llm_provider: 'openrouter',

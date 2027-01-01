@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Add Aliyun Qwen Audio 4 speech recognition for Beijing and Singapore. Choose `qwen-audio-4-asr-streaming` for live text or `qwen-audio-4-asr` to transcribe after recording. Existing Qwen3 settings stay unchanged.
+
 ## [1.1.104] - 2026-12-28
 
 ### Fixed
